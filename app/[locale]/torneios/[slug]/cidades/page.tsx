@@ -7,7 +7,7 @@ import { getTournamentPageData } from '@/lib/data/tournament-page-data';
 import {
   getFinishedPairingResults, getFinishedPlayerPlaces, getFinishedStandings, loadPlayerPlaces, type PlayerPlace,
 } from '@/lib/data/finished-cache';
-import { buildCityRanking, cityWinRate, resolveCity, type CityStats } from '@/lib/tournament/city-ranking';
+import { buildCityRanking, cityWinRate, medalScore, resolveCity, type CityStats } from '@/lib/tournament/city-ranking';
 import { playerDisplayName } from '@/lib/utils/player-name';
 import { formatScore } from '@/lib/utils/chess';
 import { normalizeSearchText } from '@/lib/utils/text';
@@ -103,6 +103,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
     cidade: (c) => c.city.name,
     jogadores: (c) => c.players,
     podio: (c) => c.podiums,
+    medalhas: (c) => medalScore(c),
     top10: (c) => c.top10,
     pontos: (c) => c.points,
     ptsjog: (c) => c.points / c.players,
@@ -142,7 +143,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
   const selAvgRating = selRated.length ? Math.round(selRated.reduce((a, r) => a + (r.rating_tempo ?? 0), 0) / selRated.length) : null;
   const sortOptions = [
     ['posicao', 'Posição oficial', 'asc'], ['cidade', 'Nome da cidade', 'asc'], ['jogadores', 'Número de jogadores', 'desc'],
-    ['podio', 'Jogadores no pódio', 'desc'], ['top10', 'Jogadores no top 10', 'desc'], ['pontos', 'Pontos totais', 'desc'],
+    ['medalhas', 'Medalhas (ouro, prata, bronze)', 'desc'], ['podio', 'Jogadores no pódio', 'desc'], ['top10', 'Jogadores no top 10', 'desc'], ['pontos', 'Pontos totais', 'desc'],
     ['ptsjog', 'Pontos por jogador', 'desc'], ['aproveit', 'Aproveitamento', 'desc'], ['melhor', 'Melhor colocação', 'asc'],
   ].map(([key, label, dir]) => ({ key, label, href: sortHref(key, dir as Dir) }));
   const cityLabel = (c: CityStats) => (c.city.uf === tournament.state ? c.city.name : `${c.city.name}/${c.city.uf}`);
@@ -215,7 +216,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
               ['Melhor colocação', sel.best ? `${sel.best.rank}º de ${sel.best.size}` : '–', sel.best ? `${playerDisplayName(sel.best.player.full_name, sel.best.player.fide_name, locale)} · ${sel.best.group}` : undefined],
               ['Rating médio', selAvgRating ? String(selAvgRating) : '–'],
               ['No top 10', String(sel.top10)],
-              ['No pódio', String(sel.podiums)],
+              ['Medalhas', `🥇 ${sel.gold}  🥈 ${sel.silver}  🥉 ${sel.bronze}`, `${sel.podiums} no pódio`],
             ] as [string, string, string?][]).map(([label, value, sub]) => (
               <div key={label} className="bg-white/80 px-2.5 py-3 sm:px-4 dark:bg-gray-900/70">
                 <p className="text-[10px] uppercase tracking-wide text-gray-500 sm:text-xs dark:text-gray-400">{label}</p>
@@ -288,7 +289,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
                     <span className="shrink-0 text-xs font-medium text-brand-600 dark:text-brand-400">Ver jogadores</span>
                   </div>
                   <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
-                    {[['Jogadores', String(c.players)], ['Pódio', String(c.podiums || '–')], ['Top 10', String(c.top10 || '–')], ['Pts/jog.', perPlayer(c)]].map(([label, value]) => (
+                    {[['Jogadores', String(c.players)], ['Medalhas', c.podiums ? `🥇${c.gold} 🥈${c.silver} 🥉${c.bronze}` : '–'], ['Top 10', String(c.top10 || '–')], ['Pts/jog.', perPlayer(c)]].map(([label, value]) => (
                       <div key={label} className="rounded-lg bg-gray-50 px-1 py-2 dark:bg-gray-800/60">
                         <dt className="text-[9px] uppercase tracking-wide text-gray-400">{label}</dt>
                         <dd className="mt-0.5 text-sm font-bold tabular-nums text-gray-800 dark:text-gray-100">{value}</dd>
@@ -306,6 +307,9 @@ export default async function CitiesPage({ params, searchParams }: Props) {
                   <SortTh label="#" sortKey="posicao" current={ord} dir={ordDir} defaultDir="asc" href={sortHref} className="px-3 py-2 font-semibold" />
                   <SortTh label="Cidade" sortKey="cidade" current={ord} dir={ordDir} defaultDir="asc" href={sortHref} className="px-3 py-2 font-semibold" />
                   <SortTh label="Jogadores" sortKey="jogadores" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
+                  <SortTh label="🥇" sortKey="medalhas" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-2 py-2 text-center font-semibold" />
+                  <th className="px-2 py-2 text-center font-semibold" title="Prata (2º lugar)">🥈</th>
+                  <th className="px-2 py-2 text-center font-semibold" title="Bronze (3º lugar)">🥉</th>
                   <SortTh label="Pódio" sortKey="podio" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                   <SortTh label="Top 10" sortKey="top10" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                   <SortTh label="Pontos" sortKey="pontos" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
@@ -327,6 +331,9 @@ export default async function CitiesPage({ params, searchParams }: Props) {
                         </Link>
                       </td>
                       <td className="px-3 py-2 text-center tabular-nums">{c.players}</td>
+                      <td className="px-2 py-2 text-center tabular-nums">{c.gold || '–'}</td>
+                      <td className="px-2 py-2 text-center tabular-nums">{c.silver || '–'}</td>
+                      <td className="px-2 py-2 text-center tabular-nums">{c.bronze || '–'}</td>
                       <td className="px-3 py-2 text-center tabular-nums">{c.podiums || '–'}</td>
                       <td className="px-3 py-2 text-center tabular-nums">{c.top10 || '–'}</td>
                       <td className="px-3 py-2 text-center tabular-nums">{formatScore(c.points)}</td>
@@ -341,7 +348,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
           </div>
           <p className="mt-2 text-xs text-gray-400">
             Cidade do cadastro de cada jogador. {withoutCity > 0 && `${withoutCity} ${withoutCity === 1 ? 'jogador sem cidade informada não entra' : 'jogadores sem cidade informada não entram'} na tabela. `}
-            Aproveitamento: pontos nas partidas disputadas (vitória 1, empate ½), sem contar byes. Pódio, top 10 e melhor colocação contam a posição de cada jogador na própria classificação (categoria), como na aba Classificação.
+            Aproveitamento: pontos nas partidas disputadas (vitória 1, empate ½), sem contar byes. Medalhas: 🥇 1º, 🥈 2º e 🥉 3º lugar. Medalhas, pódio, top 10 e melhor colocação contam a posição de cada jogador na própria classificação (categoria), como na aba Classificação.
           </p>
         </section>
       )}

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { ClassificationDimension, SeriesStatus } from '@/types/database';
 
 export interface SeriesHeader {
+  id: string;
   name: string;
   description: string | null;
   status: SeriesStatus;
@@ -30,7 +31,7 @@ export const getSeriesHeader = cache(async (slug: string): Promise<SeriesHeader 
   const supabase = await createClient();
   const { data } = await supabase
     .from('tournament_series')
-    .select('name, description, status, start_date, end_date, city, state, organizer_name, classification_dimensions, official_ranking')
+    .select('id, name, description, status, start_date, end_date, city, state, organizer_name, classification_dimensions, official_ranking')
     .eq('slug', slug)
     .single();
 

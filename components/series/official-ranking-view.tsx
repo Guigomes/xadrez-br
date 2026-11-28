@@ -3,12 +3,12 @@
 import { useMemo, useState } from 'react';
 import { Chip } from '@/components/admin/classification-ui';
 import { EmptyState } from '@/components/ui/empty-state';
-import type { OfficialRankingTable } from '@/lib/series/official-ranking';
+import { rankingColumns, type RankedTable } from '@/lib/series/official-ranking';
 
 interface Props {
   source: string;
   pageUrl: string | null;
-  tables: OfficialRankingTable[];
+  tables: RankedTable[];
 }
 
 /** "ETP1" → "1ª etapa" (rótulo curto "1ª"); "Final" fica igual. */
@@ -27,19 +27,8 @@ export function OfficialRankingView({ source, pageUrl, tables }: Props) {
   const [active, setActive] = useState(0);
   const table = tables[active];
 
-  const cols = useMemo(() => {
-    const h = table?.headers ?? [];
-    const find = (re: RegExp) => h.findIndex((c) => re.test(c));
-    const pos = find(/^pos/i);
-    const name = find(/^atleta$|^nome$|^jogador$/i);
-    const school = find(/escola|projeto|clube/i);
-    const city = find(/munic|cidade/i);
-    const total = find(/^total/i);
-    const discard = find(/^descarte/i);
-    const known = new Set([pos, name, school, city, total, discard]);
-    const stages = h.map((_, i) => i).filter((i) => !known.has(i));
-    return { pos, name, school, city, total, discard, stages };
-  }, [table]);
+  const cols = useMemo(() => rankingColumns(table?.headers ?? []), [table]);
+  const computed = tables.find((t) => t.computed)?.computed;
 
   if (!tables.length) return <EmptyState icon="📊" title="Classificação oficial indisponível" />;
 
@@ -54,6 +43,14 @@ export function OfficialRankingView({ source, pageUrl, tables }: Props) {
         )}
         . Pontos por etapa, descarte e total vêm da planilha oficial, atualizada após cada etapa.
       </p>
+      {computed && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Provisório:</strong> a coluna <strong>{stageLabel(computed.header).long}</strong> ainda não está na planilha da {source}.
+          O Gambito calculou pela classificação da {computed.stageLabel} (1º ao 10º de cada categoria: 20, 16, 14, 12, 10, 8, 6, 4, 2 e 1),
+          descartou a etapa de menor pontuação de cada atleta e, no empate, usou o resultado nessa última etapa, como manda o regulamento.
+          Vale a planilha oficial quando a {source} publicar.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         {tables.map((t, i) => (
@@ -75,6 +72,7 @@ export function OfficialRankingView({ source, pageUrl, tables }: Props) {
                 {cols.stages.map((i) => (
                   <th key={i} title={stageLabel(table.headers[i]).long} className="hidden py-3 px-2 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 sm:table-cell">
                     {stageLabel(table.headers[i]).short}
+                    {table.computed?.header === table.headers[i] && <span className="text-amber-600 dark:text-amber-400" title="Calculado pelo Gambito (provisório)">*</span>}
                   </th>
                 ))}
                 {cols.discard >= 0 && (

@@ -8,6 +8,7 @@ import {
   SERIES_STATUS_COLOR, SERIES_STATUS_LABEL, describeDimensions, formatSeriesPeriod,
 } from '@/lib/utils/series';
 import { parseOfficialRankingConfig } from '@/lib/series/official-ranking';
+import { createClient } from '@/lib/supabase/server';
 
 interface Props {
   children: React.ReactNode;
@@ -33,6 +34,13 @@ export default async function SeriesLayout({ children, params }: Props) {
 
   if (!series) notFound();
   const official = parseOfficialRankingConfig(series.official_ranking);
+  // Aba "Por cidade" da série: quando alguma etapa tem a aba "Por cidade" ligada.
+  const supabase = await createClient();
+  const { count: cityStages } = await supabase
+    .from('series_tournaments')
+    .select('tournament_id, tournaments!inner(show_city_ranking)', { count: 'exact', head: true })
+    .eq('series_id', series.id)
+    .eq('tournaments.show_city_ranking', true);
 
   return (
     <div>
@@ -62,7 +70,7 @@ export default async function SeriesLayout({ children, params }: Props) {
             </span>
           </div>
           <div className="mt-4">
-            <SeriesTabs slug={slug} />
+            <SeriesTabs slug={slug} showCities={(cityStages ?? 0) > 0} />
           </div>
         </div>
       </div>
