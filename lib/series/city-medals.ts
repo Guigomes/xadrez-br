@@ -6,7 +6,8 @@ import type { StandingRow } from '@/types/database';
 /**
  * Aba "Por cidade" da série (o festival inteiro): soma, por cidade, as medalhas de cada
  * etapa (1º, 2º e 3º na própria categoria, a mesma régua da aba "Por cidade" do torneio)
- * e os pontos do circuito na classificação geral oficial (coluna Município da planilha).
+ * e o pódio do festival: 1º, 2º e 3º da classificação geral oficial de cada categoria
+ * (coluna Município da planilha).
  */
 
 export interface SeriesStageInput {
@@ -37,10 +38,9 @@ export interface SeriesCityStats extends Medals {
   /** Medalhas por etapa, na ordem de `stages`. */
   byStage: Medals[];
   medalists: Medalist[];
-  /** Pontos no circuito (Total da classificação geral) dos atletas da cidade. */
-  circuitPoints: number;
-  /** Atletas da cidade em 1º na classificação geral da categoria. */
-  champions: string[];
+  /** Pódio do festival: 1º, 2º e 3º da classificação geral de cada categoria (planilha oficial). */
+  festival: Medals;
+  festivalPodium: { name: string; section: string; place: 1 | 2 | 3 }[];
 }
 
 /** "U07 Masc", "SUB15MASC", "Sub-15 Masc" → "Sub-07 Masc" (as etapas escrevem cada uma de um jeito). */
@@ -50,11 +50,6 @@ export function prettySection(label: string): string {
   const age = key.slice(0, -1).padStart(2, '0');
   return `Sub-${age} ${key.endsWith('f') ? 'Fem' : 'Masc'}`;
 }
-
-const num = (s: string | undefined) => {
-  const n = Number((s ?? '').replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
-};
 
 export function buildSeriesCityRanking(
   stages: SeriesStageInput[],
@@ -68,7 +63,7 @@ export function buildSeriesCityRanking(
     if (!c) {
       c = {
         city, athletes: 0, entries: 0, gold: 0, silver: 0, bronze: 0, byStage: stages.map(empty),
-        medalists: [], circuitPoints: 0, champions: [], ids: new Set(),
+        medalists: [], festival: empty(), festivalPodium: [], ids: new Set(),
       };
       stats.set(city.key, c);
     }
@@ -103,16 +98,20 @@ export function buildSeriesCityRanking(
     for (const row of table.rows) {
       const city = resolveCity(row[cols.city], seriesUf, seriesUf);
       if (!city) continue;
+      const place = cols.pos >= 0 ? Number(row[cols.pos]?.trim()) : NaN;
+      if (place !== 1 && place !== 2 && place !== 3) continue;
       const c = get(city);
-      c.circuitPoints += cols.total >= 0 ? num(row[cols.total]) : 0;
-      if (cols.pos >= 0 && row[cols.pos]?.trim() === '1') c.champions.push(`${row[cols.name]} (${table.label})`);
+      c.festival[place === 1 ? 'gold' : place === 2 ? 'silver' : 'bronze']++;
+      c.festivalPodium.push({ name: row[cols.name], section: prettySection(table.label), place });
     }
   }
 
   const ranking = [...stats.values()].map(({ ids, ...c }) => ({ ...c, athletes: ids.size }));
+  // Pódio do festival (classificação geral) primeiro; empate pelas medalhas nas etapas.
   ranking.sort((a, b) =>
-    medalOrder(a, b) || b.circuitPoints - a.circuitPoints || b.athletes - a.athletes || a.city.name.localeCompare(b.city.name, 'pt-BR'));
+    medalOrder(a.festival, b.festival) || medalOrder(a, b) || b.athletes - a.athletes || a.city.name.localeCompare(b.city.name, 'pt-BR'));
   for (const c of ranking) {
+    c.festivalPodium.sort((a, b) => a.place - b.place || a.section.localeCompare(b.section, 'pt-BR', { numeric: true }));
     c.medalists.sort((a, b) => a.place - b.place || a.stage.localeCompare(b.stage, 'pt-BR', { numeric: true })
       || a.section.localeCompare(b.section, 'pt-BR', { numeric: true }));
   }

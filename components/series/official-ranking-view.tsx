@@ -44,11 +44,8 @@ export function OfficialRankingView({ source, pageUrl, tables }: Props) {
         . Pontos por etapa, descarte e total vêm da planilha oficial, atualizada após cada etapa.
       </p>
       {computed && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-          <strong>Provisório:</strong> a coluna <strong>{stageLabel(computed.header).long}</strong> ainda não está na planilha da {source}.
-          O Gambito calculou pela classificação da {computed.stageLabel} (1º ao 10º de cada categoria: 20, 16, 14, 12, 10, 8, 6, 4, 2 e 1),
-          descartou a etapa de menor pontuação de cada atleta e, no empate, usou o resultado nessa última etapa, como manda o regulamento.
-          Vale a planilha oficial quando a {source} publicar.
+        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+          Resultado final não oficial, aguardando confirmação da {source}.
         </p>
       )}
 
