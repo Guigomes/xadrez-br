@@ -118,3 +118,41 @@ export async function isTournamentFinished(tournamentId: string): Promise<boolea
   const { data } = await supabase.rpc('get_tournament_page_data', { p_slug: t.slug }).maybeSingle();
   return data?.effective_status === 'finished';
 }
+
+/** Páginas da série leem a etapa em andamento com cache curto (5 min), não a cada visita. */
+export const LIVE_CACHE_SECONDS = 5 * 60;
+
+function cachedLive<T>(tournamentId: string, key: string, load: () => Promise<T>): Promise<T> {
+  return unstable_cache(load, ['live-tournament', key, tournamentId], {
+    revalidate: LIVE_CACHE_SECONDS,
+    tags: [tournamentCacheTag(tournamentId)],
+  })();
+}
+
+/**
+ * Classificação e cidades de uma etapa de série (classificação geral e "Por cidade" da
+ * série). Encerrada: cache longo; senão, cache de 5 min. `null` = falhou.
+ */
+export async function getSeriesStageData(
+  tournamentId: string,
+  finished: boolean,
+): Promise<{ standings: StandingRow[]; places: PlayerPlace[] } | null> {
+  if (!UUID.test(tournamentId)) return null;
+  if (finished) {
+    const [standings, places] = await Promise.all([getFinishedStandings(tournamentId), getFinishedPlayerPlaces(tournamentId)]);
+    return standings && places ? { standings, places } : null;
+  }
+  try {
+    const [standings, places] = await Promise.all([
+      cachedLive(tournamentId, 'standings', async () => {
+        const { data, error } = await publicClient().rpc('get_tournament_standings', { p_tournament_id: tournamentId });
+        if (error) throw new Error(error.message);
+        return (data ?? []) as StandingRow[];
+      }),
+      cachedLive(tournamentId, 'player-places', () => loadPlayerPlaces(tournamentId)),
+    ]);
+    return { standings, places };
+  } catch {
+    return null;
+  }
+}

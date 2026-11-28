@@ -101,3 +101,154 @@ export async function fetchOfficialRanking(config: OfficialRankingConfig): Promi
     }),
   );
 }
+
+// ─── Etapa que a planilha ainda não trouxe, calculada pelo Gambito ────────────────
+
+/** Pontos por colocação na categoria (regulamento do Festival, item 9): 1º a 10º. */
+export const STAGE_POINTS = [20, 16, 14, 12, 10, 8, 6, 4, 2, 1];
+
+export const stagePoints = (place: number | null | undefined) =>
+  place && place >= 1 && place <= STAGE_POINTS.length ? STAGE_POINTS[place - 1] : 0;
+
+export interface RankingColumns {
+  pos: number;
+  name: number;
+  school: number;
+  city: number;
+  total: number;
+  discard: number;
+  /** Colunas de etapa (tudo que não é posição, atleta, escola, município, descarte ou total). */
+  stages: number[];
+}
+
+export function rankingColumns(headers: string[]): RankingColumns {
+  const find = (re: RegExp) => headers.findIndex((c) => re.test(c));
+  const pos = find(/^pos/i);
+  const name = find(/^atleta$|^nome$|^jogador$/i);
+  const school = find(/escola|projeto|clube/i);
+  const city = find(/munic|cidade/i);
+  const total = find(/^total/i);
+  const discard = find(/^descarte/i);
+  const known = new Set([pos, name, school, city, total, discard]);
+  const stages = headers.map((_, i) => i).filter((i) => !known.has(i));
+  return { pos, name, school, city, total, discard, stages };
+}
+
+/**
+ * Chave da categoria para casar a aba da planilha ("Sub-07 Masc") com a classificação
+ * do torneio ("U07 Masc", "U15 Fem"): idade + gênero. null = não dá para saber.
+ */
+export function sectionKey(label: string): string | null {
+  const age = label.match(/(\d{1,2})/)?.[1];
+  const gender = /fem/i.test(label) ? 'f' : /masc/i.test(label) ? 'm' : null;
+  return age && gender ? `${Number(age)}${gender}` : null;
+}
+
+const NAME_STOPWORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+const nameTokens = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ')
+    .split(' ').filter((w) => w.length > 2 && !NAME_STOPWORDS.has(w));
+
+/**
+ * Quantas palavras do nome batem, se for o bastante para ser a mesma pessoa; senão 0.
+ * A planilha corta e abrevia nomes ("Guilherme H Oliveira Roeder", "...de Az Carvalho"),
+ * então exige 3 palavras em comum (ou todas, quando um dos nomes tem só 2).
+ */
+export function nameMatchScore(a: string, b: string): number {
+  const ta = nameTokens(a);
+  const tb = new Set(nameTokens(b));
+  const shared = new Set(ta.filter((w) => tb.has(w))).size;
+  const need = Math.min(3, new Set(ta).size, tb.size);
+  return shared >= 2 && shared >= need ? shared : 0;
+}
+
+export interface StagePlace {
+  name: string;
+  /** Colocação na própria categoria. */
+  place: number;
+  city?: string | null;
+}
+
+export interface ComputedStage {
+  header: string;
+  /** Nome da etapa (ex.: "Grande Final – Campo Grande"). */
+  stageLabel: string;
+  /** Atletas da etapa que não estavam na planilha e entraram como linha nova. */
+  added: number;
+}
+
+export type RankedTable = OfficialRankingTable & { computed?: ComputedStage };
+
+const num = (s: string | undefined) => {
+  const n = Number((s ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','));
+
+/**
+ * Preenche a coluna `header` (ex.: "Final") com a pontuação calculada pela colocação de
+ * cada atleta na categoria, quando a planilha ainda não trouxe nenhum valor nela.
+ *
+ * Refaz descarte e total pelo regulamento (itens 9, 11 e 12): soma das etapas menos a
+ * de menor pontuação (etapa não disputada conta 0), e empate no total decidido pelo
+ * melhor resultado na última etapa — esta. Quem segue empatado divide a posição.
+ * Atleta que pontuou na etapa e não estava na planilha entra numa linha nova.
+ * Planilha que já tem algum valor na coluna volta como veio.
+ */
+export function fillComputedStage(table: OfficialRankingTable, header: string, stageLabel: string, places: StagePlace[]): RankedTable {
+  const cols = rankingColumns(table.headers);
+  const col = table.headers.findIndex((h) => h.trim().toLowerCase() === header.trim().toLowerCase());
+  if (table.error || col < 0 || cols.name < 0 || !cols.stages.includes(col)) return table;
+  if (table.rows.some((r) => (r[col] ?? '').trim()) || !places.length) return table;
+
+  // Casa cada atleta da etapa com a linha da planilha de mais palavras em comum; a
+  // planilha às vezes repete o mesmo atleta, então só uma linha recebe a etapa.
+  const pairs: { p: number; r: number; score: number }[] = [];
+  places.forEach((pl, p) => table.rows.forEach((row, r) => {
+    const score = nameMatchScore(pl.name, row[cols.name] ?? '');
+    if (score) pairs.push({ p, r, score });
+  }));
+  pairs.sort((a, b) => b.score - a.score || a.r - b.r);
+  const rowOfPlace = new Map<number, number>();
+  const usedRows = new Set<number>();
+  for (const { p, r } of pairs) {
+    if (rowOfPlace.has(p) || usedRows.has(r)) continue;
+    rowOfPlace.set(p, r);
+    usedRows.add(r);
+  }
+
+  const rows = table.rows.map((r) => [...r]);
+  const placeOfRow = new Map<number, number>();
+  let added = 0;
+  places.forEach((pl, p) => {
+    const r = rowOfPlace.get(p);
+    if (r != null) { placeOfRow.set(r, pl.place); return; }
+    if (!stagePoints(pl.place)) return;
+    const row = table.headers.map(() => '');
+    row[cols.name] = pl.name;
+    if (cols.city >= 0) row[cols.city] = pl.city ?? '';
+    for (const s of cols.stages) row[s] = '0';
+    placeOfRow.set(rows.length, pl.place);
+    rows.push(row);
+    added++;
+  });
+
+  const scored = rows.map((row, i) => {
+    const place = placeOfRow.get(i) ?? null;
+    row[col] = String(stagePoints(place));
+    const values = cols.stages.map((s) => num(row[s]));
+    const discard = values.length > 1 ? Math.min(...values) : 0;
+    const total = values.reduce((a, b) => a + b, 0) - discard;
+    if (cols.discard >= 0) row[cols.discard] = fmt(discard);
+    if (cols.total >= 0) row[cols.total] = fmt(total);
+    return { row, i, total, place: place ?? Infinity };
+  });
+  scored.sort((a, b) => b.total - a.total || a.place - b.place || a.i - b.i);
+  scored.forEach((s, k) => {
+    const prev = scored[k - 1];
+    const shared = prev && prev.total === s.total && prev.place === s.place;
+    if (cols.pos >= 0) s.row[cols.pos] = shared ? prev.row[cols.pos] : String(k + 1);
+  });
+
+  return { ...table, rows: scored.map((s) => s.row), computed: { header: table.headers[col], stageLabel, added } };
+}

@@ -53,6 +53,10 @@ export interface CityStats {
   draws: number;
   losses: number;
   podiums: number;
+  /** Ouro, prata e bronze: 1º, 2º e 3º na própria classificação. */
+  gold: number;
+  silver: number;
+  bronze: number;
   top10: number;
   /** Melhor colocação na própria classificação (posição absoluta; empate: classificação maior). */
   best: { rank: number; size: number; group: string; player: StandingRow } | null;
@@ -122,7 +126,7 @@ export function buildCityRanking(
     const city = resolveCity(home?.city, home?.state ?? r.state, tournamentUf);
     if (!city) { withoutCity++; continue; }
     cityByTp.set(r.tp_id, city);
-    const c = stats.get(city.key) ?? { city, players: 0, points: 0, wins: 0, draws: 0, losses: 0, podiums: 0, top10: 0, best: null };
+    const c = stats.get(city.key) ?? { city, players: 0, points: 0, wins: 0, draws: 0, losses: 0, podiums: 0, gold: 0, silver: 0, bronze: 0, top10: 0, best: null };
     c.players++;
     c.points += Number(r.points) || 0;
     c.wins += r.wins ?? 0;
@@ -131,6 +135,9 @@ export function buildCityRanking(
     const place = placeByTp.get(r.tp_id);
     if (place) {
       if (place.rank <= 3) c.podiums++;
+      if (place.rank === 1) c.gold++;
+      else if (place.rank === 2) c.silver++;
+      else if (place.rank === 3) c.bronze++;
       if (place.rank <= 10) c.top10++;
       if (!c.best || place.rank < c.best.rank || (place.rank === c.best.rank && place.size > c.best.size)) {
         c.best = { rank: place.rank, size: place.size, group: place.section, player: r };
@@ -143,6 +150,13 @@ export function buildCityRanking(
   );
   return { ranking, placeByTp, cityByTp, withoutCity };
 }
+
+/** Ordem do quadro de medalhas: ouro, depois prata, depois bronze. */
+export const medalOrder = (a: Pick<CityStats, 'gold' | 'silver' | 'bronze'>, b: Pick<CityStats, 'gold' | 'silver' | 'bronze'>) =>
+  b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze;
+
+/** Valor numérico para ordenar por medalhas (ouro vale mais que qualquer número de pratas). */
+export const medalScore = (c: Pick<CityStats, 'gold' | 'silver' | 'bronze'>) => c.gold * 1e6 + c.silver * 1e3 + c.bronze;
 
 export const cityWinRate = (c: Pick<CityStats, 'wins' | 'draws' | 'losses'>) => {
   const games = c.wins + c.draws + c.losses;
