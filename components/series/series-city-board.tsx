@@ -18,9 +18,11 @@ const placeIcon = { 1: '🥇', 2: '🥈', 3: '🥉' } as const;
 const count = (m: Medals) => m.gold + m.silver + m.bronze;
 const medalText = (m: Medals) => `🥇${m.gold} 🥈${m.silver} 🥉${m.bronze}`;
 /** "2ª Etapa – Três Lagoas" → "2ª"; "Grande Final – Campo Grande" → "Final". */
-const stageTag = (label: string) => {
-  const head = label.split(/\s+[–-]\s+/)[0];
-  return /final/i.test(head) ? 'Final' : head.replace(/\s*etapa/i, '');
+/** "2ª Etapa – Três Lagoas" → "Três Lagoas"; "Grande Final – Campo Grande" → "Final · Campo Grande". */
+const stageCity = (label: string) => {
+  const [head, city] = label.split(/\s+[–-]\s+/);
+  if (/final/i.test(head)) return city ? `Final · ${city}` : 'Final';
+  return city || head;
 };
 
 /** Abre e fecha com a altura animada (grid 0fr → 1fr), sem medir nada no JS. */
@@ -46,7 +48,7 @@ function PlayerList({ row, provisional, stageLabels }: { row: CityBoardRow; prov
   return (
     <>
     <p className="px-4 pt-3 text-xs text-gray-500 dark:text-gray-400">
-      Números: colocação do atleta na categoria em cada etapa (– = não jogou). O selo “no festival” é a classificação geral{provisional ? ' (não oficial)' : ''}.
+      Cada selo é uma etapa que o atleta jogou, com o lugar dele na categoria. “No festival” é a classificação geral{provisional ? ' (não oficial)' : ''}.
     </p>
     <ul className="divide-y divide-gray-100 dark:divide-gray-800">
       {row.players.map((p) => {
@@ -54,7 +56,7 @@ function PlayerList({ row, provisional, stageLabels }: { row: CityBoardRow; prov
           <>
             <span className="flex w-full min-w-0 items-start justify-between gap-2 sm:w-auto sm:flex-1">
               <span className="min-w-0">
-                <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
                 <span className="block text-xs text-gray-500 dark:text-gray-400">{p.section}</span>
               </span>
               {p.festivalPlace && (
@@ -64,15 +66,15 @@ function PlayerList({ row, provisional, stageLabels }: { row: CityBoardRow; prov
                 </span>
               )}
             </span>
-            {/* Colocação em cada etapa: cabeçalho com o nome da etapa, lugar embaixo. */}
-            <span className="grid shrink-0 gap-1 text-center text-xs" style={{ gridTemplateColumns: `repeat(${stageLabels.length}, minmax(2.5rem, 1fr))` }}>
-              {stageLabels.map((s) => (
-                <span key={s} className="text-[10px] uppercase tracking-wide text-gray-400" title={s}>{stageTag(s)}</span>
-              ))}
-              {p.places.map((place, k) => (
-                <span key={k} title={place ? `${place}º na ${stageLabels[k]}` : `Não jogou a ${stageLabels[k]}`}
-                  className={'rounded-md py-1 tabular-nums ' + (place && place <= 3 ? placeCell[place] : place ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' : 'text-gray-300 dark:text-gray-600')}>
-                  {place ? `${place}º` : '–'}
+            {/* Um selo por etapa jogada: a cidade da etapa em cima, o lugar na categoria embaixo. */}
+            <span className="flex flex-wrap gap-1.5 sm:max-w-[60%] sm:justify-end">
+              {p.places.map((place, k) => place == null ? null : (
+                <span key={k} title={stageLabels[k]}
+                  className={'flex min-w-[5.5rem] flex-col rounded-lg px-2 py-1 leading-tight ' + (place <= 3 ? placeCell[place] : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300')}>
+                  <span className="text-[10px] font-medium uppercase tracking-wide opacity-75">{stageCity(stageLabels[k])}</span>
+                  <span className="text-xs font-semibold tabular-nums">
+                    {place}º lugar{place <= 3 && <span aria-hidden> {placeIcon[place as 1 | 2 | 3]}</span>}
+                  </span>
                 </span>
               ))}
             </span>
