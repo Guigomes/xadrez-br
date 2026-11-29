@@ -150,6 +150,12 @@ const nameTokens = (s: string) =>
     .split(' ').filter((w) => w.length > 2 && !NAME_STOPWORDS.has(w));
 
 /**
+ * Mesma pessoa com o nome em outra ordem ("Queiroz Ana Carolline" = "Ana Carolline Queiroz"):
+ * as etapas às vezes cadastram o mesmo atleta duas vezes, com ordens diferentes.
+ */
+export const personKey = (name: string) => [...new Set(nameTokens(name))].sort().join(' ') || name.trim().toLowerCase();
+
+/**
  * Quantas palavras do nome batem, se for o bastante para ser a mesma pessoa; senão 0.
  * A planilha corta e abrevia nomes ("Guilherme H Oliveira Roeder", "...de Az Carvalho"),
  * então exige 3 palavras em comum (ou todas, quando um dos nomes tem só 2).

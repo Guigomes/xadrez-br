@@ -15,6 +15,8 @@ export interface SeriesStage {
   /** Vazio quando a leitura falhou ou a etapa ainda não tem classificação. */
   standings: StandingRow[];
   places: PlayerPlace[];
+  /** Partidas jogadas no tabuleiro na etapa. */
+  gamesPlayed: number;
 }
 
 /** Etapas da série (series_tournaments) com classificação e cidades de cada uma, memoizado por request. */
@@ -36,6 +38,7 @@ export const loadSeriesStages = cache(async (seriesId: string): Promise<SeriesSt
       tournament: t,
       standings: loaded?.standings ?? [],
       places: loaded?.places ?? [],
+      gamesPlayed: loaded?.gamesPlayed ?? 0,
     };
   }));
 });

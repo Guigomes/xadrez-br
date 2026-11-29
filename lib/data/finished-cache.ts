@@ -62,26 +62,32 @@ export async function getFinishedPairingResults(
 ): Promise<{ result: string; is_bye: boolean }[] | null> {
   if (!UUID.test(tournamentId)) return null;
   try {
-    return await cachedForTournament(tournamentId, 'pairing-results', async () => {
-      const supabase = publicClient();
-      const results: { result: string; is_bye: boolean }[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data: page, error } = await supabase
-          .from('pairings')
-          .select('id, result, is_bye')
-          .eq('tournament_id', tournamentId)
-          .order('id')
-          .range(from, from + 999);
-        if (error) throw new Error(error.message);
-        results.push(...(page ?? []).map((p) => ({ result: p.result, is_bye: p.is_bye })));
-        if (!page || page.length < 1000) break;
-      }
-      return results;
-    });
+    return await cachedForTournament(tournamentId, 'pairing-results', () => loadPairingResults(tournamentId));
   } catch {
     return null;
   }
 }
+
+async function loadPairingResults(tournamentId: string): Promise<{ result: string; is_bye: boolean }[]> {
+  const supabase = publicClient();
+  const results: { result: string; is_bye: boolean }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await supabase
+      .from('pairings')
+      .select('id, result, is_bye')
+      .eq('tournament_id', tournamentId)
+      .order('id')
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    results.push(...(page ?? []).map((p) => ({ result: p.result, is_bye: p.is_bye })));
+    if (!page || page.length < 1000) break;
+  }
+  return results;
+}
+
+/** Partidas jogadas no tabuleiro (sem bye nem W.O.), a mesma conta da aba "Por cidade" do torneio. */
+export const countPlayedOnBoard = (results: { result: string; is_bye: boolean }[]) =>
+  results.filter((p) => !p.is_bye && ['1-0', '0-1', '1/2-1/2'].includes(p.result)).length;
 
 export type PlayerPlace = { tp_id: string; city: string | null; state: string | null };
 
@@ -136,22 +142,25 @@ function cachedLive<T>(tournamentId: string, key: string, load: () => Promise<T>
 export async function getSeriesStageData(
   tournamentId: string,
   finished: boolean,
-): Promise<{ standings: StandingRow[]; places: PlayerPlace[] } | null> {
+): Promise<{ standings: StandingRow[]; places: PlayerPlace[]; gamesPlayed: number } | null> {
   if (!UUID.test(tournamentId)) return null;
   if (finished) {
-    const [standings, places] = await Promise.all([getFinishedStandings(tournamentId), getFinishedPlayerPlaces(tournamentId)]);
-    return standings && places ? { standings, places } : null;
+    const [standings, places, results] = await Promise.all([
+      getFinishedStandings(tournamentId), getFinishedPlayerPlaces(tournamentId), getFinishedPairingResults(tournamentId),
+    ]);
+    return standings && places ? { standings, places, gamesPlayed: countPlayedOnBoard(results ?? []) } : null;
   }
   try {
-    const [standings, places] = await Promise.all([
+    const [standings, places, results] = await Promise.all([
       cachedLive(tournamentId, 'standings', async () => {
         const { data, error } = await publicClient().rpc('get_tournament_standings', { p_tournament_id: tournamentId });
         if (error) throw new Error(error.message);
         return (data ?? []) as StandingRow[];
       }),
       cachedLive(tournamentId, 'player-places', () => loadPlayerPlaces(tournamentId)),
+      cachedLive(tournamentId, 'pairing-results', () => loadPairingResults(tournamentId)),
     ]);
-    return { standings, places };
+    return { standings, places, gamesPlayed: countPlayedOnBoard(results) };
   } catch {
     return null;
   }
