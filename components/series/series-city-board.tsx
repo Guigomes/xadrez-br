@@ -36,35 +36,49 @@ function Collapse({ open, id, children }: { open: boolean; id: string; children:
   );
 }
 
-function PlayerList({ row, provisional }: { row: CityBoardRow; provisional: boolean }) {
+const placeCell: Record<number, string> = {
+  1: 'bg-amber-100 font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200',
+  2: 'bg-slate-200 font-bold text-slate-800 dark:bg-slate-700 dark:text-slate-100',
+  3: 'bg-orange-100 font-bold text-orange-900 dark:bg-orange-900/40 dark:text-orange-200',
+};
+
+function PlayerList({ row, provisional, stageLabels }: { row: CityBoardRow; provisional: boolean; stageLabels: string[] }) {
   return (
+    <>
+    <p className="px-4 pt-3 text-xs text-gray-500 dark:text-gray-400">
+      Números: colocação do atleta na categoria em cada etapa (– = não jogou). O selo “no festival” é a classificação geral{provisional ? ' (não oficial)' : ''}.
+    </p>
     <ul className="divide-y divide-gray-100 dark:divide-gray-800">
       {row.players.map((p) => {
         const body = (
           <>
-            <span className="w-full min-w-0 sm:w-auto">
-              <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
-              <span className="block text-xs text-gray-500 dark:text-gray-400">
-                {p.section}
-                {p.stages > 0 && ` · ${p.stages} ${p.stages === 1 ? 'etapa' : 'etapas'}`}
+            <span className="flex w-full min-w-0 items-start justify-between gap-2 sm:w-auto sm:flex-1">
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">{p.section}</span>
               </span>
-            </span>
-            <span className="flex shrink-0 flex-wrap gap-1 text-xs sm:justify-end">
               {p.festivalPlace && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
-                  title={provisional ? 'Classificação geral (não oficial)' : 'Classificação geral'}>
-                  {placeIcon[p.festivalPlace]} {p.festivalPlace}º geral
+                <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                  title={provisional ? 'Classificação geral do festival (não oficial)' : 'Classificação geral do festival'}>
+                  {placeIcon[p.festivalPlace]} {p.festivalPlace}º no festival
                 </span>
               )}
-              {p.trophies.map((t, k) => (
-                <span key={k} className="rounded-full bg-gray-100 px-2 py-0.5 tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-300" title={t.stage}>
-                  {placeIcon[t.place]} {stageTag(t.stage)}
+            </span>
+            {/* Colocação em cada etapa: cabeçalho com o nome da etapa, lugar embaixo. */}
+            <span className="grid shrink-0 gap-1 text-center text-xs" style={{ gridTemplateColumns: `repeat(${stageLabels.length}, minmax(2.5rem, 1fr))` }}>
+              {stageLabels.map((s) => (
+                <span key={s} className="text-[10px] uppercase tracking-wide text-gray-400" title={s}>{stageTag(s)}</span>
+              ))}
+              {p.places.map((place, k) => (
+                <span key={k} title={place ? `${place}º na ${stageLabels[k]}` : `Não jogou a ${stageLabels[k]}`}
+                  className={'rounded-md py-1 tabular-nums ' + (place && place <= 3 ? placeCell[place] : place ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' : 'text-gray-300 dark:text-gray-600')}>
+                  {place ? `${place}º` : '–'}
                 </span>
               ))}
             </span>
           </>
         );
-        const cls = 'flex flex-col gap-1.5 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3';
+        const cls = 'flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4';
         return (
           <li key={p.id}>
             {p.last ? (
@@ -76,6 +90,7 @@ function PlayerList({ row, provisional }: { row: CityBoardRow; provisional: bool
         );
       })}
     </ul>
+    </>
   );
 }
 
@@ -134,7 +149,7 @@ export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: City
                 </div>
               </div>
               <Collapse open={isOpen} id={`cidade-m-${c.key}`}>
-                <div className="border-t border-gray-200 dark:border-gray-800"><PlayerList row={c} provisional={provisional} /></div>
+                <div className="border-t border-gray-200 dark:border-gray-800"><PlayerList row={c} provisional={provisional} stageLabels={stageLabels} /></div>
               </Collapse>
             </div>
           );
@@ -181,7 +196,7 @@ export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: City
                   <tr className={isOpen ? 'border-b border-gray-200 dark:border-gray-800' : ''}>
                     <td colSpan={7 + stageLabels.length} className="p-0">
                       <Collapse open={isOpen} id={`cidade-d-${c.key}`}>
-                        <div className="bg-gray-50/60 px-2 py-1 dark:bg-gray-900/60"><PlayerList row={c} provisional={provisional} /></div>
+                        <div className="bg-gray-50/60 px-2 py-1 dark:bg-gray-900/60"><PlayerList row={c} provisional={provisional} stageLabels={stageLabels} /></div>
                       </Collapse>
                     </td>
                   </tr>

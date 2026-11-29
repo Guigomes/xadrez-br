@@ -38,7 +38,8 @@ export interface CityAthlete {
   stages: number;
   /** Última participação, para o link da página do jogador. */
   last: { stageSlug: string; tpId: string } | null;
-  trophies: { stage: string; place: 1 | 2 | 3 }[];
+  /** Colocação na categoria em cada etapa, na ordem das etapas (null = não jogou). */
+  places: (number | null)[];
   /** Colocação no pódio da classificação geral (1º a 3º), se subiu. */
   festivalPlace: 1 | 2 | 3 | null;
 }
@@ -98,14 +99,14 @@ export function buildSeriesCityRanking(
       // Mesmo atleta em cadastros diferentes (nome em outra ordem) vira um só.
       const who = personKey(r.full_name);
       const athlete = c.ids.get(who)
-        ?? { id: who, name: r.full_name, section: '', stages: 0, last: null, trophies: [], festivalPlace: null };
+        ?? { id: who, name: r.full_name, section: '', stages: 0, last: null, places: stages.map(() => null), festivalPlace: null };
       athlete.stages++;
       athlete.name = r.full_name;
       athlete.section = place ? prettySection(place.section) : prettySection(r.category_name ?? r.pairing_group_name ?? '');
       athlete.last = { stageSlug: stage.slug, tpId: r.tp_id };
+      if (place) athlete.places[si] = place.rank;
       c.ids.set(who, athlete);
       if (!place || place.rank > 3) continue;
-      athlete.trophies.push({ stage: stage.label, place: place.rank as 1 | 2 | 3 });
       const key = place.rank === 1 ? 'gold' : place.rank === 2 ? 'silver' : 'bronze';
       c[key]++;
       c.byStage[si][key]++;
@@ -138,13 +139,13 @@ export function buildSeriesCityRanking(
       else {
         c.ids.set(`planilha:${table.label}:${row[cols.name]}`, {
           id: `planilha:${table.label}:${row[cols.name]}`, name: row[cols.name], section: prettySection(table.label),
-          stages: 0, last: null, trophies: [], festivalPlace: place,
+          stages: 0, last: null, places: stages.map(() => null), festivalPlace: place,
         });
       }
     }
   }
 
-  const trophyScore = (a: CityAthlete) => a.trophies.reduce((sum, t) => sum + (t.place === 1 ? 1e6 : t.place === 2 ? 1e3 : 1), 0);
+  const trophyScore = (a: CityAthlete) => a.places.reduce<number>((sum, p) => sum + (p === 1 ? 1e6 : p === 2 ? 1e3 : p === 3 ? 1 : 0), 0);
   const ranking = [...stats.values()].map(({ ids, ...c }) => {
     const players = [...ids.values()].sort((a, b) =>
       (a.festivalPlace ?? 9) - (b.festivalPlace ?? 9) || trophyScore(b) - trophyScore(a) || b.stages - a.stages
