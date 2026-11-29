@@ -1,4 +1,4 @@
-import { buildCityRanking, medalOrder, resolveCity, type CityRef } from '@/lib/tournament/city-ranking';
+import { buildCityRanking, classificationLabel, medalOrder, resolveCity, type CityRef } from '@/lib/tournament/city-ranking';
 import { nameMatchScore, personKey, rankingColumns, sectionKey, type OfficialRankingTable } from '@/lib/series/official-ranking';
 import type { PlayerPlace } from '@/lib/data/finished-cache';
 import type { StandingRow } from '@/types/database';
@@ -67,6 +67,37 @@ export function prettySection(label: string): string {
   return `Sub-${age} ${key.endsWith('f') ? 'Fem' : 'Masc'}`;
 }
 
+/**
+ * Mesmo atleta com o nome escrito de outro jeito em cada etapa: palavras em outra ordem
+ * ("Queiroz Ana Carolline" x "Ana Carolline ... Queiroz") ou cortado de jeitos diferentes
+ * ("Miguel Marciano Cangussu de Az Carvalho" x "...de Azev" x "...De Azevedo"). Fora a
+ * ordem das palavras, só junta na mesma categoria e com 3 palavras do nome em comum.
+ */
+export function samePerson(a: { name: string; section: string }, b: { name: string; section: string }): boolean {
+  if (personKey(a.name) === personKey(b.name)) return true;
+  const sa = sectionKey(a.section);
+  return !!sa && sa === sectionKey(b.section) && nameMatchScore(a.name, b.name) > 0;
+}
+
+/** Atletas diferentes em todas as etapas, juntando o mesmo atleta escrito de outro jeito (samePerson). */
+export function countAthletes(stages: { standings: StandingRow[] }[]): number {
+  const seen = new Map<string, { name: string; section: string }[]>();
+  let total = 0;
+  for (const stage of stages) {
+    for (const r of stage.standings) {
+      const me = { name: r.full_name, section: classificationLabel(r) };
+      const bucket = sectionKey(me.section) ?? '?';
+      const list = seen.get(bucket) ?? [];
+      if (!list.some((o) => samePerson(o, me)) && !(seen.get('?') ?? []).some((o) => samePerson(o, me))) {
+        list.push(me);
+        seen.set(bucket, list);
+        total++;
+      }
+    }
+  }
+  return total;
+}
+
 export function buildSeriesCityRanking(
   stages: SeriesStageInput[],
   official: OfficialRankingTable[],
@@ -96,13 +127,15 @@ export function buildSeriesCityRanking(
       const c = get(city);
       c.entries++;
       const place = placeByTp.get(r.tp_id);
-      // Mesmo atleta em cadastros diferentes (nome em outra ordem) vira um só.
-      const who = personKey(r.full_name);
-      const athlete = c.ids.get(who)
+      const section = place ? prettySection(place.section) : prettySection(r.category_name ?? r.pairing_group_name ?? '');
+      // Mesmo atleta em cadastros diferentes (nome escrito de outro jeito) vira um só.
+      const found = [...c.ids.values()].find((a) => a.stages > 0 && samePerson(a, { name: r.full_name, section }));
+      const who = found?.id ?? personKey(r.full_name);
+      const athlete = found
         ?? { id: who, name: r.full_name, section: '', stages: 0, last: null, places: stages.map(() => null), festivalPlace: null };
       athlete.stages++;
       athlete.name = r.full_name;
-      athlete.section = place ? prettySection(place.section) : prettySection(r.category_name ?? r.pairing_group_name ?? '');
+      athlete.section = section;
       athlete.last = { stageSlug: stage.slug, tpId: r.tp_id };
       if (place) athlete.places[si] = place.rank;
       c.ids.set(who, athlete);

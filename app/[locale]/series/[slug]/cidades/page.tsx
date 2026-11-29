@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSeriesHeader } from '@/lib/data/series-page-data';
-import { parseOfficialRankingConfig, personKey } from '@/lib/series/official-ranking';
+import { parseOfficialRankingConfig } from '@/lib/series/official-ranking';
 import { loadOfficialRanking, loadSeriesStages } from '@/lib/series/stages';
-import { buildSeriesCityRanking, type SeriesCityStats } from '@/lib/series/city-medals';
+import { buildSeriesCityRanking, countAthletes, type SeriesCityStats } from '@/lib/series/city-medals';
 import { SeriesCityBoard } from '@/components/series/series-city-board';
 
 interface Props {
@@ -41,8 +41,8 @@ export default async function SeriesCitiesPage({ params }: Props) {
   );
   const provisional = tables.find((t) => t.computed)?.computed;
   const cityLabel = (c: SeriesCityStats) => (c.city.uf === series.state ? c.city.name : `${c.city.name}/${c.city.uf}`);
-  // Pelo nome, sem ordem das palavras: algumas etapas cadastraram o mesmo atleta duas vezes.
-  const athletes = new Set(withData.flatMap((s) => s.standings.map((r) => personKey(r.full_name)))).size;
+  // Junta o mesmo atleta cadastrado com o nome escrito de outro jeito em cada etapa.
+  const athletes = countAthletes(withData);
   const gamesPlayed = withData.reduce((a, s) => a + s.gamesPlayed, 0);
   const medalsGiven = ranking.reduce((a, c) => a + c.gold + c.silver + c.bronze, 0);
 
