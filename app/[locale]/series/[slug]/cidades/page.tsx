@@ -45,7 +45,6 @@ export default async function SeriesCitiesPage({ params }: Props) {
   const athletes = new Set(withData.flatMap((s) => s.standings.map((r) => personKey(r.full_name)))).size;
   const gamesPlayed = withData.reduce((a, s) => a + s.gamesPlayed, 0);
   const medalsGiven = ranking.reduce((a, c) => a + c.gold + c.silver + c.bronze, 0);
-  const festivalPodiums = ranking.reduce((a, c) => a + c.festivalPodium.length, 0);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -57,7 +56,6 @@ export default async function SeriesCitiesPage({ params }: Props) {
             ['Atletas', String(athletes)],
             ['Partidas jogadas', String(gamesPlayed)],
             ['Cidades', String(ranking.length)],
-            ...(festivalPodiums ? [['Troféus no festival', String(festivalPodiums)]] : []),
             ['Troféus nas etapas', String(medalsGiven)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl bg-gray-50 px-3 py-2.5 sm:px-4 sm:py-3 dark:bg-gray-800/60">
@@ -71,8 +69,8 @@ export default async function SeriesCitiesPage({ params }: Props) {
       <section id="ranking" className="scroll-mt-24">
         <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Troféus concedidos por cidade</h2>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Troféus no festival: 1º, 2º e 3º da classificação geral de cada categoria. Troféus nas etapas: 1º, 2º e 3º de cada categoria, somando as {withData.length} etapas.
-          Ordem: troféus no festival (ouro, prata, bronze), depois troféus nas etapas. Toque em “Ver jogadores” para abrir a lista da cidade.
+          Pódio no festival: 1º, 2º e 3º da classificação geral de cada categoria. Troféus nas etapas: 1º, 2º e 3º de cada categoria, somando as {withData.length} etapas.
+          Ordem: pódio no festival (ouro, prata, bronze), depois troféus nas etapas. Toque em “Ver jogadores” para abrir a lista da cidade.
         </p>
 
         <SeriesCityBoard
@@ -86,7 +84,7 @@ export default async function SeriesCitiesPage({ params }: Props) {
         <p className="mt-2 text-xs text-gray-400">
           Troféus nas etapas: 1º, 2º e 3º lugar de cada categoria (idade e gênero) em cada etapa, pela cidade do cadastro do atleta naquela etapa.
           Colunas das etapas: ouro·prata·bronze. {withoutCity > 0 && `${withoutCity} participações sem cidade reconhecida ficam de fora. `}
-          Troféus no festival: classificação geral{official ? ` da ${official.source}` : ''}, pelo município da planilha
+          Pódio no festival: classificação geral{official ? ` da ${official.source}` : ''}, pelo município da planilha
           {provisional ? ` (resultado final não oficial, aguardando confirmação da ${official?.source ?? 'organização'})` : ''}.
         </p>
       </section>

@@ -122,7 +122,7 @@ export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: City
                   <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{c.athletes} {c.athletes === 1 ? 'atleta' : 'atletas'}</span>
                 </div>
                 <dl className="mt-2.5 grid grid-cols-2 gap-1 text-center">
-                  {([['Troféus no festival', c.festival], ['Troféus nas etapas', c.stagesTotal]] as const).map(([label, m]) => (
+                  {([['Pódio no festival', c.festival], ['Troféus nas etapas', c.stagesTotal]] as const).map(([label, m]) => (
                     <div key={label} className="rounded-lg bg-gray-50 px-1 py-2 dark:bg-gray-800/60">
                       <dt className="text-[9px] uppercase tracking-wide text-gray-400">{label}</dt>
                       <dd className="mt-0.5 text-sm font-bold tabular-nums text-gray-800 dark:text-gray-100">{count(m) ? medalText(m) : '–'}</dd>
@@ -148,7 +148,7 @@ export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: City
               <th className="px-3 py-2 font-semibold">#</th>
               <th className="px-3 py-2 font-semibold">Cidade</th>
               <th className="px-3 py-2 text-center font-semibold">Atletas</th>
-              <th className="border-l border-gray-200 px-3 py-2 text-center font-semibold dark:border-gray-800" title="1º, 2º e 3º da classificação geral de cada categoria">Troféus no festival</th>
+              <th className="border-l border-gray-200 px-3 py-2 text-center font-semibold dark:border-gray-800" title="1º, 2º e 3º da classificação geral de cada categoria">Pódio no festival</th>
               <th className="border-l border-gray-200 px-3 py-2 text-center font-semibold dark:border-gray-800" title="1º, 2º e 3º de cada categoria, somando as etapas">Troféus nas etapas</th>
               <th className="px-2 py-2 text-center font-semibold">Total</th>
               {stageLabels.map((s) => (
