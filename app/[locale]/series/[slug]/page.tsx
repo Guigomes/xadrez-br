@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkifiedText } from '@/components/ui/linkified-text';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
 import { formatDate } from '@/lib/utils/date';
 import type { TournamentStatus } from '@/types/database';
@@ -49,8 +50,8 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
     <div className="space-y-5">
       {series.description && (
         <div className="card p-5">
-          <p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">
-            {series.description}
+          <p className="whitespace-pre-line break-words text-sm text-gray-700 dark:text-gray-300">
+            <LinkifiedText text={series.description} />
           </p>
         </div>
       )}
