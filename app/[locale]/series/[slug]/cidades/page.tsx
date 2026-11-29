@@ -85,7 +85,7 @@ export default async function SeriesCitiesPage({ params }: Props) {
           Troféus nas etapas: 1º, 2º e 3º lugar de cada categoria (idade e gênero) em cada etapa, pela cidade do cadastro do atleta naquela etapa.
           Colunas das etapas: ouro·prata·bronze. {withoutCity > 0 && `${withoutCity} participações sem cidade reconhecida ficam de fora. `}
           Pódio no festival: classificação geral{official ? ` da ${official.source}` : ''}, pelo município da planilha
-          {provisional ? ` (resultado final não oficial, aguardando confirmação da ${official?.source ?? 'organização'})` : ''}.
+          {provisional ? ` (resultado final não oficial, calculado a partir das regras divulgadas, aguardando confirmação da ${official?.source ?? 'organização'})` : ''}.
         </p>
       </section>
 

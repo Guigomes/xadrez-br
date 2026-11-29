@@ -45,7 +45,7 @@ export function OfficialRankingView({ source, pageUrl, tables }: Props) {
       </p>
       {computed && (
         <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-          Resultado final não oficial, aguardando confirmação da {source}.
+          Resultado final não oficial, calculado a partir das regras divulgadas, aguardando confirmação da {source}.
         </p>
       )}
 
