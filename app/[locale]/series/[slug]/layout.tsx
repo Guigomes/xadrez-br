@@ -63,11 +63,11 @@ export default async function SeriesLayout({ children, params }: Props) {
             <Badge className={SERIES_STATUS_COLOR[series.status]}>
               {SERIES_STATUS_LABEL[series.status]}
             </Badge>
-            <span className="text-xs text-gray-500 dark:text-gray-400">
-              {official
-                ? `classificação geral oficial da ${official.source}`
-                : `classifica por ${describeDimensions(series.classification_dimensions)}`}
-            </span>
+            {!official && (
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                classifica por {describeDimensions(series.classification_dimensions)}
+              </span>
+            )}
           </div>
           <div className="mt-4">
             <SeriesTabs slug={slug} showCities={(cityStages ?? 0) > 0} />
