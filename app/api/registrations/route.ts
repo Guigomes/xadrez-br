@@ -20,6 +20,10 @@ const schema = z.object({
   phone: optionalText,
   cpf_cnpj: z.string().regex(/^\d*$/).nullable().optional(),
   payment_receipt_path: optionalText,
+  // Jogador da conta escolhido no formulário (o banco confere que é da conta que envia).
+  account_player_id: z.string().uuid().nullable().optional(),
+  // "Outra pessoa" digitada à mão: salvar como jogador da conta para as próximas inscrições.
+  save_to_account: z.boolean().optional(),
 }).strict();
 
 export async function POST(request: NextRequest) {
@@ -29,15 +33,52 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createClient();
+  const { save_to_account: saveToAccount, ...fields } = parsed.data;
+  const { data: { user } } = await supabase.auth.getUser();
+  const signedIn = !!user && !user.is_anonymous;
+
+  // "Outra pessoa" com "salvar na conta": vira jogador da conta antes da inscrição, para a
+  // aprovação ligar o jogador a esta conta (migration 20261130120000).
+  let createdAccountPlayer: string | null = null;
+  if (signedIn && saveToAccount && !fields.account_player_id) {
+    const { data: created } = await supabase.from('account_players').insert({
+      user_id: user!.id,
+      relation: 'other',
+      full_name: fields.full_name,
+      birth_year: fields.birth_year ?? null,
+      sex: fields.sex ?? null,
+      city: fields.city ?? null,
+      state: fields.state ?? null,
+      club_or_school: fields.club_or_school ?? null,
+      federation: fields.federation,
+      cbx_id: fields.cbx_id || null,
+      fide_id: fields.fide_id || null,
+    }).select('id').single();
+    // Já existe na conta (mesmo CBX/FIDE) ou falhou: segue a inscrição sem a ficha nova.
+    createdAccountPlayer = created?.id ?? null;
+  }
+
   // Generate the ID here: the caller cannot use this endpoint to read an
   // existing registration. Keep the INSERT subject to the caller's RLS and
   // triggers (registration window, capacity, payment and account identity).
   const id = randomUUID();
+  const accountPlayerId = fields.account_player_id ?? createdAccountPlayer;
   const { error } = await supabase.from('tournament_registrations')
-    .insert({ ...parsed.data, id });
+    .insert({
+      ...fields,
+      id,
+      account_player_id: accountPlayerId,
+      // Logado sem jogador da conta = inscrição de outra pessoa: a aprovação não liga
+      // esta conta ao jogador. Anônimo não tem conta para ligar.
+      registrant_choice: accountPlayerId ? 'account_player' : signedIn ? 'other' : null,
+    });
   // Do not chain .select(): anonymous participants may create registrations,
   // but only organizers may read their private details.
   if (error) {
+    if (createdAccountPlayer) await supabase.from('account_players').delete().eq('id', createdAccountPlayer);
+    if (error.message.includes('ACCOUNT_PLAYER_NOT_OWNED')) {
+      return NextResponse.json({ error: 'Jogador não encontrado na sua conta.' }, { status: 403 });
+    }
     return NextResponse.json({ error: error.message }, {
       status: error.code === '42501' ? 403 : 400,
     });

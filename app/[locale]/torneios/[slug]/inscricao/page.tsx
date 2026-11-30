@@ -5,6 +5,7 @@ import { getTournamentPageData } from '@/lib/data/tournament-page-data';
 import { getSessionUser } from '@/lib/data/session';
 import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { RegistrationForm } from '@/components/tournament/registration-form';
+import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
 import type { Metadata } from 'next';
@@ -48,20 +49,16 @@ export default async function RegisterPage({ params }: Props) {
   if (!pageData) notFound();
   const { tournament } = pageData;
 
-  // Categorias e perfil de autofill são independentes entre si.
-  const [{ data: categoryRows }, { data: profile }, { count: pendingCount }, { count: playerCount }] = await Promise.all([
+  // Categorias e jogadores da conta (preenchem o formulário) são independentes entre si.
+  const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }] = await Promise.all([
     supabase
       .from('tournament_categories')
       .select('id, name, sort_order, sex, min_age, max_age, min_rating, max_rating')
       .eq('tournament_id', tournament.id)
       .order('name'),
     user
-      ? supabase
-          .from('user_profiles')
-          .select('is_participant, full_name, email, birth_year, city, state, club_or_school, federation, fide_id, cbx_id, phone')
-          .eq('id', user.id)
-          .single()
-      : Promise.resolve({ data: null }),
+      ? supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id)
+      : Promise.resolve({ data: [] as AccountPlayer[] }),
     tournament.max_participants
       ? admin.from('tournament_registrations').select('id', { count: 'exact', head: true })
           .eq('tournament_id', tournament.id).eq('status', 'pending').eq('is_waitlisted', false)
@@ -89,8 +86,7 @@ export default async function RegisterPage({ params }: Props) {
     ? new Date(tournament.start_date).getFullYear()
     : null;
 
-  // Autofill só pra quem marcou "sou participante" no perfil (migrations 027/028).
-  const autofill = (profile as { is_participant?: boolean } | null)?.is_participant ? profile : null;
+  const accountPlayers = sortAccountPlayers((accountPlayerRows ?? []) as AccountPlayer[]);
 
   const today = todayISO();
   const beforeWindow =
@@ -132,8 +128,9 @@ export default async function RegisterPage({ params }: Props) {
           registrationFeeCents={tournament.registration_fee_cents}
           requireCbxId={tournament.require_cbx_id}
           hasAbsoluteClassification={tournament.has_absolute_classification ?? true}
-          autofill={autofill}
-          saveAutofillOnSubmit={!!autofill}
+          signedIn={!!user}
+          accountPlayers={accountPlayers}
+          accountEmail={user?.email ?? null}
           maxParticipants={tournament.max_participants}
           reservedParticipants={(pendingCount ?? 0) + (playerCount ?? 0)}
           waitlistEnabled={tournament.waitlist_enabled}

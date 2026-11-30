@@ -10,6 +10,7 @@ import { PayRegistrationButton } from '@/components/player-hub/pay-registration-
 import { ShareResultButton } from '@/components/player-hub/share-result-button';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { MyPlayerPhoto } from '@/components/player-hub/my-player-photo';
+import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 
 type HubEntry = {
   id: string;
@@ -47,9 +48,15 @@ export default async function PlayerHubPage() {
   if (!user) return redirectToLogin('/minha-area');
   const admin = createAdminClient();
 
-  const { data: links } = await admin
-    .from('user_player_links').select('player_id').eq('user_id', user.id).eq('status', 'verified');
-  const playerIds = (links ?? []).map((link) => link.player_id);
+  // Jogadores da conta: os verificados (inscrição aprovada) e os da ficha que já apontam
+  // para um cadastro com histórico (CBX/FIDE conhecido, migration 20261130120000). Check-in
+  // e foto continuam só para os verificados.
+  const [{ data: links }, { data: accountPlayers }] = await Promise.all([
+    admin.from('user_player_links').select('player_id').eq('user_id', user.id).eq('status', 'verified'),
+    admin.from('account_players').select('player_id').eq('user_id', user.id),
+  ]);
+  const verifiedIds = new Set((links ?? []).map((link) => link.player_id));
+  const playerIds = [...new Set([...verifiedIds, ...(accountPlayers ?? []).flatMap((a) => (a.player_id ? [a.player_id] : []))])];
 
   const [{ data: entriesRaw }, { data: registrations }, { data: linkedPlayers }] = await Promise.all([
     playerIds.length
@@ -60,8 +67,8 @@ export default async function PlayerHubPage() {
     admin.from('tournament_registrations')
       .select('id, status, is_waitlisted, payment_status, created_at, tournaments(slug, name, start_date)')
       .eq('user_id', user.id).order('created_at', { ascending: false }),
-    playerIds.length
-      ? admin.from('players').select('id, full_name').in('id', playerIds).order('full_name')
+    verifiedIds.size
+      ? admin.from('players').select('id, full_name').in('id', [...verifiedIds]).order('full_name')
       : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
   ]);
   const entries = (entriesRaw ?? []) as unknown as HubEntry[];
@@ -90,11 +97,11 @@ export default async function PlayerHubPage() {
         <Gambito pose="classificacao" alt="" className="absolute -bottom-8 right-2 w-32 sm:right-8 sm:w-44" />
       </div>
 
-      {playerIds.length === 0 && (
+      {(accountPlayers ?? []).length === 0 ? <WhoPlaysCard /> : playerIds.length === 0 && (
         <div className="card mb-6 p-5">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Vincule seu histórico</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Seu jogador será vinculado automaticamente quando uma inscrição feita com esta conta for aprovada. IDs CBX ou FIDE iguais aos da sua conta também são reconhecidos.</p>
-          <Link href="/conta" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Completar meus dados →</Link>
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus jogadores</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um jogador da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
+          <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Meus jogadores →</Link>
         </div>
       )}
 
@@ -116,7 +123,7 @@ export default async function PlayerHubPage() {
                   </div>
                   {p && <div className="mt-4 rounded-lg bg-gray-50 p-3 dark:bg-gray-800"><p className="text-sm font-semibold">Rodada {p.rounds?.round_number}{p.board_number ? ` · Mesa ${p.board_number}` : ''}</p><p className="mt-1 text-sm">{opponent ? `${mineWhite ? 'Brancas' : 'Pretas'} contra ${opponent}` : 'BYE'}</p></div>}
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    {checkinOn && entry.checkin_status === 'checked_in' ? <span className="text-sm font-semibold text-green-600">✓ Presença confirmada</span> : checkinOpen ? <CheckinButton tournamentPlayerId={entry.id} /> : null}
+                    {checkinOn && entry.checkin_status === 'checked_in' ? <span className="text-sm font-semibold text-green-600">✓ Presença confirmada</span> : checkinOpen && verifiedIds.has(entry.player_id) ? <CheckinButton tournamentPlayerId={entry.id} /> : null}
                     <Link href={`/torneios/${t.slug}/jogadores/${entry.id}`} className="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Ver histórico</Link>
                   </div>
                 </article>

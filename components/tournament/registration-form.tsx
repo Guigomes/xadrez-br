@@ -13,6 +13,7 @@ import { BR_STATES } from '@/lib/utils/chess';
 import { deriveCategory, type CategoryCandidate } from '@/lib/utils/classification-match';
 import { useCbxLookup } from '@/lib/hooks/use-cbx-lookup';
 import { CbxLookupHint } from '@/components/player/cbx-lookup-hint';
+import { relationLabel, type AccountPlayer } from '@/lib/account-players';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
@@ -43,18 +44,21 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-interface AutofillData {
-  full_name: string;
-  email: string | null;
-  birth_year: number | null;
-  city: string | null;
-  state: string | null;
-  club_or_school: string | null;
-  federation: string;
-  fide_id: string | null;
-  cbx_id: string | null;
-  phone: string | null;
+/** Campos do jogador no formulário a partir da ficha da conta (vazio = outra pessoa). */
+function playerFormValues(p: AccountPlayer | null) {
+  return {
+    full_name: p?.full_name ?? '',
+    birth_year: p?.birth_year ?? undefined,
+    sex: (p?.sex ?? '') as FormValues['sex'],
+    city: p?.city ?? '',
+    state: p?.state ?? '',
+    club_or_school: p?.club_or_school ?? '',
+    federation: p?.federation ?? 'BRA',
+    fide_id: p?.fide_id ?? '',
+    cbx_id: p?.cbx_id ?? '',
+  };
 }
+
 
 export interface RegistrationClassification extends CategoryCandidate {
   name: string;
@@ -75,10 +79,12 @@ interface Props {
   requireCbxId?: boolean;
   /** migration 065: false = o torneio premia só as faixas, então o aviso de "vai concorrer em" não menciona o absoluto. */
   hasAbsoluteClassification?: boolean;
-  /** Dados do perfil de quem está logado e marcou "participante" — usados para pré-preencher o formulário. */
-  autofill?: AutofillData | null;
-  /** Se true, a inscrição enviada é salva de volta no perfil para alimentar o autopreenchimento da próxima vez. */
-  saveAutofillOnSubmit?: boolean;
+  /** Há sessão: oferece salvar "outra pessoa" na conta. */
+  signedIn?: boolean;
+  /** Jogadores da conta (Meus jogadores): escolher um preenche o formulário. */
+  accountPlayers?: AccountPlayer[];
+  /** E-mail da conta, sugerido no contato. */
+  accountEmail?: string | null;
   maxParticipants?: number | null;
   reservedParticipants?: number;
   waitlistEnabled?: boolean;
@@ -89,7 +95,7 @@ export function RegistrationForm({
   requirePaymentReceipt = false, registrationFeeText, isFree = false, requireCbxId = false,
   acceptOnlinePayment = false, registrationFeeCents = null,
   hasAbsoluteClassification = true,
-  autofill, saveAutofillOnSubmit = false,
+  signedIn = false, accountPlayers = [], accountEmail = null,
   maxParticipants = null, reservedParticipants = 0, waitlistEnabled = false,
 }: Props) {
   const payOnline = acceptOnlinePayment && !isFree;
@@ -103,25 +109,30 @@ export function RegistrationForm({
   // pré-seleção derivada de ano de nascimento/sexo. Depois que ele escolhe,
   // paramos de sobrescrever — é uma sugestão, não uma trava.
   const [categoryTouched, setCategoryTouched] = useState(false);
+  // Jogador da conta escolhido ('other' = outra pessoa, digitada à mão).
+  const [chosen, setChosen] = useState<string>(accountPlayers[0]?.id ?? 'other');
+  const [saveToAccount, setSaveToAccount] = useState(true);
+  const chosenPlayer = accountPlayers.find((p) => p.id === chosen) ?? null;
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      full_name: autofill?.full_name || '',
-      birth_year: autofill?.birth_year ?? undefined,
-      sex: '',
-      city: autofill?.city || '',
-      state: autofill?.state || '',
-      club_or_school: autofill?.club_or_school || '',
-      federation: autofill?.federation || 'BRA',
-      fide_id: autofill?.fide_id || '',
-      cbx_id: autofill?.cbx_id || '',
-      email: autofill?.email || '',
-      phone: autofill?.phone || '',
+      ...playerFormValues(chosenPlayer),
+      email: accountEmail || '',
+      phone: '',
       category_id: undefined,
       cpf_cnpj: '',
     },
   });
+
+  function choose(id: string) {
+    setChosen(id);
+    setCategoryTouched(false);
+    const values = playerFormValues(accountPlayers.find((p) => p.id === id) ?? null);
+    for (const [key, value] of Object.entries(values) as [keyof typeof values, (typeof values)[keyof typeof values]][]) {
+      setValue(key, value as never, { shouldValidate: false, shouldDirty: true });
+    }
+  }
 
   const watchedSex = watch('sex');
   const watchedBirthYear = watch('birth_year');
@@ -140,7 +151,8 @@ export function RegistrationForm({
     setValue('club_or_school', found.club_or_school ?? '', opts);
     setValue('federation', found.federation ?? 'BRA', opts);
     setValue('fide_id', found.fide_id ?? '', opts);
-  }, { initialId: autofill?.cbx_id || '' });
+  // O CBX que veio da ficha escolhida não é consultado de novo (não sobrescreve a ficha).
+  }, { initialId: chosenPlayer?.cbx_id || '' });
 
   // Espelho client-side de derive_player_category (035) — mesma regra, mesmo
   // desempate por especificidade. Só usa birth_year/sex: rating não é
@@ -238,6 +250,9 @@ export function RegistrationForm({
           phone: values.phone?.trim() || null,
           cpf_cnpj: values.cpf_cnpj?.replace(/\D/g, '') || null,
           payment_receipt_path,
+          ...(chosenPlayer
+            ? { account_player_id: chosenPlayer.id }
+            : signedIn ? { save_to_account: saveToAccount } : {}),
         }),
       });
       const registrationBody = await registrationResponse.json();
@@ -282,29 +297,6 @@ export function RegistrationForm({
         if (payBody.invoiceUrl) {
           window.location.href = payBody.invoiceUrl;
           return;
-        }
-      }
-
-      if (saveAutofillOnSubmit) {
-        // Melhor esforço: a inscrição já foi enviada com sucesso, então uma
-        // falha aqui não deve impedir a confirmação nem virar erro pro usuário.
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            await supabase.from('user_profiles').update({
-              full_name: values.full_name.trim(),
-              birth_year: values.birth_year ?? null,
-              city: values.city?.trim() || null,
-              state: values.state || null,
-              club_or_school: values.club_or_school?.trim() || null,
-              federation: values.federation.toUpperCase(),
-              fide_id: values.fide_id || null,
-              cbx_id: values.cbx_id || null,
-              phone: values.phone?.trim() || null,
-            }).eq('id', user.id);
-          }
-        } catch {
-          // ignora — a inscrição em si já foi confirmada
         }
       }
 
@@ -353,6 +345,40 @@ export function RegistrationForm({
         </p>
       )}
 
+      {(accountPlayers.length > 0 || signedIn) && (
+        <div className="card p-5 space-y-3">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Quem você vai inscrever?</h2>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Jogador">
+            {accountPlayers.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={chosen === p.id} onClick={() => choose(p.id)}
+                className={'min-h-11 rounded-lg border px-3 py-2 text-left text-sm ' + (chosen === p.id
+                  ? 'border-brand-500 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-950/40 dark:text-brand-200'
+                  : 'border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800')}>
+                {p.full_name}
+                {p.relation === 'self' && <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">({relationLabel(p.relation)})</span>}
+              </button>
+            ))}
+            <button type="button" role="radio" aria-checked={chosen === 'other'} onClick={() => choose('other')}
+              className={'min-h-11 rounded-lg border px-3 py-2 text-sm ' + (chosen === 'other'
+                ? 'border-brand-500 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-950/40 dark:text-brand-200'
+                : 'border-dashed border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800')}>
+              + Outra pessoa
+            </button>
+          </div>
+          {chosenPlayer ? (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Dados preenchidos com a ficha de {chosenPlayer.full_name}. Mudanças aqui valem só para esta inscrição — para corrigir a ficha, use{' '}
+              <Link href="/minha-area/jogadores" className="text-brand-600 hover:underline dark:text-brand-400">Meus jogadores</Link>.
+            </p>
+          ) : signedIn ? (
+            <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={saveToAccount} onChange={(e) => setSaveToAccount(e.target.checked)} className="mt-0.5 h-4 w-4" />
+              Salvar este jogador na minha conta para as próximas inscrições
+            </label>
+          ) : null}
+        </div>
+      )}
+
       <div className="card p-5 space-y-4">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Registros</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -376,7 +402,7 @@ export function RegistrationForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Ano de nascimento" type="number" inputMode="numeric" placeholder="2010" {...register('birth_year', { valueAsNumber: true })} error={errors.birth_year?.message} />
           <div>
-            <Select label="Sexo" {...register('sex')} defaultValue="">
+            <Select label="Sexo" {...register('sex')}>
               <option value="">Prefiro não informar</option>
               <option value="m">Masculino</option>
               <option value="w">Feminino</option>
@@ -386,7 +412,7 @@ export function RegistrationForm({
         </div>
         <Input label="Cidade" placeholder="Sua cidade" {...register('city')} error={errors.city?.message} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="UF" {...register('state')} defaultValue="">
+          <Select label="UF" {...register('state')}>
             <option value="">Selecione…</option>
             {BR_STATES.map((s) => <option key={s.uf} value={s.uf}>{s.uf} — {s.name}</option>)}
           </Select>

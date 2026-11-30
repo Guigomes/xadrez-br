@@ -206,7 +206,9 @@ async function getTrackedUserIds(
     linkedPlayerIds = [...new Set((tournamentPlayers ?? []).map((tp) => tp.player_id))];
   }
 
-  const [followsResult, linksResult] = await Promise.all([
+  // Contas ligadas ao jogador: vínculo verificado ou o jogador na ficha da conta
+  // ("Meus jogadores" — pais e professores acompanham filhos e alunos).
+  const [followsResult, linksResult, accountPlayersResult] = await Promise.all([
     followsQuery,
     linkedPlayerIds.length
       ? admin
@@ -215,14 +217,19 @@ async function getTrackedUserIds(
           .eq('status', 'verified')
           .in('player_id', linkedPlayerIds)
       : Promise.resolve({ data: [], error: null }),
+    linkedPlayerIds.length
+      ? admin.from('account_players').select('user_id').in('player_id', linkedPlayerIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (followsResult.error) throw followsResult.error;
   if (linksResult.error) throw linksResult.error;
+  if (accountPlayersResult.error) throw accountPlayersResult.error;
 
   return new Set([
     ...(followsResult.data ?? []).map((follow) => follow.user_id),
     ...(linksResult.data ?? []).map((link) => link.user_id),
+    ...(accountPlayersResult.data ?? []).map((row) => row.user_id),
   ]);
 }
 

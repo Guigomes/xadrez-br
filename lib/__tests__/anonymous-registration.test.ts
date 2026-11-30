@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ from: mocks.publicFrom }),
+  // Sem sessão: a rota pergunta quem é o usuário (jogador da conta) e recebe ninguém.
+  createClient: async () => ({ from: mocks.publicFrom, auth: { getUser: async () => ({ data: { user: null } }) } }),
   createAdminClient: () => ({ from: mocks.adminFrom }),
 }));
 
@@ -45,6 +46,8 @@ describe('anonymous tournament registration', () => {
     const inserted = mocks.insert.mock.calls[0][0];
     expect(inserted).toMatchObject(payload);
     expect(inserted.id).toMatch(/^[0-9a-f-]{36}$/);
+    // Anônimo: nenhuma ficha de conta nem escolha de jogador (a aprovação não vincula conta).
+    expect(inserted).toMatchObject({ account_player_id: null, registrant_choice: null });
     expect(mocks.select).toHaveBeenCalledExactlyOnceWith('id, payment_status, is_waitlisted');
     expect(mocks.eq).toHaveBeenCalledWith('id', inserted.id);
     expect(await response.json()).toEqual({ id: inserted.id, payment_status: 'not_required', is_waitlisted: false });

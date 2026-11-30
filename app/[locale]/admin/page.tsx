@@ -7,6 +7,7 @@ import { FlashMessage } from '@/components/ui/flash-message';
 import { TourLauncher } from '@/components/admin/tour-launcher';
 import { TourTriggerButton } from '@/components/admin/tour-trigger-button';
 import { StaffInvites } from '@/components/admin/staff-invites';
+import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
 import { formatDateRange } from '@/lib/utils/date';
 import type { TournamentStatus } from '@/types/database';
@@ -36,14 +37,18 @@ export default async function AdminDashboard({
   const atTournamentLimit = canCreateTournament && entitlements.atLimit('tournaments.active');
   const tournamentLimit = entitlements.limitOf('tournaments.active');
 
-  const { data: tournaments } = await supabase
-    .from('tournaments')
-    .select('id, slug, name, status, start_date, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state')
-    .eq('created_by', user!.id)
-    // Data de realização, não de cadastro: torneio antigo importado hoje não pode
-    // ir pro topo.
-    .order('start_date', { ascending: false })
-    .order('created_at', { ascending: false });
+  const [{ data: tournaments }, { count: accountPlayers }] = await Promise.all([
+    supabase
+      .from('tournaments')
+      .select('id, slug, name, status, start_date, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state')
+      .eq('created_by', user!.id)
+      // Data de realização, não de cadastro: torneio antigo importado hoje não pode
+      // ir pro topo.
+      .order('start_date', { ascending: false })
+      .order('created_at', { ascending: false }),
+    // Conta sem nenhum jogador cadastrado: boas-vindas "Quem vai jogar?".
+    supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user!.id),
+  ]);
 
   // Torneios de outros donos em que a conta está na equipe (convite aceito).
   // Convite pendente não entra: fica no card de convites (StaffInvites).
@@ -87,6 +92,7 @@ export default async function AdminDashboard({
         <FlashMessage message={`Torneio "${excluido}" excluído com sucesso.`} />
       )}
       <StaffInvites />
+      {accountPlayers === 0 && <WhoPlaysCard />}
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus torneios</h1>
         <div className="flex flex-wrap items-center gap-2">
