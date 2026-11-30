@@ -94,7 +94,7 @@ test.describe('ciclo de vida do torneio — classificação, inscrição, rodada
     // existe naquele status) em vez do "✓ Salvo": aquele toast some em 2,5s
     // e o router.refresh() remonta o cabeçalho, então esperar por ele é
     // corrida — a ação passava e o teste falhava mesmo assim.
-    await page.goto(`/admin/torneios/${slug}/editar`);
+    await page.goto(`/admin/torneios/${slug}`);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('button', { name: 'Abrir Inscrições' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Abrir Inscrições' }).click();
@@ -192,14 +192,16 @@ test.describe('ciclo de vida do torneio — classificação, inscrição, rodada
     }
 
     // Iniciar o torneio: além do seed, a rodada 1 já sai pareada em rascunho.
-    await page.goto(`/admin/torneios/${slug}/editar`);
+    await page.goto(`/admin/torneios/${slug}`);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('button', { name: 'Abrir Inscrições' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Abrir Inscrições' }).click();
     await expect(page.getByRole('button', { name: 'Encerrar Inscrições' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Encerrar Inscrições' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Encerrar inscrições' }).click();
     await expect(page.getByRole('button', { name: 'Iniciar Torneio' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Iniciar Torneio' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Iniciar torneio' }).click();
     await expect(page.getByRole('button', { name: 'Encerrar Torneio' })).toBeVisible({ timeout: 30_000 });
 
     await page.goto(`/admin/torneios/${slug}/rodadas`);

@@ -1,8 +1,8 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useEffect, useId, useState } from 'react';
 import { useTournament, useTournamentPlayers, useAddTournamentPlayer, useDeleteTournamentPlayer, useAssignPlayerGroup, useSetPlayerCategory, useRelinkTournamentPlayer, useSetPlayerCheckin, useCheckinEnabled } from '@/lib/hooks/use-tournament';
-import { useCreatePlayer, useUpdatePlayer, useSyncCbxRating, findPlayerIdByCbx } from '@/lib/hooks/use-player';
+import { useCreatePlayer, useUpdatePlayer, useSyncCbxRating, findPlayerIdByCbx, useParticipantNameSearch, type ParticipantNameMatch } from '@/lib/hooks/use-player';
 import { useGroups, useCreateDefaultGroup } from '@/lib/hooks/use-native-rounds';
 import { useCategories } from '@/lib/hooks/use-classifications';
 import { deriveCategory, type CategoryCandidate } from '@/lib/utils/classification-match';
@@ -14,6 +14,7 @@ import { Modal } from '@/components/ui/modal';
 import { ExternalIdLinks } from '@/components/player/external-id-links';
 import { CbxLookupHint } from '@/components/player/cbx-lookup-hint';
 import { useCbxLookup } from '@/lib/hooks/use-cbx-lookup';
+import { CBX_ID_PATTERN, isCbxId } from '@/lib/cbx/lookup';
 import { useOrganizerSubscription } from '@/lib/hooks/use-organizer-subscription';
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { formatScore, BR_STATES, compareGroupNames, tournamentRating } from '@/lib/utils/chess';
@@ -57,6 +58,8 @@ export default function AdminPlayersPage({ params }: Props) {
 
   if (isLoading) return <PageSpinner />;
   if (!tournament) return <p>Torneio não encontrado.</p>;
+
+  const showScore = tournament.status === 'ongoing' || tournament.status === 'finished';
 
   function startEdit(tpId: string, categoryId: string | null, player: any) {
     setEditing({
@@ -182,9 +185,11 @@ export default function AdminPlayersPage({ params }: Props) {
             </p>
           )}
         </div>
-        <span className="text-sm font-semibold text-brand-600 dark:text-brand-400 tabular-nums shrink-0">
-          {formatScore(tp.current_score)}
-        </span>
+        {showScore && (
+          <span className="text-sm font-semibold text-brand-600 dark:text-brand-400 tabular-nums shrink-0">
+            {formatScore(tp.current_score)}
+          </span>
+        )}
         {tournament?.checkin_enabled && checkinOn && (
           <button
             type="button"
@@ -311,6 +316,7 @@ export default function AdminPlayersPage({ params }: Props) {
           categories={categories}
           hasClassifications={hasClassifications}
           tournamentStartYear={tournament.start_date ? new Date(tournament.start_date).getFullYear() : null}
+          requireCbxId={tournament.require_cbx_id}
           editing={null}
           onClose={() => setShowCreateModal(false)}
         />
@@ -338,7 +344,7 @@ export default function AdminPlayersPage({ params }: Props) {
  * excluir exige uma confirmação separada e remove somente a participação.
  */
 function PlayerFormModal({
-  tournamentId, isNative, groups, categories, hasClassifications, tournamentStartYear, editing, onClose,
+  tournamentId, isNative, groups, categories, hasClassifications, tournamentStartYear, requireCbxId = false, editing, onClose,
 }: {
   tournamentId: string;
   isNative: boolean;
@@ -346,6 +352,7 @@ function PlayerFormModal({
   categories: TournamentCategory[] | undefined;
   hasClassifications: boolean;
   tournamentStartYear: number | null;
+  requireCbxId?: boolean;
   editing: EditingPlayer | null;
   onClose: () => void;
 }) {
@@ -367,15 +374,21 @@ function PlayerFormModal({
 
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Cadastro novo: digitar o ID CBX busca o jogador (nosso cadastro primeiro, depois a CBX)
-  // e preenche o resto — e, se ele já existe aqui, useCreatePlayer reaproveita o mesmo
-  // cadastro em vez de criar duplicado. Na edição o ID já salvo não é consultado (não
-  // sobrescreve dado salvo); só trocar o ID por outro dispara a busca.
-  const cbxLookup = useCbxLookup(values.cbx_id, (found) => {
-    // Substitui tudo (vazio quando a fonte não sabe): trocar de ID não pode deixar
-    // FIDE/sexo do jogador consultado antes.
+  const [autofilled, setAutofilled] = useState(false);
+  const [selectedPlayer, setSelectedPlayer] = useState<ParticipantNameMatch | null>(null);
+  const [searchName, setSearchName] = useState('');
+  const [debouncedName, setDebouncedName] = useState('');
+  const cbxHintId = useId();
+  const cbxId = values.cbx_id?.trim() ?? '';
+  const hasValidCbxId = isCbxId(cbxId);
+  const invalidCbxId = !editing && !!cbxId && !hasValidCbxId;
+
+  function fillPlayer(found: Omit<ParticipantNameMatch, 'id' | 'cbx_id' | 'rating_std'>, id: string, rating: number | null) {
+    setAutofilled(true);
+    setSearchName('');
     setValues((v) => ({
       ...v,
+      cbx_id: id,
       full_name: found.full_name,
       birth_year: found.birth_year ?? undefined,
       sex: found.sex ?? undefined,
@@ -385,9 +398,60 @@ function PlayerFormModal({
       federation: found.federation ?? 'BRA',
     }));
     if (!categoryTouched) {
-      setCategoryId(deriveCategoryId({ sex: found.sex, birth_year: found.birth_year, rating_std: null }) ?? '');
+      setCategoryId(deriveCategoryId({ sex: found.sex, birth_year: found.birth_year, rating_std: rating }) ?? '');
     }
-  }, { initialId: (editing?.values.cbx_id ?? '').trim() });
+  }
+
+  const cbxLookup = useCbxLookup(cbxId, (found) => fillPlayer(found, cbxId, null), {
+    initialId: (editing?.values.cbx_id ?? '').trim(),
+    enabled: !selectedPlayer,
+    fallbackOnly: !editing,
+  });
+  const lookupPending = !editing && cbxLookup.state === 'loading';
+  const fieldsLocked = requireCbxId && (!hasValidCbxId || lookupPending);
+  const cbxMessage = invalidCbxId ? 'Informe um ID CBX com até 9 dígitos.'
+    : lookupPending ? 'Buscando jogador…'
+    : fieldsLocked ? 'Informe o ID CBX, obrigatório neste torneio, para liberar os outros campos.'
+    : requireCbxId && cbxLookup.state === 'not_found' ? 'Jogador não encontrado. Você pode preencher os dados manualmente.'
+    : requireCbxId && cbxLookup.state === 'error' ? 'Busca indisponível. Você pode preencher os dados manualmente.'
+    : '';
+  const nameToSearch = fieldsLocked ? '' : searchName.trim();
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedName(nameToSearch), 250);
+    return () => clearTimeout(timer);
+  }, [nameToSearch]);
+  const { data: nameMatches } = useParticipantNameSearch(
+    nameToSearch === debouncedName ? debouncedName : '', requireCbxId ? cbxId : undefined
+  );
+
+  function changeCbxId(id: string) {
+    if (!editing && id.trim() !== cbxId) {
+      setSelectedPlayer(null);
+      setSearchName('');
+      if (autofilled) {
+        setValues({ cbx_id: id, federation: 'BRA' });
+        setAutofilled(false);
+        if (!categoryTouched) setCategoryId('');
+        return;
+      }
+    }
+    setValues((v) => ({ ...v, cbx_id: id }));
+  }
+
+  function changeName(fullName: string) {
+    if (!editing) setSearchName(fullName);
+    // Se era uma sugestão selecionada sem ID obrigatório, voltar a digitar
+    // deixa de apontar para aquele cadastro, inclusive pelo ID que ele trouxe.
+    if (selectedPlayer) setSelectedPlayer(null);
+    setValues((v) => ({ ...v, full_name: fullName,
+      ...(selectedPlayer && !requireCbxId ? { cbx_id: undefined, birth_year: undefined, sex: undefined,
+        state: undefined, city: undefined, fide_id: undefined, federation: 'BRA' } : {}),
+    }));
+    if (selectedPlayer && !requireCbxId) {
+      setAutofilled(false);
+      if (!categoryTouched) setCategoryId('');
+    }
+  }
 
   const categoryCandidates: CategoryCandidate[] = (categories ?? []).map((c) => ({
     id: c.id, sortOrder: c.sort_order, sex: c.sex,
@@ -418,7 +482,7 @@ function PlayerFormModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (confirmDelete || saving || deletePlayer.isPending) return;
+    if (confirmDelete || saving || deletePlayer.isPending || createBlocked) return;
     setError('');
     try {
       if (editing) {
@@ -443,7 +507,9 @@ function PlayerFormModal({
         // fechamento do modal nem vira erro visível se a CBX falhar.
         if (values.cbx_id?.trim()) syncCbxRating.mutate(playerId);
       } else {
-        const p = await createPlayer.mutateAsync(values as PlayerFormValues);
+        const p = selectedPlayer ?? await createPlayer.mutateAsync({
+          ...values, full_name: values.full_name?.trim() ?? '', cbx_id: cbxId || undefined,
+        });
         // categoryId reflete a sugestão automática (idade/sexo) ou a escolha
         // manual do organizador, se ele mudou o select — deriveCategoryId(p) só
         // entra como último recurso (ex.: o jogador já existia com dados que o
@@ -454,7 +520,7 @@ function PlayerFormModal({
           pairing_group_id: resolveGroupId(finalCategoryId),
           category_id: finalCategoryId,
         });
-        if (p.cbx_id) syncCbxRating.mutate(p.id);
+        if (cbxLookup.state === 'found' && cbxLookup.source === 'cbx') syncCbxRating.mutate(p.id);
       }
       onClose();
     } catch (err: any) {
@@ -464,6 +530,7 @@ function PlayerFormModal({
 
   const saving = createPlayer.isPending || addPlayer.isPending || updatePlayer.isPending || setCategory.isPending || relinkPlayer.isPending;
   const busy = saving || deletePlayer.isPending;
+  const createBlocked = !editing && (fieldsLocked || lookupPending || invalidCbxId || (isNative && !groups?.length) || !values.full_name?.trim());
   const close = () => { if (!busy) onClose(); };
 
   async function handleDelete() {
@@ -510,69 +577,103 @@ function PlayerFormModal({
         )}
         <div>
           <Input
-            label="ID CBX" inputMode="numeric" value={values.cbx_id ?? ''}
-            hint={editing ? 'Trocar o ID busca o jogador aqui e na CBX e refaz o preenchimento. O rating vem da CBX depois.' : 'Digite primeiro: buscamos o jogador aqui e na CBX e preenchemos o resto. O rating vem da CBX depois.'}
-            onChange={(e) => setValues((v) => ({ ...v, cbx_id: e.target.value }))}
+            label={requireCbxId ? 'ID CBX *' : 'ID CBX'} inputMode="numeric" value={values.cbx_id ?? ''}
+            hint={editing ? 'Trocar o ID busca o jogador aqui e na CBX e refaz o preenchimento. O rating vem da CBX depois.' : undefined}
+            required={requireCbxId}
+            pattern={editing ? undefined : CBX_ID_PATTERN}
+            aria-invalid={invalidCbxId || undefined}
+            aria-describedby={cbxMessage ? cbxHintId : undefined}
+            disabled={busy}
+            onChange={(e) => changeCbxId(editing ? e.target.value : e.target.value.trim())}
           />
-          <CbxLookupHint lookup={cbxLookup} />
+          {editing ? <CbxLookupHint lookup={cbxLookup} /> : (
+            <div id={cbxHintId} role="status" className="text-xs text-gray-500 dark:text-gray-400">
+              {cbxMessage}
+            </div>
+          )}
         </div>
-        <Input
-          label="Nome completo *" required value={values.full_name ?? ''}
-          onChange={(e) => setValues((v) => ({ ...v, full_name: e.target.value }))}
-        />
-        <div className="grid grid-cols-2 gap-3">
+        <fieldset disabled={fieldsLocked || busy} className="min-w-0 space-y-3 disabled:opacity-60">
           <Input
-            label="Ano de nascimento" type="number" value={values.birth_year ?? ''}
-            onChange={(e) => {
-              const birth_year = parseInt(e.target.value) || undefined;
-              setValues((v) => ({ ...v, birth_year }));
-              if (!categoryTouched) {
-                setCategoryId(deriveCategoryId({ sex: values.sex ?? null, birth_year: birth_year ?? null, rating_std: null }) ?? '');
-              }
-            }}
+            label="Nome completo *" required value={values.full_name ?? ''} autoComplete="off"
+            onChange={(e) => changeName(e.target.value)}
           />
-          <Select
-            label="Sexo" value={values.sex ?? ''}
-            onChange={(e) => {
-              const sex = (e.target.value || undefined) as PlayerFormValues['sex'];
-              setValues((v) => ({ ...v, sex }));
-              if (!categoryTouched) {
-                setCategoryId(deriveCategoryId({ sex: sex ?? null, birth_year: values.birth_year ?? null, rating_std: null }) ?? '');
-              }
-            }}
-          >
-            <option value="">Prefiro não informar</option>
-            <option value="m">Masculino</option>
-            <option value="w">Feminino</option>
-          </Select>
-        </div>
-        {hasClassifications && (categories?.length ?? 0) > 0 && (
-          <div>
+          {!!nameMatches?.length && (
+            <ul aria-label="Jogadores encontrados no Gambito" className="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-700">
+              {nameMatches.map((player) => (
+                <li key={player.id}>
+                  <button
+                    type="button"
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50 dark:hover:bg-gray-800 dark:focus-visible:bg-gray-800"
+                    onClick={() => {
+                      setSelectedPlayer(player);
+                      fillPlayer(player, player.cbx_id ?? '', player.rating_std);
+                    }}
+                  >
+                    <span className="block font-medium">{player.full_name}</span>
+                    {(player.state || player.cbx_id || player.fide_id) && (
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        {[player.state, player.cbx_id && `CBX ${player.cbx_id}`, player.fide_id && `FIDE ${player.fide_id}`].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Ano de nascimento" type="number" value={values.birth_year ?? ''}
+              onChange={(e) => {
+                const birth_year = parseInt(e.target.value) || undefined;
+                setValues((v) => ({ ...v, birth_year }));
+                if (!categoryTouched) {
+                  setCategoryId(deriveCategoryId({ sex: values.sex ?? null, birth_year: birth_year ?? null, rating_std: null }) ?? '');
+                }
+              }}
+            />
             <Select
-              label="Classificação"
-              value={categoryId}
-              onChange={(e) => { setCategoryId(e.target.value); setCategoryTouched(true); }}
+              label="Sexo" value={values.sex ?? ''}
+              onChange={(e) => {
+                const sex = (e.target.value || undefined) as PlayerFormValues['sex'];
+                setValues((v) => ({ ...v, sex }));
+                if (!categoryTouched) {
+                  setCategoryId(deriveCategoryId({ sex: sex ?? null, birth_year: values.birth_year ?? null, rating_std: null }) ?? '');
+                }
+              }}
             >
-              <option value="">Absoluto (sem faixa)</option>
-              {categories!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <option value="">Prefiro não informar</option>
+              <option value="m">Masculino</option>
+              <option value="w">Feminino</option>
             </Select>
-            {!editing && <p className="mt-1 text-xs text-gray-400">Sugerida pela idade/sexo — troque se quiser.</p>}
           </div>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Select label="UF" value={values.state ?? ''} onChange={(e) => setValues((v) => ({ ...v, state: e.target.value || undefined }))}>
-            <option value="">Selecione…</option>
-            {BR_STATES.map((s) => <option key={s.uf} value={s.uf}>{s.uf} — {s.name}</option>)}
-          </Select>
-          <Input label="ID FIDE" value={values.fide_id ?? ''} onChange={(e) => setValues((v) => ({ ...v, fide_id: e.target.value }))} />
-        </div>
-        <Input
-          label="Federação" maxLength={3} value={values.federation ?? ''}
-          onChange={(e) => setValues((v) => ({ ...v, federation: e.target.value.toUpperCase() }))}
-          hint="Sigla de 3 letras. Padrão: BRA"
-        />
+          {hasClassifications && (categories?.length ?? 0) > 0 && (
+            <div>
+              <Select
+                label="Classificação"
+                value={categoryId}
+                onChange={(e) => { setCategoryId(e.target.value); setCategoryTouched(true); }}
+              >
+                <option value="">Absoluto (sem faixa)</option>
+                {categories!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+              {!editing && <p className="mt-1 text-xs text-gray-400">Sugerida pela idade/sexo — troque se quiser.</p>}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Select label="UF" value={values.state ?? ''} onChange={(e) => setValues((v) => ({ ...v, state: e.target.value || undefined }))}>
+              <option value="">Selecione…</option>
+              {BR_STATES.map((s) => <option key={s.uf} value={s.uf}>{s.uf} — {s.name}</option>)}
+            </Select>
+            <Input label="ID FIDE" value={values.fide_id ?? ''} onChange={(e) => setValues((v) => ({ ...v, fide_id: e.target.value }))} />
+          </div>
+          <Input
+            label="Federação" maxLength={3} value={values.federation ?? ''}
+            onChange={(e) => setValues((v) => ({ ...v, federation: e.target.value.toUpperCase() }))}
+            hint="Sigla de 3 letras. Padrão: BRA"
+          />
+        </fieldset>
         <div className="flex gap-2">
-          <Button type="submit" loading={saving} disabled={isNative && !editing && !groups?.length}>
+          <Button type="submit" loading={saving} disabled={createBlocked}>
             {editing ? 'Salvar' : 'Adicionar'}
           </Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={close}>Cancelar</Button>

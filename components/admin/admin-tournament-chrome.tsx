@@ -1,7 +1,7 @@
 'use client';
 
 import { RelativeTime } from '@/components/ui/relative-time';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter, usePathname } from '@/i18n/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { AdminTournamentTabs } from './admin-tournament-tabs';
@@ -34,34 +34,44 @@ interface Props {
  * Transições manuais por status — exceção ao avanço automático por data
  * (registration -> registration_closed, e published/registration/
  * registration_closed -> ongoing, migration 040/043). 'finished' não tem
- * entrada: estado terminal, sem botão. 'cancelled' fica de fora — cancelar
- * mora na zona de perigo (edit/page.tsx), reativar mora no bloco isCancelled
- * abaixo. Movido de edit/page.tsx pra cá: viver aqui, fora das abas, evita
- * duplicar o mesmo badge+status em dois lugares da mesma tela.
+ * entrada: estado terminal. Cancelar mora na zona de perigo; o painel
+ * de fase permite reativar um torneio cancelado como rascunho.
  *
  * `extra`: campos além de `status` que a ação também grava. Usado só pelo
  * par Abrir/Reabrir Inscrições, pra ligar/desligar registration_closes_by_
  * date (migration 045) — sem isso, "Reabrir Inscrições" com o prazo já
  * vencido fechava de novo sozinho na consulta seguinte.
  */
-const STATUS_ACTIONS: Partial<Record<TournamentStatus, { label: string; to: TournamentStatus; primary: boolean; extra?: Record<string, unknown> }[]>> = {
+type PhaseAction = { label: string; to: TournamentStatus; primary: boolean; extra?: Record<string, unknown>; confirm?: string };
+const STATUS_ACTIONS: Partial<Record<TournamentStatus, PhaseAction[]>> = {
   draft: [
     { label: 'Publicar', to: 'published', primary: true },
   ],
   published: [
-    { label: 'Voltar pra Rascunho', to: 'draft', primary: false },
-    { label: 'Abrir Inscrições', to: 'registration', primary: true, extra: { registration_closes_by_date: true } },
+    { label: 'Abrir inscrições', to: 'registration', primary: true, extra: { registration_closes_by_date: true } },
+    { label: 'Voltar ao rascunho', to: 'draft', primary: false, confirm: 'O torneio deixará de estar publicado.' },
   ],
   registration: [
-    { label: 'Encerrar Inscrições', to: 'registration_closed', primary: true },
+    { label: 'Encerrar inscrições', to: 'registration_closed', primary: true, confirm: 'Novas inscrições deixarão de ser aceitas. Você poderá reabri-las antes de iniciar o torneio.' },
   ],
   registration_closed: [
-    { label: 'Reabrir Inscrições', to: 'registration', primary: false, extra: { registration_closes_by_date: false } },
-    { label: 'Iniciar Torneio', to: 'ongoing', primary: true },
+    { label: 'Iniciar torneio', to: 'ongoing', primary: true, confirm: 'O ranking inicial será preparado. A primeira rodada pode ser gerada na aba Rodadas.' },
+    { label: 'Reabrir inscrições', to: 'registration', primary: false, extra: { registration_closes_by_date: false } },
   ],
   ongoing: [
-    { label: 'Encerrar Torneio', to: 'finished', primary: true },
+    { label: 'Encerrar torneio', to: 'finished', primary: true, confirm: 'A classificação passará a ser final. Não é possível reabrir o torneio por este painel.' },
   ],
+  cancelled: [{ label: 'Reativar torneio', to: 'draft', primary: true, confirm: 'O torneio voltará ao rascunho.' }],
+};
+
+const PHASE_DESCRIPTION: Record<TournamentStatus, string> = {
+  draft: 'O torneio ainda não foi publicado.',
+  published: 'O torneio já foi publicado. As inscrições ainda não estão abertas.',
+  registration: 'O torneio está recebendo inscrições.',
+  registration_closed: 'As inscrições estão fechadas. Você pode iniciar o torneio ou reabrir as inscrições.',
+  ongoing: 'O torneio está em disputa.',
+  finished: 'O torneio foi encerrado.',
+  cancelled: 'O torneio está cancelado.',
 };
 
 /**
@@ -76,6 +86,8 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const { data: profile } = useProfile();
   const [statusSaving, setStatusSaving] = useState<TournamentStatus | null>(null);
   const [statusSaved, setStatusSaved] = useState(false);
+  const phaseDialog = useRef<HTMLDialogElement>(null);
+  const [confirmTo, setConfirmTo] = useState<TournamentStatus | null>(null);
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState('');
@@ -139,6 +151,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
       // antes, quando este controle morava em edit/page.tsx). O refresh vai
       // dentro da transition pra a troca não piscar/pular.
       startTransition(() => router.refresh());
+      phaseDialog.current?.close();
       setStatusSaved(true);
       setTimeout(() => setStatusSaved(false), 2500);
     } catch (err: any) {
@@ -181,7 +194,31 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
     router.push('/admin');
   }
 
-  const isCancelled = status === 'cancelled';
+  const actions = mode === 'native' ? STATUS_ACTIONS[status] ?? [] : [];
+  const primary = actions.find((action) => action.primary);
+  const confirming = actions.find((action) => action.to === confirmTo);
+  const busy = !!statusSaving || isPending;
+  const phaseLabel = getTournamentStatusLabel(status);
+  const isOverview = pathname === `/admin/torneios/${slug}`;
+  function openPhase(confirm: TournamentStatus | null = null) {
+    setConfirmTo(confirm);
+    setError('');
+    if (!phaseDialog.current?.open) phaseDialog.current?.showModal();
+  }
+  function actionButton(action: PhaseAction, inPanel = false) {
+    const blocked = action.to === 'published' && !pairingReady;
+    return (
+      <button key={action.to} type="button" disabled={busy || blocked}
+        title={blocked ? 'Defina o emparceiramento antes de publicar.' : undefined}
+        onClick={() => action.confirm && !(inPanel && confirming === action)
+          ? openPhase(action.to) : handleStatusChange(action.to, action.extra)}
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${action.primary || confirming === action
+          ? 'bg-brand-600 text-white hover:bg-brand-700'
+          : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}>
+        {statusSaving === action.to && <Spinner className="h-4 w-4" />}{action.label}
+      </button>
+    );
+  }
 
   return (
     <div className="mb-6">
@@ -195,47 +232,40 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         <h1 className="min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-gray-100 truncate">{name}</h1>
       </div>
       <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 transition-opacity ${isPending ? 'opacity-60 cursor-progress' : ''}`}>
-        {/* min-h reserva a altura da variante de 2 botões, pra a linha não
-            mudar de altura quando a situação passa de 1 pra 2 ações e volta. */}
-        <div className="flex min-h-[2.25rem] flex-wrap items-center gap-2">
-          <Badge className={`${getTournamentStatusColor(status)} animate-fade-in`}>
-            {status === 'ongoing' && (
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-            )}
-            {getTournamentStatusLabel(status)}
-          </Badge>
-          {isCancelled ? (
-            <button
-              onClick={() => handleStatusChange('draft')}
-              disabled={!!statusSaving}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
-            >
-              {statusSaving === 'draft' && <Spinner className="h-3 w-3" />} Reativar torneio
+        <div className="flex flex-wrap items-center gap-2">
+          {actions.length ? (
+            <button type="button" aria-haspopup="dialog" disabled={busy} onClick={() => openPhase()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-300 bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-200">
+              Fase: {phaseLabel} <span aria-hidden="true">▾</span>
             </button>
-          ) : (
-            (STATUS_ACTIONS[status] ?? []).map((action) => {
-              // "Publicar" travado com emparceiramento 'custom' incompleto —
-              // ver comentário em layout.tsx sobre como pairingReady é calculado.
-              const blocked = action.to === 'published' && !pairingReady;
-              return (
-                <button
-                  key={action.to}
-                  onClick={() => handleStatusChange(action.to, action.extra)}
-                  disabled={!!statusSaving || blocked}
-                  title={blocked ? 'Defina o emparceiramento na aba própria antes de publicar.' : undefined}
-                  className={
-                    action.primary
-                      ? 'inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50'
-                      : 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50'
-                  }
-                >
-                  {statusSaving === action.to && <Spinner className="h-3 w-3" />}
-                  {action.label}
-                </button>
-              );
-            })
-          )}
+          ) : <Badge className={getTournamentStatusColor(status)}>Fase: {phaseLabel}</Badge>}
+          {isOverview && primary && actionButton(primary)}
+          <span role="status" className="text-xs font-medium text-green-700 dark:text-green-400">
+            {statusSaved ? '✓ Salvo' : ''}
+          </span>
         </div>
+        {actions.length > 0 && (
+          <dialog ref={phaseDialog} aria-labelledby="phase-title" aria-describedby="phase-detail"
+            onClose={() => setConfirmTo(null)} onCancel={(e) => { if (statusSaving) e.preventDefault(); }}
+            onClick={(e) => { if (e.target === e.currentTarget && !statusSaving) e.currentTarget.close(); }}
+            className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white p-0 text-gray-900 shadow-xl backdrop:bg-black/50 dark:bg-gray-900 dark:text-gray-100 sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-2xl">
+            <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              <div aria-hidden="true" className="mx-auto mb-2 h-1 w-9 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="phase-title" className="text-lg font-semibold">{confirming ? `${confirming.label}?` : phaseLabel}</h2>
+                <button type="button" aria-label="Fechar painel de fase" disabled={!!statusSaving} onClick={() => phaseDialog.current?.close()}
+                  className="min-h-11 min-w-11 rounded-lg text-xl hover:bg-gray-100 dark:hover:bg-gray-800">×</button>
+              </div>
+              <p id="phase-detail" className="mb-4 text-sm text-gray-600 dark:text-gray-300">{confirming?.confirm ?? PHASE_DESCRIPTION[status]}</p>
+              {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+              {status === 'draft' && !pairingReady && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">Complete o emparceiramento antes de publicar.</p>}
+              <div className="grid gap-1">
+                {(confirming ? [confirming] : actions).map((action) => actionButton(action, true))}
+                {confirming && <button type="button" disabled={busy} onClick={() => setConfirmTo(null)} className="min-h-11 rounded-lg text-sm font-medium">Cancelar</button>}
+              </div>
+            </div>
+          </dialog>
+        )}
         {mode === 'imported' && profile?.role === 'admin' && (
           <details className="relative ml-auto">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800">
@@ -288,13 +318,6 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
           {' '}antes de publicar.
         </p>
       )}
-      {/* Slot de altura fixa sempre presente: alternar só a opacidade evita o
-          segundo pulo (o "✓ Salvo" entrando/saindo do fluxo empurrava as abas). */}
-      <div className="mt-2 h-4" aria-live="polite">
-        <span className={`text-xs font-medium text-green-600 dark:text-green-400 transition-opacity duration-200 ${statusSaved ? 'opacity-100' : 'opacity-0'}`}>
-          ✓ Salvo
-        </span>
-      </div>
       {error && (
         <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>
       )}
