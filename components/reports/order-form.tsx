@@ -80,8 +80,9 @@ export function ReportOrderForm({ players, tournaments, priceLabel, requiresPaym
   if (!players.length) {
     return (
       <p className="rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-        Para pedir um relatório, vincule o cadastro do jogador à sua conta na Central do Jogador.
-        O vínculo é confirmado por ID CBX ou FIDE, nunca só pelo nome.
+        Para pedir um relatório, o jogador precisa estar confirmado na sua conta: isso acontece
+        quando a organização aprova uma inscrição dele feita pela sua conta, escolhendo o jogador
+        em Meus jogadores.
       </p>
     );
   }

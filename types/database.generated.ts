@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_players: {
+        Row: {
+          birth_year: number | null
+          cbx_id: string | null
+          city: string | null
+          club_or_school: string | null
+          created_at: string
+          federation: string | null
+          fide_id: string | null
+          full_name: string
+          id: string
+          player_id: string | null
+          relation: string
+          sex: string | null
+          state: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          birth_year?: number | null
+          cbx_id?: string | null
+          city?: string | null
+          club_or_school?: string | null
+          created_at?: string
+          federation?: string | null
+          fide_id?: string | null
+          full_name: string
+          id?: string
+          player_id?: string | null
+          relation?: string
+          sex?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          birth_year?: number | null
+          cbx_id?: string | null
+          city?: string | null
+          club_or_school?: string | null
+          created_at?: string
+          federation?: string | null
+          fide_id?: string | null
+          full_name?: string
+          id?: string
+          player_id?: string | null
+          relation?: string
+          sex?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_players_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_fcm_tokens: {
         Row: {
           created_at: string
@@ -2762,6 +2825,7 @@ export type Database = {
       }
       tournament_registrations: {
         Row: {
+          account_player_id: string | null
           approved_at: string | null
           approved_by: string | null
           asaas_customer_id: string | null
@@ -2791,6 +2855,7 @@ export type Database = {
           player_id: string | null
           promoted_at: string | null
           rating_std: number | null
+          registrant_choice: string | null
           rejected_reason: string | null
           sex: string | null
           state: string | null
@@ -2803,6 +2868,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_player_id?: string | null
           approved_at?: string | null
           approved_by?: string | null
           asaas_customer_id?: string | null
@@ -2832,6 +2898,7 @@ export type Database = {
           player_id?: string | null
           promoted_at?: string | null
           rating_std?: number | null
+          registrant_choice?: string | null
           rejected_reason?: string | null
           sex?: string | null
           state?: string | null
@@ -2843,6 +2910,7 @@ export type Database = {
           waitlisted_at?: string | null
         }
         Update: {
+          account_player_id?: string | null
           approved_at?: string | null
           approved_by?: string | null
           asaas_customer_id?: string | null
@@ -2872,6 +2940,7 @@ export type Database = {
           player_id?: string | null
           promoted_at?: string | null
           rating_std?: number | null
+          registrant_choice?: string | null
           rejected_reason?: string | null
           sex?: string | null
           state?: string | null
@@ -2883,6 +2952,13 @@ export type Database = {
           waitlisted_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "tournament_registrations_account_player_id_fkey"
+            columns: ["account_player_id"]
+            isOneToOne: false
+            referencedRelation: "account_players"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tournament_registrations_category_id_fkey"
             columns: ["category_id"]
@@ -3234,6 +3310,7 @@ export type Database = {
           evidence_tournament_id: string | null
           id: string
           player_id: string
+          relation: string
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
@@ -3246,6 +3323,7 @@ export type Database = {
           evidence_tournament_id?: string | null
           id?: string
           player_id: string
+          relation?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -3257,6 +3335,7 @@ export type Database = {
           evidence_tournament_id?: string | null
           id?: string
           player_id?: string
+          relation?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
