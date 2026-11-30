@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { fetchCbxProfile } from '@/lib/cbx/profile';
 import { BR_STATES } from '@/lib/utils/chess';
-import type { CbxLookupResult } from '@/lib/cbx/lookup';
+import { isCbxId, type CbxLookupResult } from '@/lib/cbx/lookup';
 
 // Parte dos cadastros importados do chess-results veio com cidade e escola trocadas
 // (cidade "E.M. Aviador…", escola "Campo Grande"). Desfaz a troca antes de preencher o
@@ -18,16 +18,17 @@ function fixSwappedPlace(city: string | null, club: string | null) {
  * Autopreenchimento do formulário de inscrição pelo ID CBX (público, inclusive
  * anônimo). Procura primeiro em `players` — leitura já pública pela RLS
  * (`players_select_public`), então nada novo é exposto — e consulta o perfil na CBX
- * quando não há cadastro interno ou ele está incompleto. Nunca grava nada.
+ * quando não há cadastro interno. Fora do cadastro manual, também pode completar
+ * cadastros internos incompletos. Nunca grava nada.
  */
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id')?.trim() ?? '';
-  if (!/^\d{1,9}$/.test(id)) {
+  if (!isCbxId(id)) {
     return NextResponse.json({ error: 'ID CBX inválido.' }, { status: 400 });
   }
 
   const supabase = await createClient();
-  const { data: player } = await supabase
+  const { data: player, error } = await supabase
     .from('players')
     .select('full_name, birth_year, sex, city, state, club_or_school, federation, fide_id')
     .eq('cbx_id', id)
@@ -35,6 +36,10 @@ export async function GET(request: NextRequest) {
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+  const fallbackOnly = request.nextUrl.searchParams.get('fallbackOnly') === '1';
+  if (fallbackOnly && error) {
+    return NextResponse.json({ error: 'Não foi possível consultar o Gambito agora.' }, { status: 503 });
+  }
 
   if (player) {
     const place = fixSwappedPlace(player.city, player.club_or_school);
@@ -48,7 +53,7 @@ export async function GET(request: NextRequest) {
     // Cadastro importado costuma vir só com o nome (sem nascimento, UF, FIDE): completa o
     // que falta com o perfil da CBX, sem trocar nada que o cadastro já tem. Melhor esforço —
     // se a CBX não responder, devolve o cadastro como está.
-    if (result.birth_year == null || result.state == null || result.fide_id == null) {
+    if (!fallbackOnly && (result.birth_year == null || result.state == null || result.fide_id == null)) {
       try {
         const cbx = await fetchCbxProfile(id);
         if (cbx) {

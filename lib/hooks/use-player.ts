@@ -17,6 +17,28 @@ export const playerKeys = {
 
 export type PlayerSearchResult = Pick<Player, 'id' | 'full_name' | 'state' | 'rating_std' | 'cbx_id' | 'fide_id' | 'title'>;
 
+export type ParticipantNameMatch = Pick<Player,
+  'id' | 'full_name' | 'birth_year' | 'sex' | 'state' | 'city' | 'fide_id' | 'cbx_id' | 'federation' | 'rating_std'>;
+
+export function useParticipantNameSearch(query: string, cbxId?: string) {
+  const words = query.replace(/[%_*,()\\]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return useQuery({
+    queryKey: [...playerKeys.lists(), 'participant-name', words, cbxId],
+    queryFn: async ({ signal }): Promise<ParticipantNameMatch[]> => {
+      let req = supabase.from('players')
+        .select('id, full_name, birth_year, sex, state, city, fide_id, cbx_id, federation, rating_std')
+        .eq('is_test', false);
+      if (cbxId) req = req.eq('cbx_id', cbxId);
+      for (const word of words) req = req.ilike('full_name', `%${word}%`);
+      const { data, error } = await req.order('full_name').order('id').limit(6).abortSignal(signal);
+      if (error) throw error;
+      return (data ?? []) as ParticipantNameMatch[];
+    },
+    staleTime: 60_000,
+    enabled: words.join('').length >= 3,
+  });
+}
+
 export function usePlayerSearch(query: string) {
   return useQuery({
     queryKey: playerKeys.search(query),

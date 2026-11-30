@@ -49,14 +49,17 @@ test.describe('rodadas, resultados e classificação', () => {
     if (te) throw te;
 
     // --- Rascunho → publicado → inscrições → encerradas → em andamento ---
-    await page.goto(`/admin/torneios/${slug}/editar`);
+    await page.goto(`/admin/torneios/${slug}`);
     for (const [click, next] of [
-      ['Publicar', 'Abrir Inscrições'],
-      ['Abrir Inscrições', 'Encerrar Inscrições'],
-      ['Encerrar Inscrições', 'Iniciar Torneio'],
-      ['Iniciar Torneio', 'Encerrar Torneio'],
+      ['Publicar', 'Abrir inscrições'],
+      ['Abrir inscrições', 'Encerrar inscrições'],
+      ['Encerrar inscrições', 'Iniciar torneio'],
+      ['Iniciar torneio', 'Encerrar torneio'],
     ]) {
       await page.getByRole('button', { name: click, exact: true }).click();
+      if (click === 'Encerrar inscrições' || click === 'Iniciar torneio') {
+        await page.getByRole('dialog').getByRole('button', { name: click, exact: true }).click();
+      }
       await expect(page.getByRole('button', { name: next, exact: true })).toBeVisible({ timeout: 20_000 });
     }
 

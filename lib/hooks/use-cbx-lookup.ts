@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CbxLookupResult } from '@/lib/cbx/lookup';
+import { isCbxId, type CbxLookupResult } from '@/lib/cbx/lookup';
 
 export type CbxLookupState =
   | { state: 'idle' | 'loading' | 'not_found' | 'error' }
@@ -14,44 +14,46 @@ export type CbxLookupState =
  * cadastro manual de participante pelo organizador.
  *
  * `initialId` (ID que já veio preenchido, ex.: do perfil) não é consultado, para não
- * sobrescrever o que já está no formulário; o mesmo ID também não é consultado duas
- * vezes seguidas.
+ * sobrescrever o que já está no formulário. Com `fallbackOnly`, a CBX só é
+ * consultada se o ID não existir no Gambito.
  */
 export function useCbxLookup(
   cbxId: string | undefined,
   onFound: (result: CbxLookupResult) => void,
-  { initialId = '', enabled = true }: { initialId?: string; enabled?: boolean } = {}
+  { initialId = '', enabled = true, fallbackOnly = false }: { initialId?: string; enabled?: boolean; fallbackOnly?: boolean } = {}
 ): CbxLookupState {
-  const [lookup, setLookup] = useState<CbxLookupState>({ state: 'idle' });
-  const lastId = useRef(initialId);
+  const id = (cbxId ?? '').trim();
+  const valid = isCbxId(id) && (fallbackOnly || id.length >= 3);
+  const url = enabled && valid && id !== initialId
+    ? `/api/players/cbx-lookup?id=${encodeURIComponent(id)}${fallbackOnly ? '&fallbackOnly=1' : ''}`
+    : '';
+  const [request, setRequest] = useState<{ url: string; lookup: CbxLookupState }>({ url: '', lookup: { state: 'idle' } });
+  // Descarte o estado do ID anterior inclusive durante o debounce (A → B → A).
+  if (request.url !== url) setRequest({ url, lookup: { state: url ? 'loading' : 'idle' } });
   const onFoundRef = useRef(onFound);
   onFoundRef.current = onFound;
 
   useEffect(() => {
-    const id = (cbxId ?? '').trim();
-    if (!enabled || !/^\d{3,9}$/.test(id) || id === lastId.current) return;
-    let cancelled = false;
+    if (!url) return;
+    const controller = new AbortController();
+    const report = (lookup: CbxLookupState) => setRequest((current) => current.url === url ? { url, lookup } : current);
     const timer = setTimeout(async () => {
-      lastId.current = id;
-      setLookup({ state: 'loading' });
       try {
-        const res = await fetch(`/api/players/cbx-lookup?id=${encodeURIComponent(id)}`);
-        if (cancelled) return;
-        if (res.status === 404) { setLookup({ state: 'not_found' }); return; }
+        const res = await fetch(url, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (res.status === 404) { report({ state: 'not_found' }); return; }
         if (!res.ok) throw new Error();
         const found = await res.json() as CbxLookupResult;
-        if (cancelled) return;
-        onFoundRef.current({ ...found, full_name: found.full_name.trim() });
-        setLookup({ state: 'found', source: found.source, name: found.full_name.trim() });
+        if (controller.signal.aborted) return;
+        const name = found.full_name.trim();
+        onFoundRef.current({ ...found, full_name: name });
+        report({ state: 'found', source: found.source, name });
       } catch {
-        if (!cancelled) {
-          lastId.current = '';
-          setLookup({ state: 'error' });
-        }
+        if (!controller.signal.aborted) report({ state: 'error' });
       }
     }, 600);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [cbxId, enabled]);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [url]);
 
-  return lookup;
+  return request.lookup;
 }

@@ -53,11 +53,19 @@ test.describe('inscrição e aprovação de jogadores', () => {
     await createTournament(page, `E2E Inscrições ${run}`);
     const slug = page.url().match(/\/admin\/torneios\/([^/]+)\//)![1];
     await page.getByRole('button', { name: 'Entendi' }).click();
-    await page.goto(`/admin/torneios/${slug}/editar`);
+    await page.goto(`/admin/torneios/${slug}`);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('button', { name: 'Abrir Inscrições' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Abrir Inscrições' }).click();
-    await expect(page.getByRole('button', { name: 'Encerrar Inscrições' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('link', { name: 'Participantes', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Abrir inscrições' })).toBeHidden();
+    await page.getByRole('button', { name: 'Fase: Publicado' }).click();
+    const phases = page.getByRole('dialog');
+    await phases.getByRole('button', { name: 'Voltar ao rascunho' }).click();
+    await expect(phases.getByRole('heading', { name: 'Voltar ao rascunho?' })).toBeVisible();
+    await phases.getByRole('button', { name: 'Cancelar' }).click();
+    await phases.getByRole('button', { name: 'Abrir inscrições' }).click();
+    await expect(phases).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Fase: Inscrições abertas' })).toBeVisible({ timeout: 15_000 });
 
     // --- Inscrições: duas sem conta, uma com conta ---
     await registerAnonymously(browser, slug, { fullName: anon, birthYear: 2014, sex: 'm' });
