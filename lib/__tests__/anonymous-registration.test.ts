@@ -6,14 +6,17 @@ const mocks = vi.hoisted(() => {
   const single = vi.fn();
   const eq = vi.fn(() => ({ single }));
   const select = vi.fn(() => ({ eq }));
-  const publicFrom = vi.fn(() => ({ insert }));
+  const updateEq = vi.fn(async () => ({ error: null }));
+  const update = vi.fn(() => ({ eq: updateEq }));
+  const publicFrom = vi.fn(() => ({ insert, update }));
   const adminFrom = vi.fn(() => ({ select }));
-  return { insert, single, eq, select, publicFrom, adminFrom };
+  const auth = { user: null as { id: string; is_anonymous: boolean } | null };
+  return { insert, single, eq, select, update, updateEq, publicFrom, adminFrom, auth };
 });
 
 vi.mock('@/lib/supabase/server', () => ({
   // Sem sessão: a rota pergunta quem é o usuário (jogador da conta) e recebe ninguém.
-  createClient: async () => ({ from: mocks.publicFrom, auth: { getUser: async () => ({ data: { user: null } }) } }),
+  createClient: async () => ({ from: mocks.publicFrom, auth: { getUser: async () => ({ data: { user: mocks.auth.user } }) } }),
   createAdminClient: () => ({ from: mocks.adminFrom }),
 }));
 
@@ -31,6 +34,7 @@ const request = (body: unknown) => new NextRequest('http://localhost/api/registr
 describe('anonymous tournament registration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.auth.user = null;
     // A plain INSERT succeeds; attempting .select() on its result would fail,
     // just as the anonymous role cannot SELECT private registrations in RLS.
     mocks.insert.mockResolvedValue({ error: null });
@@ -52,6 +56,23 @@ describe('anonymous tournament registration', () => {
     expect(mocks.eq).toHaveBeenCalledWith('id', inserted.id);
     expect(await response.json()).toEqual({ id: inserted.id, payment_status: 'not_required', is_waitlisted: false });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('saves the contact phone on the signed-in account for the next registration', async () => {
+    mocks.auth.user = { id: 'user-1', is_anonymous: false };
+    const response = await POST(request({ ...payload, phone: ' (67) 99999-0000 ' }));
+    expect(response.status).toBe(201);
+    expect(mocks.publicFrom).toHaveBeenCalledWith('user_profiles');
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ phone: '(67) 99999-0000' });
+    expect(mocks.updateEq).toHaveBeenCalledWith('id', 'user-1');
+  });
+
+  it('does not touch any account without login, nor when the registration fails', async () => {
+    await POST(request({ ...payload, phone: '67 99999-0000' }));
+    mocks.auth.user = { id: 'user-1', is_anonymous: false };
+    mocks.insert.mockResolvedValue({ error: { code: 'P0001', message: 'TOURNAMENT_FULL' } });
+    await POST(request({ ...payload, phone: '67 99999-0000' }));
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it.each([
