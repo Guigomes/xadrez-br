@@ -94,7 +94,7 @@ describe('integridade do registro', () => {
     // os de outra quebrariam a retomada silenciosamente.
     const ordem = TOUR_STEPS.map((s) => s.route);
     const primeiraOcorrencia = ordem.filter((r, i) => ordem.indexOf(r) === i);
-    expect(primeiraOcorrencia).toEqual(['admin', 'new', 'groups', 'registrations', 'players']);
+    expect(primeiraOcorrencia).toEqual(['admin', 'new', 'groups', 'registrations']);
     expect(ordem).toEqual(primeiraOcorrencia.flatMap((r) => ordem.filter((x) => x === r)));
   });
 
