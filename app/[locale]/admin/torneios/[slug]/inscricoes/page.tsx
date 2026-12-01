@@ -187,7 +187,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
         {tournament.status === 'registration' ? (
           <>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-              Compartilhe este link com os jogadores para eles se inscreverem sozinhos ou use o botão "Inscrever participante" aqui acima.
+              Compartilhe este link com os jogadores para eles se inscreverem sozinhos ou use o botão &quot;Inscrever participante&quot; aqui acima.
             </p>
             <div className="flex gap-2">
               <Input
