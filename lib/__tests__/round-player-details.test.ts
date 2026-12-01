@@ -24,7 +24,7 @@ vi.mock('@/lib/hooks/use-native-rounds', () => {
     useGroups: () => ({ data: mocks.groups }),
     useGroupRounds: () => ({ data: mocks.rounds }),
     useCreateDefaultGroup: mutation, useGenerateRound: () => ({ ...mutation(), mutateAsync: mocks.generate }), useRoundTransition: mutation,
-    useReturnRoundToDraft: mutation, useOverridePairing: mutation, useToggleRequestedBye: mutation,
+    useReturnRoundToDraft: mutation, useReopenRoundDiscardingNext: mutation, useOverridePairing: mutation, useToggleRequestedBye: mutation,
     usePairingHistory: () => ({ data: [] }), useDraftWarnings: () => ({ data: [] }),
     useRequestedByes: () => ({ data: mocks.byes }),
   };

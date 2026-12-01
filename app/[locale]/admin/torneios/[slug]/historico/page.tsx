@@ -13,6 +13,7 @@ const ACTION_LABELS: Record<string, string> = {
   publish_round: 'Rodada publicada',
   finish_round: 'Rodada encerrada',
   reopen_round: 'Rodada reaberta',
+  reopen_round_discard_next: 'Rodada reaberta, rodadas seguintes apagadas',
   return_round_to_draft: 'Rodada voltou para rascunho',
   set_result: 'Resultado lançado',
   swap_pairing: 'Mesas alteradas manualmente',

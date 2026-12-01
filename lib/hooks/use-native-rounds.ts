@@ -217,6 +217,27 @@ export function useReturnRoundToDraft(tournamentId: string, groupId: string) {
   });
 }
 
+/** Reabre uma rodada encerrada que não é a última, apagando as seguintes (exige confirmação no banco). */
+export function useReopenRoundDiscardingNext(tournamentId: string, groupId: string) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate(tournamentId, groupId);
+  return useMutation({
+    mutationFn: async ({ roundId }: { roundId: string }) => {
+      const { data, error } = await supabase.rpc('reopen_round_discarding_next', {
+        p_round_id: roundId, p_confirm: true,
+      });
+      if (error) throw error;
+      return data as number;
+    },
+    onSuccess: (_, { roundId }) => {
+      invalidate();
+      qc.invalidateQueries({ queryKey: ['round', roundId] });
+      qc.invalidateQueries({ queryKey: ['audit-log', tournamentId] });
+      qc.invalidateQueries({ queryKey: ['requested-byes', tournamentId] });
+    },
+  });
+}
+
 export function useDraftWarnings(tournamentSlug: string, roundId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['draft-warnings', roundId],
