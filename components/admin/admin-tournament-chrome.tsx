@@ -205,14 +205,14 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
     setError('');
     if (!phaseDialog.current?.open) phaseDialog.current?.showModal();
   }
-  function actionButton(action: PhaseAction, inPanel = false) {
+  function actionButton(action: PhaseAction, inPanel = false, extraClass = '') {
     const blocked = action.to === 'published' && !pairingReady;
     return (
       <button key={action.to} type="button" disabled={busy || blocked}
         title={blocked ? 'Defina o emparceiramento antes de publicar.' : undefined}
         onClick={() => action.confirm && !(inPanel && confirming === action)
           ? openPhase(action.to) : handleStatusChange(action.to, action.extra)}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${action.primary || confirming === action
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${extraClass} ${action.primary || confirming === action
           ? 'bg-brand-600 text-white hover:bg-brand-700'
           : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}>
         {statusSaving === action.to && <Spinner className="h-4 w-4" />}{action.label}
@@ -232,14 +232,16 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         <h1 className="min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-gray-100 truncate">{name}</h1>
       </div>
       <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 transition-opacity ${isPending ? 'opacity-60 cursor-progress' : ''}`}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {actions.length ? (
             <button type="button" aria-haspopup="dialog" disabled={busy} onClick={() => openPhase()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-300 bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-200">
               Fase: {phaseLabel} <span aria-hidden="true">▾</span>
             </button>
           ) : <Badge className={getTournamentStatusColor(status)}>Fase: {phaseLabel}</Badge>}
-          {isOverview && primary && actionButton(primary)}
+          {/* No celular o botão da próxima fase ocupa a linha toda (abaixo do
+              seletor); a partir de sm volta ao lado do seletor. */}
+          {isOverview && primary && actionButton(primary, false, 'order-last w-full sm:order-none sm:w-auto')}
           <span role="status" className="text-xs font-medium text-green-700 dark:text-green-400">
             {statusSaved ? '✓ Salvo' : ''}
           </span>
