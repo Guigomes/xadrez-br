@@ -22,27 +22,44 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
   // etapas que só existem no arquivo histórico (tabelas ainda fora de types/database.generated.ts)
   const { data: archived } = await (supabase as any)
     .from('history_tournaments')
-    .select('slug, name, start_date, series_label')
+    .select('slug, name, start_date, series_label, games_count, players_count')
     .eq('series_id', series.id);
 
   const [{ data: stages }, { data: rules }] = await Promise.all([
     supabase
       .from('series_tournaments')
-      .select('label, sort_order, tournament:tournaments(slug, name, status, start_date, city, state)')
+      .select('label, sort_order, tournament:tournaments(id, slug, name, status, start_date, city, state)')
       .eq('series_id', series.id)
       .order('sort_order'),
     supabase.from('series_points_rules').select('place, points')
       .eq('series_id', series.id).order('place'),
   ]);
 
-  type StageItem = { key: string; href: string; title: string; date: string | null; archive: boolean; status?: TournamentStatus };
+  type StageItem = {
+    key: string; href: string; title: string; date: string | null; archive: boolean; status?: TournamentStatus;
+    games: number | null; players: number | null;
+  };
+
+  // Partidas jogadas e jogadores de cada etapa ao vivo (contagens só de cabeçalho, sem baixar linhas).
+  const liveCounts = new Map<string, { games: number | null; players: number | null }>();
+  await Promise.all((stages ?? []).filter((s: any) => s.tournament?.id).map(async (s: any) => {
+    const [games, players] = await Promise.all([
+      supabase.from('pairings').select('id, rounds!inner(status)', { count: 'exact', head: true })
+        .eq('tournament_id', s.tournament.id).eq('is_bye', false).neq('result', '*').neq('rounds.status', 'draft'),
+      supabase.from('tournament_players').select('id', { count: 'exact', head: true })
+        .eq('tournament_id', s.tournament.id).eq('status', 'active'),
+    ]);
+    liveCounts.set(s.tournament.id, { games: games.count, players: players.count });
+  }));
   const items: StageItem[] = [
     ...(stages ?? []).filter((s: any) => s.tournament?.slug).map((s: any, i: number) => ({
       key: `l-${s.tournament.slug}`, href: `/torneios/${s.tournament.slug}`, title: s.label || s.tournament.name,
       date: s.tournament.start_date as string | null, archive: false, status: s.tournament.status as TournamentStatus,
+      games: liveCounts.get(s.tournament.id)?.games ?? null, players: liveCounts.get(s.tournament.id)?.players ?? null,
     })),
     ...(archived ?? []).map((a: any) => ({
       key: `a-${a.slug}`, href: `/historico/${a.slug}`, title: a.series_label || a.name, date: a.start_date as string | null, archive: true,
+      games: (a.games_count ?? null) as number | null, players: (a.players_count ?? null) as number | null,
     })),
   ].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title, 'pt-BR'));
 
@@ -78,6 +95,16 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
                     {s.date && (
                       <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
                         {formatDate(s.date, 'dd/MM/yyyy')}
+                      </span>
+                    )}
+                    {!!s.games && (
+                      <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                        {s.games.toLocaleString('pt-BR')} partida{s.games === 1 ? '' : 's'}
+                      </span>
+                    )}
+                    {!!s.players && (
+                      <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                        {s.players.toLocaleString('pt-BR')} jogador{s.players === 1 ? '' : 'es'}
                       </span>
                     )}
                     {/* Etapa do arquivo histórico é sempre de torneio já encerrado. */}
