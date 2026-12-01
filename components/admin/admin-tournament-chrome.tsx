@@ -232,7 +232,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         <h1 className="min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-gray-100 truncate">{name}</h1>
       </div>
       <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 transition-opacity ${isPending ? 'opacity-60 cursor-progress' : ''}`}>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className={`flex flex-wrap items-center gap-2 ${isOverview && primary ? 'w-full sm:w-auto' : ''}`}>
           {actions.length ? (
             <button type="button" aria-haspopup="dialog" disabled={busy} onClick={() => openPhase()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-300 bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-200">
