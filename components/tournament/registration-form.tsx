@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -87,6 +87,8 @@ interface Props {
   accountEmail?: string | null;
   /** Telefone da conta (user_profiles.phone): preenche o contato; a inscrição salva o que for enviado. */
   accountPhone?: string | null;
+  /** Jogadores da conta já inscritos neste torneio (não rejeitados): marcados e fora da pré-seleção. */
+  registeredAccountPlayerIds?: string[];
   maxParticipants?: number | null;
   reservedParticipants?: number;
   waitlistEnabled?: boolean;
@@ -97,10 +99,11 @@ export function RegistrationForm({
   requirePaymentReceipt = false, registrationFeeText, isFree = false, requireCbxId = false,
   acceptOnlinePayment = false, registrationFeeCents = null,
   hasAbsoluteClassification = true,
-  signedIn = false, accountPlayers = [], accountEmail = null, accountPhone = null,
+  signedIn = false, accountPlayers = [], accountEmail = null, accountPhone = null, registeredAccountPlayerIds = [],
   maxParticipants = null, reservedParticipants = 0, waitlistEnabled = false,
 }: Props) {
   const payOnline = acceptOnlinePayment && !isFree;
+  const router = useRouter();
   const [receipt, setReceipt] = useState<File | null>(null);
   const [receiptError, setReceiptError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -112,7 +115,11 @@ export function RegistrationForm({
   // paramos de sobrescrever — é uma sugestão, não uma trava.
   const [categoryTouched, setCategoryTouched] = useState(false);
   // Jogador da conta escolhido ('other' = outra pessoa, digitada à mão).
-  const [chosen, setChosen] = useState<string>(accountPlayers[0]?.id ?? 'other');
+  // Inscritos agora, antes de a página recarregar a lista do servidor.
+  const [justRegistered, setJustRegistered] = useState<string[]>([]);
+  const registered = new Set([...registeredAccountPlayerIds, ...justRegistered]);
+  const nextToRegister = (done: Set<string>) => accountPlayers.find((p) => !done.has(p.id))?.id ?? 'other';
+  const [chosen, setChosen] = useState<string>(() => nextToRegister(new Set(registeredAccountPlayerIds)));
   const [saveToAccount, setSaveToAccount] = useState(true);
   const chosenPlayer = accountPlayers.find((p) => p.id === chosen) ?? null;
 
@@ -311,6 +318,20 @@ export function RegistrationForm({
     }
   }
 
+  // Volta ao formulário para a próxima pessoa; a página recarrega a lista "Suas inscrições".
+  function registerAnother() {
+    const done = new Set(registered);
+    if (chosenPlayer) done.add(chosenPlayer.id);
+    setJustRegistered([...done]);
+    setSubmitted(false);
+    setJoinedWaitlist(false);
+    setReceipt(null);
+    setError('');
+    choose(nextToRegister(done));
+    router.refresh();
+    window.scrollTo({ top: 0 });
+  }
+
   if (submitted) {
     return (
       <div className="card p-6 text-center space-y-3">
@@ -323,6 +344,11 @@ export function RegistrationForm({
             ? 'As vagas estão preenchidas. Sua inscrição ficou na fila e será promovida automaticamente quando uma vaga abrir.'
             : 'Sua inscrição foi recebida e está aguardando a confirmação da organização. Você aparecerá na lista de participantes assim que for aprovada.'}
         </p>
+        {signedIn && (
+          <div>
+            <Button type="button" onClick={registerAnother}>Inscrever outra pessoa</Button>
+          </div>
+        )}
         <Link
           href={`/torneios/${tournamentSlug}`}
           className="inline-block text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"
@@ -358,6 +384,7 @@ export function RegistrationForm({
                   : 'border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800')}>
                 {p.full_name}
                 {p.relation === 'self' && <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">({relationLabel(p.relation)})</span>}
+                {registered.has(p.id) && <span className="ml-1 text-xs font-normal text-green-700 dark:text-green-400">· já inscrito</span>}
               </button>
             ))}
             <button type="button" role="radio" aria-checked={chosen === 'other'} onClick={() => choose('other')}
