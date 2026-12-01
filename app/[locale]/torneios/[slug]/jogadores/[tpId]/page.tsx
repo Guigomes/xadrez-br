@@ -357,8 +357,11 @@ function HistoryRow({ row, tournamentSlug, international }: { row: PlayerHistory
     <div className="flex items-center gap-3 px-4 py-3">
       <Link href={roundHref} className="flex items-center gap-3 shrink-0 self-stretch" aria-label={`Ver rodada ${row.round_number}`}>
       {/* Round number */}
-      <span className="text-xs font-bold text-gray-400 dark:text-gray-500 shrink-0">
+      <span className="flex shrink-0 flex-col text-xs font-bold text-gray-400 dark:text-gray-500">
         Rodada {row.round_number}
+        {!row.is_bye && row.board_number != null && (
+          <span className="font-medium text-gray-500 dark:text-gray-400">Mesa {row.board_number}</span>
+        )}
       </span>
 
       {/* Color indicator */}
