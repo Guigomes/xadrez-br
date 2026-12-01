@@ -210,10 +210,12 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const actions = (mode === 'native' ? STATUS_ACTIONS[status] ?? [] : [])
     .map((action) => action === BACK_TO_DRAFT ? { ...action, confirm: draftWarning } : action);
   const primary = actions.find((action) => action.primary);
+  // O painel de fase lista só os outros caminhos; o avanço normal fica sempre
+  // no botão abaixo do seletor, em qualquer aba.
+  const secondary = actions.filter((action) => !action.primary);
   const confirming = actions.find((action) => action.to === confirmTo);
   const busy = !!statusSaving || isPending;
   const phaseLabel = getTournamentStatusLabel(status);
-  const isOverview = pathname === `/admin/torneios/${slug}`;
   function openPhase(confirm: TournamentStatus | null = null) {
     setConfirmTo(confirm);
     setError('');
@@ -246,8 +248,8 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         <h1 className="min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-gray-100 truncate">{name}</h1>
       </div>
       <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 transition-opacity ${isPending ? 'opacity-60 cursor-progress' : ''}`}>
-        <div className={`flex flex-wrap items-center gap-2 ${isOverview && primary ? 'w-full sm:w-auto' : ''}`}>
-          {actions.length ? (
+        <div className={`flex flex-wrap items-center gap-2 ${primary ? 'w-full sm:w-auto' : ''}`}>
+          {secondary.length ? (
             <button type="button" aria-haspopup="dialog" disabled={busy} onClick={() => openPhase()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-300 bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-200">
               Fase: {phaseLabel} <span aria-hidden="true">▾</span>
@@ -255,7 +257,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
           ) : <Badge className={getTournamentStatusColor(status)}>Fase: {phaseLabel}</Badge>}
           {/* No celular o botão da próxima fase ocupa a linha toda (abaixo do
               seletor); a partir de sm volta ao lado do seletor. */}
-          {isOverview && primary && actionButton(primary, false, 'order-last w-full sm:order-none sm:w-auto')}
+          {primary && actionButton(primary, false, 'order-last w-full sm:order-none sm:w-auto')}
           <span role="status" className="text-xs font-medium text-green-700 dark:text-green-400">
             {statusSaved ? '✓ Salvo' : ''}
           </span>
@@ -276,7 +278,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
               {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
               {status === 'draft' && !pairingReady && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">Complete o emparceiramento antes de publicar.</p>}
               <div className="grid gap-1">
-                {(confirming ? [confirming] : actions).map((action) => actionButton(action, true))}
+                {(confirming ? [confirming] : secondary).map((action) => actionButton(action, true))}
                 {confirming && <button type="button" disabled={busy} onClick={() => setConfirmTo(null)} className="min-h-11 rounded-lg text-sm font-medium">Cancelar</button>}
               </div>
             </div>
