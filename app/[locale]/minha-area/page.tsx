@@ -4,6 +4,7 @@ import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { isCheckinEnabled } from '@/lib/data/checkin';
 import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { Badge } from '@/components/ui/badge';
+import { registrationStatusClass, registrationStatusLabel } from '@/lib/utils/registration-status';
 import { Gambito } from '@/components/mascot/gambito';
 import { CheckinButton } from '@/components/player-hub/checkin-button';
 import { PayRegistrationButton } from '@/components/player-hub/pay-registration-button';
@@ -36,6 +37,7 @@ type HubPairing = {
 
 type HubRegistration = {
   id: string;
+  full_name: string;
   status: string;
   is_waitlisted: boolean;
   payment_status: string;
@@ -64,7 +66,7 @@ export default async function PlayerHubPage() {
           .in('player_id', playerIds).order('created_at', { ascending: false })
       : Promise.resolve({ data: [] }),
     admin.from('tournament_registrations')
-      .select('id, status, is_waitlisted, payment_status, created_at, tournaments(slug, name, start_date)')
+      .select('id, full_name, status, is_waitlisted, payment_status, created_at, tournaments(slug, name, start_date)')
       .eq('user_id', user.id).order('created_at', { ascending: false }),
   ]);
   const entries = (entriesRaw ?? []) as unknown as HubEntry[];
@@ -129,7 +131,7 @@ export default async function PlayerHubPage() {
         )}
       </section>
 
-      {(registrations ?? []).length > 0 && <section className="mb-8"><h2 className="mb-3 text-lg font-bold">Minhas inscrições</h2><div className="space-y-2">{(registrations as unknown as HubRegistration[]).map((r) => <div key={r.id} className="card flex items-center justify-between gap-3 p-4"><Link href={`/torneios/${r.tournaments.slug}`} className="min-w-0 font-medium hover:text-brand-600">{r.tournaments.name}</Link><div className="flex shrink-0 items-center gap-2"><Badge className={r.is_waitlisted ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700'}>{r.is_waitlisted ? 'Lista de espera' : r.status === 'approved' ? 'Aprovada' : r.status === 'rejected' ? 'Rejeitada' : r.payment_status === 'pending' ? 'Vaga liberada' : 'Em análise'}</Badge>{paymentOn && !r.is_waitlisted && r.payment_status === 'pending' && <PayRegistrationButton registrationId={r.id} />}</div></div>)}</div></section>}
+      {(registrations ?? []).length > 0 && <section className="mb-8"><h2 className="mb-3 text-lg font-bold">Minhas inscrições</h2><div className="space-y-2">{(registrations as unknown as HubRegistration[]).map((r) => <div key={r.id} className="card flex items-center justify-between gap-3 p-4"><div className="min-w-0"><Link href={`/torneios/${r.tournaments.slug}`} className="font-medium hover:text-brand-600">{r.tournaments.name}</Link><p className="text-sm text-gray-500 dark:text-gray-400">{r.full_name}</p></div><div className="flex shrink-0 items-center gap-2"><Badge className={registrationStatusClass(r)}>{registrationStatusLabel(r)}</Badge>{paymentOn && !r.is_waitlisted && r.payment_status === 'pending' && <PayRegistrationButton registrationId={r.id} />}</div></div>)}</div></section>}
 
       {past.length > 0 && <section><h2 className="mb-3 text-lg font-bold">Histórico</h2><div className="grid gap-3 sm:grid-cols-2">{past.map((entry) => <div key={entry.id} className="card p-4"><p className="font-semibold">{entry.tournaments?.name}</p><p className="mt-1 text-sm text-gray-500">{entry.current_score} pontos · {entry.current_rank ? `${entry.current_rank}º lugar` : 'sem posição'}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={`/torneios/${entry.tournaments?.slug}/jogadores/${entry.id}`} className="text-sm text-brand-600 hover:underline">Desempenho</Link><a href={`/api/certificates/${entry.id}`} className="text-sm text-brand-600 hover:underline">Certificado</a><ShareResultButton tournamentPlayerId={entry.id} playerName={entry.players?.full_name ?? 'Jogador'} /></div></div>)}</div></section>}
     </div>

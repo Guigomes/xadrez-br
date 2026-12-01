@@ -8,6 +8,8 @@ import { RegistrationForm } from '@/components/tournament/registration-form';
 import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
+import { registrationStatusClass, registrationStatusLabel } from '@/lib/utils/registration-status';
+import { Badge } from '@/components/ui/badge';
 import type { Metadata } from 'next';
 
 interface Props {
@@ -50,7 +52,7 @@ export default async function RegisterPage({ params }: Props) {
   const { tournament } = pageData;
 
   // Categorias e jogadores da conta (preenchem o formulário) são independentes entre si.
-  const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }, { data: accountProfile }] = await Promise.all([
+  const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }, { data: accountProfile }, { data: myRegistrations }] = await Promise.all([
     supabase
       .from('tournament_categories')
       .select('id, name, sort_order, sex, min_age, max_age, min_rating, max_rating')
@@ -71,6 +73,13 @@ export default async function RegisterPage({ params }: Props) {
     user
       ? supabase.from('user_profiles').select('phone').eq('id', user.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Inscrições que esta conta já fez no torneio (uma conta inscreve várias pessoas). Não há
+    // SELECT de inscrição para o inscrito na RLS: lê pelo serviço, filtrado pela conta.
+    user
+      ? admin.from('tournament_registrations')
+          .select('id, full_name, status, is_waitlisted, payment_status, account_player_id')
+          .eq('tournament_id', tournament.id).eq('user_id', user.id).order('created_at')
+      : Promise.resolve({ data: [] }),
   ]);
 
   // Mapeia pro shape camelCase que classification-match.ts espera (mesma
@@ -119,6 +128,23 @@ export default async function RegisterPage({ params }: Props) {
         )}
       </div>
 
+      {!!myRegistrations?.length && (
+        <section className="card mb-5 p-5">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Suas inscrições neste torneio</h2>
+          <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800">
+            {myRegistrations.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 font-medium text-gray-900 dark:text-gray-100">{r.full_name}</span>
+                <Badge className={registrationStatusClass(r)}>{registrationStatusLabel(r)}</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            Acompanhe todas em <Link href="/minha-area" className="text-brand-600 hover:underline dark:text-brand-400">Minha área</Link>.
+          </p>
+        </section>
+      )}
+
       {isOpen ? (
         <RegistrationForm
           tournamentId={tournament.id}
@@ -136,6 +162,9 @@ export default async function RegisterPage({ params }: Props) {
           accountPlayers={accountPlayers}
           accountEmail={user?.email ?? null}
           accountPhone={accountProfile?.phone ?? null}
+          registeredAccountPlayerIds={(myRegistrations ?? [])
+            .filter((r) => r.status !== 'rejected' && r.account_player_id)
+            .map((r) => r.account_player_id as string)}
           maxParticipants={tournament.max_participants}
           reservedParticipants={(pendingCount ?? 0) + (playerCount ?? 0)}
           waitlistEnabled={tournament.waitlist_enabled}
