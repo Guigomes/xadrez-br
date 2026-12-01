@@ -80,13 +80,10 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
                         {formatDate(s.date, 'dd/MM/yyyy')}
                       </span>
                     )}
-                    {s.archive ? (
-                      <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">Arquivo</Badge>
-                    ) : (
-                      <Badge className={getTournamentStatusColor(s.status!)}>
-                        {getTournamentStatusLabel(s.status!)}
-                      </Badge>
-                    )}
+                    {/* Etapa do arquivo histórico é sempre de torneio já encerrado. */}
+                    <Badge className={getTournamentStatusColor(s.status ?? 'finished')}>
+                      {getTournamentStatusLabel(s.status ?? 'finished')}
+                    </Badge>
                   </div>
                 </div>
               </li>

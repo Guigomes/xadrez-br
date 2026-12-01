@@ -73,7 +73,7 @@ export default function SeriesPointsPage({ params }: { params: Promise<{ slug: s
   return (
     <div className="max-w-2xl space-y-5">
       {searchParams.get('criada') && (
-        <FlashMessage message="Série criada. Agora defina quantos pontos cada colocação vale." />
+        <FlashMessage message="Festival criado. Agora defina quantos pontos cada colocação vale." />
       )}
 
       <div className="card p-5 space-y-4">

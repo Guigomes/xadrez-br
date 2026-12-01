@@ -43,7 +43,7 @@ export function SeriesStandingsView({ slug, showRecalculate }: Props) {
         <EmptyState
           icon="📊"
           title="Nada calculado ainda"
-          description="A classificação aparece quando pelo menos uma etapa da série for encerrada. Torneio em andamento não distribui pontos."
+          description="A classificação aparece quando pelo menos uma etapa do festival for encerrada. Torneio em andamento não distribui pontos."
         />
       </div>
     );

@@ -79,7 +79,7 @@ export default function EditTournamentPage({ params }: Props) {
       // "cancelado" depois de um F5 manual.
       router.refresh();
     } catch (err: any) {
-      setError(err.message ?? 'Erro ao atualizar status.');
+      setError(err.message ?? 'Erro ao atualizar a situação.');
     } finally {
       setStatusSaving(null);
     }

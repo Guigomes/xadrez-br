@@ -13,7 +13,7 @@ export default function AdminSeriesStandingsPage({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Classificação da série</h2>
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Classificação do festival</h2>
         <Link
           href={`/series/${slug}/classificacao`}
           className="text-sm text-brand-600 hover:underline dark:text-brand-400"

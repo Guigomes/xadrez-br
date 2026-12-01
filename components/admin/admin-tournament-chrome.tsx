@@ -164,7 +164,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
       setStatusSaved(true);
       setTimeout(() => setStatusSaved(false), 2500);
     } catch (err: any) {
-      setError(err.message ?? 'Erro ao atualizar status.');
+      setError(err.message ?? 'Erro ao atualizar a situação.');
     } finally {
       setStatusSaving(null);
     }
