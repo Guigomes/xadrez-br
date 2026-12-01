@@ -45,6 +45,16 @@ export default async function AdminTournamentLayout({ children, params }: Props)
     pairingReady = (groupCount ?? 0) > 0 && (unmappedCount ?? 0) === 0;
   }
 
+  // "Voltar ao rascunho" avisa quando há inscrições aprovadas (a página sai do ar
+  // para os participantes). Só consulta fora do rascunho.
+  let approvedCount = 0;
+  if (tournament.mode === 'native' && tournament.status !== 'draft') {
+    const { count } = await supabase.from('tournament_registrations')
+      .select('id', { count: 'exact', head: true })
+      .eq('tournament_id', tournament.id).eq('status', 'approved');
+    approvedCount = count ?? 0;
+  }
+
   // Importado: hora da última sincronização (e quantos grupos estão com erro),
   // mostrada junto do botão "Sincronizar dados importados". Conta só as
   // importações ligadas; sem nenhuma ligada, todas.
@@ -69,6 +79,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
         registrationEndDate={tournament.registration_end_date}
         pairingReady={pairingReady}
         lastSync={lastSync}
+        approvedCount={approvedCount}
       />
       {children}
     </div>
