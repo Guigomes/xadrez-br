@@ -4027,6 +4027,10 @@ export type Database = {
         Returns: undefined
       }
       reopen_round: { Args: { p_round_id: string }; Returns: undefined }
+      reopen_round_discarding_next: {
+        Args: { p_confirm?: boolean; p_round_id: string }
+        Returns: number
+      }
       respond_staff_invite: {
         Args: { p_accept: boolean; p_staff_id: string }
         Returns: undefined
