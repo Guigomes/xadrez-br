@@ -3714,6 +3714,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       billing_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_use_teacher_tournament_view: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       checkin_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       chess_normalize_name_key: { Args: { p: string }; Returns: string }
       claim_broadcast_create_slot: {
@@ -3811,6 +3815,31 @@ export type Database = {
           tournament_id: string
           tournament_name: string
           tournament_slug: string
+        }[]
+      }
+      get_my_students_in_tournament: {
+        Args: { p_tournament_id: string }
+        Returns: {
+          board_number: number
+          color: string
+          full_name: string
+          games_played: number
+          group_names: string[]
+          is_bye: boolean
+          opponent_name: string
+          opponent_rating: number
+          opponent_tp_id: string
+          pairing_group_id: string
+          pairing_group_name: string
+          player_id: string
+          points: number
+          rank: number
+          rating: number
+          result: string
+          round_number: number
+          round_status: string
+          title: string
+          tp_id: string
         }[]
       }
       get_my_tournament_role: {

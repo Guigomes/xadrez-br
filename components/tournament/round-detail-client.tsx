@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRoundPairings } from '@/lib/hooks/use-tournament';
 import { useFollowedInTournament } from '@/lib/hooks/use-auth';
 import { useLivePgnIds } from '@/lib/hooks/use-player-history';
+import { useMyStudentsInTournament } from '@/lib/hooks/use-teacher';
 import { PairingsList } from '@/components/tournament/pairings-list';
 import { PageSpinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -26,6 +27,8 @@ export function RoundDetailClient({ roundId, tournamentId, tournamentSlug, isOng
   const [query, setQuery] = useState('');
   const [onlyPgn, setOnlyPgn] = useState(false);
   const [onlyOngoing, setOnlyOngoing] = useState(false);
+  const [onlyStudents, setOnlyStudents] = useState(false);
+  const { tpIds: studentTpIds } = useMyStudentsInTournament(tournamentId);
   // Quais mesas têm lances: público (só o id). O lance em si pede login — ver GameViewerButton.
   const { data: pgnIds } = useLivePgnIds((pairings ?? []).filter((p) => !p.is_bye).map((p) => p.pairing_id), true);
 
@@ -48,8 +51,13 @@ export function RoundDetailClient({ roundId, tournamentId, tournamentSlug, isOng
   const openCount = pairings.filter(isOpen).length;
   const showOngoingFilter = isOngoing && openCount > 0;
 
+  const isStudentBoard = (p: (typeof pairings)[number]) =>
+    (!!p.white_tp_id && studentTpIds.has(p.white_tp_id)) || (!!p.black_tp_id && studentTpIds.has(p.black_tp_id));
+  const studentBoards = pairings.filter(isStudentBoard).length;
+
   const filteredPairings = pairings.filter(
     (p) => (matchesPlayerSearch(p.white_name, query) || matchesPlayerSearch(p.black_name, query))
+      && (!onlyStudents || !studentBoards || isStudentBoard(p))
       && (!onlyPgn || pgnIds?.has(p.pairing_id))
       && (!onlyOngoing || !showOngoingFilter || isOpen(p))
   );
@@ -63,13 +71,20 @@ export function RoundDetailClient({ roundId, tournamentId, tournamentSlug, isOng
         </p>
       )}
       <SearchField value={query} onChange={setQuery} className="mb-3 sm:max-w-xs" />
-      {(showOngoingFilter || !!pgnIds?.size) && (
+      {(showOngoingFilter || !!pgnIds?.size || studentBoards > 0) && (
         <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           {showOngoingFilter && (
             <Switch
               checked={onlyOngoing}
               onChange={setOnlyOngoing}
               label={<>Só em andamento <span className="text-gray-400 dark:text-gray-500">({openCount})</span></>}
+            />
+          )}
+          {studentBoards > 0 && (
+            <Switch
+              checked={onlyStudents}
+              onChange={setOnlyStudents}
+              label={<>Só meus alunos <span className="text-gray-400 dark:text-gray-500">({studentBoards})</span></>}
             />
           )}
           {!!pgnIds?.size && (

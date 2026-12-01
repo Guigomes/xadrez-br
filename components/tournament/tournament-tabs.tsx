@@ -3,6 +3,7 @@
 import { usePathname, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
+import { useProfile } from '@/lib/hooks/use-auth';
 import { TournamentTabIcon, type TournamentTabIconName } from './tournament-tab-icon';
 
 interface TournamentTabsProps {
@@ -23,6 +24,8 @@ export function TournamentTabs({ slug, roundsCount, currentRoundNumber, showStat
   const searchParams = useSearchParams();
   const base = `/torneios/${slug}`;
   const selectedGroupId = searchParams.get('group');
+  // Aba do professor: só para quem ligou "Sou professor" (dado da conta, por isso no cliente).
+  const { data: profile } = useProfile();
 
   // A ordem não muda no meio do torneio: memória espacial é mais útil que
   // promover a rodada atual e fazer as outras abas "andarem". As telas vazias
@@ -67,6 +70,13 @@ export function TournamentTabs({ slug, roundsCount, currentRoundNumber, showStat
       activePath: `${base}/cidades`,
       label: 'Por cidade',
       icon: 'countries' as TournamentTabIconName,
+      carryContext: false,
+    }] : []),
+    ...(profile?.is_teacher ? [{
+      href: `${base}/meus-alunos`,
+      activePath: `${base}/meus-alunos`,
+      label: 'Meus alunos',
+      icon: 'participants' as TournamentTabIconName,
       carryContext: false,
     }] : []),
     ...(showStatistics ? [{
