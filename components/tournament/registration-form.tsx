@@ -120,7 +120,8 @@ export function RegistrationForm({
   const registered = new Set([...registeredAccountPlayerIds, ...justRegistered]);
   const nextToRegister = (done: Set<string>) => accountPlayers.find((p) => !done.has(p.id))?.id ?? 'other';
   const [chosen, setChosen] = useState<string>(() => nextToRegister(new Set(registeredAccountPlayerIds)));
-  const [saveToAccount, setSaveToAccount] = useState(true);
+  // Desmarcado por padrão: muita inscrição de "outra pessoa" é única (um amigo) e não precisa ficar na conta.
+  const [saveToAccount, setSaveToAccount] = useState(false);
   const chosenPlayer = accountPlayers.find((p) => p.id === chosen) ?? null;
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
@@ -402,7 +403,12 @@ export function RegistrationForm({
           ) : signedIn ? (
             <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={saveToAccount} onChange={(e) => setSaveToAccount(e.target.checked)} className="mt-0.5 h-4 w-4" />
-              Salvar este jogador na minha conta para as próximas inscrições
+              <span>
+                Guardar este enxadrista na minha conta para inscrever de novo
+                <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                  Deixe desmarcado se for uma inscrição só desta vez, como a de um amigo. Dá para remover depois em Meus jogadores.
+                </span>
+              </span>
             </label>
           ) : null}
         </div>
