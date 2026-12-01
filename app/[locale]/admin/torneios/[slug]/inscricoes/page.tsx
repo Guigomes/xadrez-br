@@ -3,7 +3,7 @@
 import { use, useState } from 'react';
 import { useTournament } from '@/lib/hooks/use-tournament';
 import { useUser } from '@/lib/hooks/use-auth';
-import { useOrganizerSubscription } from '@/lib/hooks/use-organizer-subscription';
+import { useOrganizerSubscription, useUpgradeTournamentPremium } from '@/lib/hooks/use-organizer-subscription';
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { useCategories } from '@/lib/hooks/use-classifications';
 import { useGroups } from '@/lib/hooks/use-native-rounds';
@@ -55,6 +55,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
   const { user } = useUser();
   const { data: tournament, isLoading } = useTournament(slug);
   const organizerSubscription = useOrganizerSubscription(slug, tournament?.id ?? '');
+  const upgradePremium = useUpgradeTournamentPremium(tournament?.id ?? '');
   const { data: registrations, isLoading: loadingRegs } = useRegistrations(tournament?.id ?? '');
   const { data: nextRoundByGroup } = useNextRoundByGroup(tournament?.id ?? '');
   const { data: categories } = useCategories(tournament?.id ?? '');
@@ -155,7 +156,8 @@ export default function AdminRegistrationsPage({ params }: Props) {
 
   return (
     <div className="max-w-3xl">
-      <OrganizerSubscriptionNotice status={organizerSubscription.data} error={organizerSubscription.error} refresh={() => { void organizerSubscription.refetch(); }} />
+      <OrganizerSubscriptionNotice status={organizerSubscription.data} error={organizerSubscription.error} refresh={() => { void organizerSubscription.refetch(); }}
+        onUpgrade={() => upgradePremium.mutate()} upgrading={upgradePremium.isPending} upgradeError={upgradePremium.error?.message} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Inscrições {pendingCount > 0 && `· ${pendingCount} pendente${pendingCount > 1 ? 's' : ''}`}

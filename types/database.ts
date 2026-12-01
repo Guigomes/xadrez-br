@@ -454,6 +454,8 @@ export interface RoundPairingRow {
 // ============================================================
 
 export interface TournamentFormValues {
+  /** Premium: definido na criação ou por upgrade; nunca volta ao padrão. */
+  is_premium?: boolean;
   is_international: boolean;
   show_city_ranking: boolean;
   name: string;

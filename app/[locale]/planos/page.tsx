@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useUser } from '@/lib/hooks/use-auth';
 import {
-  useAvailablePlans, useCreateSubscription, usePlanEntitlements, formatEntitlementLine,
-  ENTITLEMENT_ORDER, type PlanOption,
+  useAvailablePlans, useCreateSubscription, usePlanEntitlements, formatEntitlementLine, useMyTrials, useStartTrial,
+  ENTITLEMENT_ORDER, type PlanOption, type MyTrial,
 } from '@/lib/hooks/use-plans';
+import { isTrialActive, trialDaysLeft } from '@/lib/billing/trial';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,7 @@ export default function PlanosPage() {
   const { data: catalog, isLoading, error } = useAvailablePlans();
   const { data: entitlements } = usePlanEntitlements();
   const [openPlan, setOpenPlan] = useState<string | null>(null);
+  const { data: trials } = useMyTrials(!!user);
 
   if (isLoading) return <PageSpinner />;
   if (error) return <p role="alert" className="container-app py-8">Não foi possível carregar os planos. Tente novamente.</p>;
@@ -51,6 +53,10 @@ export default function PlanosPage() {
                   </li>
                 ))}
             </ul>
+
+            {catalog?.trialsEnabled && !!plan.trial_days && (
+              <TrialBlock plan={plan} isLoggedIn={!!user} trial={trials?.find((t) => t.plan_id === plan.id)} />
+            )}
 
             {plan.price_cents && plan.price_cents > 0 && plan.billing_interval ? (
               openPlan === plan.code ? (
@@ -123,6 +129,39 @@ function SubscribeForm({
         </Button>
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
       </div>
+    </div>
+  );
+}
+
+/** Teste gratuito sem cartão: botão para iniciar, ou o estado do teste da conta. */
+function TrialBlock({ plan, isLoggedIn, trial }: { plan: PlanOption; isLoggedIn: boolean; trial?: MyTrial }) {
+  const router = useRouter();
+  const start = useStartTrial();
+  const quotaLeft = trial ? Math.max(trial.premium_quota - trial.premium_used, 0) : 0;
+  if (trial?.converted_at) return null;
+  if (trial && isTrialActive(trial.ends_at)) {
+    const left = trialDaysLeft(trial.ends_at);
+    return (
+      <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800 dark:bg-green-950/30 dark:text-green-300">
+        Teste ativo: {left === 1 ? 'falta 1 dia' : `faltam ${left} dias`}.
+        {plan.code === 'organizer' && ` Torneios Premium restantes no teste: ${quotaLeft}.`}
+      </p>
+    );
+  }
+  if (trial) {
+    return <p className="text-xs text-gray-500 dark:text-gray-400">Seu teste gratuito deste plano já foi usado.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Button
+        variant="primary"
+        loading={start.isPending}
+        onClick={() => (isLoggedIn ? start.mutate(plan.code) : router.push('/entrar'))}
+      >
+        {isLoggedIn ? `Testar grátis por ${plan.trial_days} dias` : 'Entrar para testar grátis'}
+      </Button>
+      <p className="text-xs text-gray-500 dark:text-gray-400">Sem cartão. Depois do teste, a cobrança só começa se você assinar.</p>
+      {start.error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{start.error.message}</p>}
     </div>
   );
 }

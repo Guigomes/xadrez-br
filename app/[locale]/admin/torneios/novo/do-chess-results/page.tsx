@@ -162,7 +162,7 @@ export default function NewFromChessResultsPage() {
               {saveError}
             </p>
           )}
-          <TournamentForm
+          <TournamentForm hidePremium
             defaultValues={defaultValues}
             onSubmit={handleCreate}
             submitLabel="Criar torneio e configurar importação"

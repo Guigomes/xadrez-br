@@ -1,6 +1,17 @@
 # Plano — Torneio Premium e teste gratuito de 30 dias
 
-Status: **planejado, nada implementado**. Decisões do dono em 2026-12-01.
+Status (2026-12-01): **implementado no código, migration ainda NÃO aplicada**, teste desligado (`trials_enabled=false`).
+Decisões do dono em 2026-12-01; cota padrão = 1 torneio Premium; provedor de e-mail = Resend.
+
+Entregue: migration `20261201200000_premium_tournaments_and_trials.sql` (validada em transação desfeita, 24 cenários), RPCs
+`upgrade_tournament_to_premium` e `start_my_trial`, opção Premium na criação, upgrade na aba Inscrições/Participantes, selo Premium,
+botão "Testar grátis" em /planos, painel do Dev (`/admin/dev/testes-gratuitos`), lembretes (`/api/internal/trial-reminders` +
+chamada no worker cron-import), e-mail pelo Resend e descadastro (`/api/email/unsubscribe`), conversão no webhook do Asaas,
+textos (termos, base do chatbot).
+
+Falta para ligar: aplicar a migration, `RESEND_API_KEY` (e `EMAIL_FROM` opcional) na Vercel, publicar o worker, reindexar a base
+do chatbot, teste em sandbox e então `trials_enabled=true` (primeiro na homologa). O script PGlite
+`scripts/test-organizer-subscription.mjs` ainda descreve a regra antiga (assinatura do dono no gatilho) e precisa ser atualizado.
 
 ## Decisões
 

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PlayerFormModal, type EditingPlayer } from '@/components/admin/player-form-modal';
 import { ExternalIdLinks } from '@/components/player/external-id-links';
-import { useOrganizerSubscription } from '@/lib/hooks/use-organizer-subscription';
+import { useOrganizerSubscription, useUpgradeTournamentPremium } from '@/lib/hooks/use-organizer-subscription';
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { formatScore, compareGroupNames, tournamentRating } from '@/lib/utils/chess';
 import { normalizeSearchText } from '@/lib/utils/text';
@@ -23,6 +23,7 @@ export default function AdminPlayersPage({ params }: Props) {
   const { data: tournament, isLoading } = useTournament(slug);
   const { data: tPlayers, isLoading: loadingPlayers } = useTournamentPlayers(tournament?.id ?? '');
   const organizerSubscription = useOrganizerSubscription(slug, tournament?.mode === 'native' ? tournament.id : '');
+  const upgradePremium = useUpgradeTournamentPremium(tournament?.mode === 'native' ? tournament.id : '');
   const assignGroup = useAssignPlayerGroup(tournament?.id ?? '');
   const { data: categories } = useCategories(tournament?.id ?? '');
   const isNative = tournament?.mode === 'native';
@@ -200,7 +201,8 @@ export default function AdminPlayersPage({ params }: Props) {
 
   return (
     <div className="max-w-4xl">
-      {isNative && <OrganizerSubscriptionNotice status={organizerSubscription.data} error={organizerSubscription.error} refresh={() => { void organizerSubscription.refetch(); }} />}
+      {isNative && <OrganizerSubscriptionNotice status={organizerSubscription.data} error={organizerSubscription.error} refresh={() => { void organizerSubscription.refetch(); }}
+        onUpgrade={() => upgradePremium.mutate()} upgrading={upgradePremium.isPending} upgradeError={upgradePremium.error?.message} />}
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}

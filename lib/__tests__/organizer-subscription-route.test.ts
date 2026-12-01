@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   auth: vi.fn(), rpc: vi.fn(), adminFactory: vi.fn(), sessionFrom: vi.fn(), adminFrom: vi.fn(), flag: vi.fn(),
-  ownerRole: 'organizer', actorRole: 'arbiter', count: 20, queryError: null as unknown,
+  ownerRole: 'organizer', actorRole: 'arbiter', count: 20, queryError: null as unknown, premium: false,
   subscriptions: [] as { status: string; plan_id: string }[], ownerFilters: [] as unknown[][],
 }));
 vi.mock('@/lib/supabase/server', () => ({
@@ -16,7 +16,7 @@ const get = () => GET(new Request('http://localhost/api/admin/tournaments/test/o
 describe('private organizer subscription status', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    m.ownerRole = 'organizer'; m.actorRole = 'arbiter'; m.count = 20; m.subscriptions = []; m.ownerFilters = []; m.queryError = null;
+    m.ownerRole = 'organizer'; m.actorRole = 'arbiter'; m.count = 20; m.premium = false; m.subscriptions = []; m.ownerFilters = []; m.queryError = null;
     m.auth.mockResolvedValue({ data: { user: { id: 'staff' } }, error: null });
     m.rpc.mockResolvedValue({ data: true, error: null });
     m.flag.mockResolvedValue(true);
@@ -25,7 +25,7 @@ describe('private organizer subscription status', () => {
       q.select = vi.fn(() => q);
       q.eq = vi.fn((...args: unknown[]) => { if (admin && table === 'subscriptions') m.ownerFilters.push(args); return q; });
       const result = () => ({
-        data: table === 'tournaments' ? { id: 'event', created_by: 'owner' }
+        data: table === 'tournaments' ? { id: 'event', created_by: 'owner', is_premium: m.premium }
           : table === 'user_profiles' ? { role: admin ? m.ownerRole : m.actorRole }
             : table === 'subscriptions' ? m.subscriptions : table === 'plan_entitlements' ? [{ plan_id: 'paid-organizer' }] : null,
         count: m.count, error: m.queryError,
@@ -38,11 +38,19 @@ describe('private organizer subscription status', () => {
     m.adminFrom.mockImplementation((table: string) => query(table, true));
     m.adminFactory.mockReturnValue({ from: m.adminFrom });
   });
+  it('torneio Premium não tem limite de participantes e não oferece upgrade', async () => {
+    m.premium = true;
+    expect(await (await get()).json()).toMatchObject({ isPremium: true, canAddPlayer: true, canUpgrade: false });
+  });
+  it('dono com assinatura ativa pode virar Premium sozinho no 21º', async () => {
+    m.subscriptions = [{ status: 'active', plan_id: 'paid-organizer' }];
+    expect(await (await get()).json()).toMatchObject({ subscribed: true, canAddPlayer: true, canUpgrade: true });
+  });
   it('returns only the owner entitlement decision, never invoices or identity', async () => {
     const response = await get();
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(await response.json()).toEqual({ enforced: true, subscribed: false, exempt: false, playerCount: 20, playerLimit: 20, canAddPlayer: false, isOwner: false });
+    expect(await response.json()).toEqual({ enforced: true, subscribed: false, exempt: false, playerCount: 20, playerLimit: 20, canAddPlayer: false, isOwner: false, isPremium: false, canUpgrade: false, trialAvailable: false });
     expect(m.ownerFilters).toContainEqual(['user_id', 'owner']);
     expect(m.ownerFilters).not.toContainEqual(['user_id', 'staff']);
   });

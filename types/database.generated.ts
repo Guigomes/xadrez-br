@@ -1286,6 +1286,8 @@ export type Database = {
           name: string
           price_cents: number | null
           sort_order: number
+          trial_days: number | null
+          trial_premium_quota: number
           updated_at: string
         }
         ComputedFields: never
@@ -1300,6 +1302,8 @@ export type Database = {
           name: string
           price_cents?: number | null
           sort_order?: number
+          trial_days?: number | null
+          trial_premium_quota?: number
           updated_at?: string
         }
         Update: {
@@ -1313,6 +1317,8 @@ export type Database = {
           name?: string
           price_cents?: number | null
           sort_order?: number
+          trial_days?: number | null
+          trial_premium_quota?: number
           updated_at?: string
         }
         Relationships: []
@@ -2427,6 +2433,51 @@ export type Database = {
           },
         ]
       }
+      subscription_trials: {
+        Row: {
+          converted_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          plan_id: string
+          premium_quota: number
+          premium_used: number
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          converted_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          plan_id: string
+          premium_quota?: number
+          premium_used?: number
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          converted_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          plan_id?: string
+          premium_quota?: number
+          premium_used?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_trials_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           asaas_subscription_id: string
@@ -3126,6 +3177,7 @@ export type Database = {
           initial_color: Database["public"]["Enums"]["initial_color"]
           is_free: boolean
           is_international: boolean
+          is_premium: boolean
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
@@ -3135,6 +3187,8 @@ export type Database = {
           organizer_name: string
           pairing_mode: Database["public"]["Enums"]["pairing_mode"]
           pairing_split: string | null
+          premium_since: string | null
+          premium_source: string | null
           rating_kind: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date: boolean
           registration_end_date: string | null
@@ -3183,6 +3237,7 @@ export type Database = {
           initial_color?: Database["public"]["Enums"]["initial_color"]
           is_free?: boolean
           is_international?: boolean
+          is_premium?: boolean
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
@@ -3192,6 +3247,8 @@ export type Database = {
           organizer_name: string
           pairing_mode?: Database["public"]["Enums"]["pairing_mode"]
           pairing_split?: string | null
+          premium_since?: string | null
+          premium_source?: string | null
           rating_kind?: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date?: boolean
           registration_end_date?: string | null
@@ -3236,6 +3293,7 @@ export type Database = {
           initial_color?: Database["public"]["Enums"]["initial_color"]
           is_free?: boolean
           is_international?: boolean
+          is_premium?: boolean
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
@@ -3245,6 +3303,8 @@ export type Database = {
           organizer_name?: string
           pairing_mode?: Database["public"]["Enums"]["pairing_mode"]
           pairing_split?: string | null
+          premium_since?: string | null
+          premium_source?: string | null
           rating_kind?: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date?: boolean
           registration_end_date?: string | null
@@ -3270,6 +3330,36 @@ export type Database = {
           waitlist_enabled?: boolean
         }
         Relationships: []
+      }
+      trial_notifications: {
+        Row: {
+          channel: string
+          kind: string
+          sent_at: string
+          trial_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          kind: string
+          sent_at?: string
+          trial_id: string
+        }
+        Update: {
+          channel?: string
+          kind?: string
+          sent_at?: string
+          trial_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trial_notifications_trial_id_fkey"
+            columns: ["trial_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_trials"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unanswered_questions: {
         Row: {
@@ -3381,6 +3471,7 @@ export type Database = {
           plan_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
+          trial_email_opt_out: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -3405,6 +3496,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          trial_email_opt_out?: boolean
           updated_at?: string
         }
         Update: {
@@ -3428,6 +3520,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          trial_email_opt_out?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -3813,6 +3906,7 @@ export type Database = {
           initial_color: Database["public"]["Enums"]["initial_color"]
           is_free: boolean
           is_international: boolean
+          is_premium: boolean
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
@@ -3822,6 +3916,8 @@ export type Database = {
           organizer_name: string
           pairing_mode: Database["public"]["Enums"]["pairing_mode"]
           pairing_split: string | null
+          premium_since: string | null
+          premium_source: string | null
           rating_kind: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date: boolean
           registration_end_date: string | null
@@ -4165,6 +4261,7 @@ export type Database = {
           top3: number
         }[]
       }
+      start_my_trial: { Args: { p_plan_code: string }; Returns: Json }
       swap_draft_players: {
         Args: { p_moves: Json; p_round_id: string }
         Returns: undefined
@@ -4190,6 +4287,10 @@ export type Database = {
       unassign_board_arbiter: {
         Args: { p_board_number: number; p_group_id: string }
         Returns: undefined
+      }
+      upgrade_tournament_to_premium: {
+        Args: { p_tournament_id: string }
+        Returns: string
       }
     }
     Enums: {

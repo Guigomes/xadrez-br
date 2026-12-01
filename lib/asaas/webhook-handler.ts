@@ -113,6 +113,11 @@ export async function applyAsaasPaymentEvent(
         // Service role performs the paid plan update; the browser cannot do it.
         const { error: profileError } = await admin.from('user_profiles').update({ plan_id: subscription.plan_id }).eq('id', subscription.user_id);
         if (profileError) throw profileError;
+        // Quem assinou durante o teste gratuito: marca a conversão (melhor esforço, não desfaz a ativação).
+        const { error: trialError } = await admin.from('subscription_trials')
+          .update({ converted_at: new Date().toISOString() })
+          .eq('user_id', subscription.user_id).eq('plan_id', subscription.plan_id).is('converted_at', null);
+        if (trialError) console.error('[asaas webhook] conversão do teste', trialError.message);
         return { outcome: 'applied', status: 'active' };
       }
       if (OVERDUE_EVENTS.has(event)) {

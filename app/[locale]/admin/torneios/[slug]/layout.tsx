@@ -21,7 +21,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode')
+    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode, is_premium')
     .eq('slug', slug)
     .single();
 
@@ -78,6 +78,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
         id={tournament.id} slug={slug} name={tournament.name} mode={tournament.mode} status={tournament.status}
         registrationEndDate={tournament.registration_end_date}
         pairingReady={pairingReady}
+        isPremium={tournament.is_premium}
         lastSync={lastSync}
         approvedCount={approvedCount}
       />

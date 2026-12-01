@@ -42,6 +42,13 @@ export default function TermsPage() {
         A inscrição em um torneio é um acordo entre o participante e a organização do evento, que define taxa,
         prazos e regras de reembolso. Os pagamentos online são processados por um provedor terceirizado.
       </p>
+      <p>
+        Torneios com mais de 20 participantes precisam ser Premium. O torneio é Premium ou não ao ser criado e
+        pode ser promovido depois, mas um torneio Premium não volta ao padrão. Alguns planos oferecem teste gratuito,
+        sem cartão, uma vez por conta e por plano; a cobrança só começa se você assinar. Os torneios Premium criados
+        no teste continuam Premium depois dele. Avisamos sobre o fim do teste por notificação e por e-mail, e você
+        pode deixar de receber os e-mails pelo link que vem neles.
+      </p>
 
       <h2>5. Uso aceitável</h2>
       <ul>

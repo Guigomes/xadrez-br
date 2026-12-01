@@ -7,7 +7,7 @@ vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithCh
 import { OrganizerSubscriptionNotice } from '../../components/admin/organizer-subscription-notice';
 
 describe('organizer capacity notice', () => {
-  const base: OrganizerSubscriptionStatus = { enforced: true, subscribed: false, exempt: false, playerCount: 20, playerLimit: 20, canAddPlayer: false, isOwner: true };
+  const base: OrganizerSubscriptionStatus = { enforced: true, subscribed: false, exempt: false, playerCount: 20, playerLimit: 20, canAddPlayer: false, isOwner: true, isPremium: false, canUpgrade: false, trialAvailable: false };
   beforeEach(() => vi.stubGlobal('React', React));
   afterEach(() => vi.unstubAllGlobals());
   const render = (status: OrganizerSubscriptionStatus = base, error?: Error) => load(renderToStaticMarkup(React.createElement(OrganizerSubscriptionNotice, { status, error, refresh: vi.fn() })));
@@ -21,8 +21,19 @@ describe('organizer capacity notice', () => {
     expect(staff('a')).toHaveLength(0);
     expect(staff.text()).toContain('Peça ao responsável para assinar');
   });
-  it.each([{ subscribed: true }, { exempt: true }, { enforced: false }])('hides the upsell for %j', (patch) => {
+  it.each([{ subscribed: true }, { exempt: true }, { enforced: false }, { isPremium: true }])('hides the upsell for %j', (patch) => {
     expect(render({ ...base, ...patch }).text()).toBe('');
+  });
+  it('offers the Premium upgrade only when the owner has the right to it', () => {
+    const upgrade = vi.fn();
+    const render2 = (patch: Partial<OrganizerSubscriptionStatus>) => load(renderToStaticMarkup(
+      React.createElement(OrganizerSubscriptionNotice, { status: { ...base, ...patch }, refresh: vi.fn(), onUpgrade: upgrade })));
+    const can = render2({ canUpgrade: true });
+    expect(can('button').text()).toContain('Tornar este torneio Premium');
+    expect(can('a[href="/planos"]')).toHaveLength(0);
+    expect(render2({ trialAvailable: true })('a[href="/planos"]').text()).toBe('Testar grátis');
+    expect(render2({})('button').text()).not.toContain('Tornar este torneio Premium');
+    expect(render2({ canUpgrade: true }).text()).toContain('não volta ao padrão');
   });
   it('offers a retry if status verification fails', () => {
     const $ = render(base, new Error('network failed'));

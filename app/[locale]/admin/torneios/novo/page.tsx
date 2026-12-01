@@ -123,7 +123,9 @@ export default function NewTournamentPage() {
       setError(
         err?.code === '23505'
           ? 'Já existe um torneio com esse nome e essa data de início. Mude o nome ou a data.'
-          : err.message ?? 'Erro ao criar torneio.',
+          : String(err?.message ?? '').includes('PREMIUM_REQUIRED')
+            ? 'Torneio Premium exige assinatura do Organizador ou o teste gratuito com cota disponível. Veja em Planos, ou desmarque Premium para criar um torneio padrão.'
+            : err.message ?? 'Erro ao criar torneio.',
       );
     } finally {
       setLoading(false);

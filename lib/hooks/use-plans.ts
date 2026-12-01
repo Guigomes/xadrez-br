@@ -15,6 +15,8 @@ export interface PlanOption {
   price_cents: number | null;
   currency: string;
   billing_interval: string | null;
+  /** Dias do teste gratuito; nulo = o plano não tem teste. */
+  trial_days?: number | null;
 }
 
 export interface UserPlanCandidate {
@@ -49,15 +51,16 @@ export function useAvailablePlans() {
     queryFn: async () => {
       const [catalog, settings] = await Promise.all([
         supabase.from('plans')
-          .select('id, code, name, sort_order, description, price_cents, currency, billing_interval')
+          .select('id, code, name, sort_order, description, price_cents, currency, billing_interval, trial_days')
           .eq('is_public', true).order('sort_order'),
-        supabase.from('app_settings').select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled']),
+        supabase.from('app_settings').select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled', 'trials_enabled']),
       ]);
       if (catalog.error) throw catalog.error;
       if (settings.error) throw settings.error;
       const { globalBilling, organizerBilling, playerHistoryBilling } = resolveBillingAvailability(settings.data ?? []);
       return {
         globalBilling,
+        trialsEnabled: (settings.data ?? []).some((s) => s.key === 'trials_enabled' && s.value === true),
         plans: (catalog.data ?? []).filter((plan) =>
           (plan.code === 'free' && (globalBilling || organizerBilling || playerHistoryBilling))
           || subscriptionSalesAllowed(plan.code, globalBilling, organizerBilling, playerHistoryBilling)),
@@ -203,5 +206,53 @@ export function useUpdateEntitlement() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['plan-entitlements'] }),
+  });
+}
+
+export interface MyTrial {
+  plan_id: string;
+  ends_at: string;
+  premium_quota: number;
+  premium_used: number;
+  converted_at: string | null;
+}
+
+/** Testes gratuitos da própria conta (RLS: cada um lê os seus). */
+export function useMyTrials(enabled = true) {
+  return useQuery({
+    queryKey: ['trials', 'mine'],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async (): Promise<MyTrial[]> => {
+      const { data, error } = await supabase.from('subscription_trials')
+        .select('plan_id, ends_at, premium_quota, premium_used, converted_at');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+const TRIAL_ERRORS: Record<string, string> = {
+  TRIALS_DISABLED: 'O teste gratuito não está disponível no momento.',
+  EMAIL_NOT_CONFIRMED: 'Confirme o e-mail da conta para iniciar o teste.',
+  TRIAL_NOT_AVAILABLE: 'Este plano não tem teste gratuito.',
+  TRIAL_ALREADY_USED: 'Você já usou o teste gratuito deste plano.',
+  ALREADY_SUBSCRIBED: 'Este plano já está ativo na sua conta.',
+  FORBIDDEN: 'Entre com a sua conta para iniciar o teste.',
+};
+
+/** Inicia o teste gratuito (RPC start_my_trial), sem cartão. */
+export function useStartTrial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (planCode: string) => {
+      const { data, error } = await supabase.rpc('start_my_trial', { p_plan_code: planCode });
+      if (error) {
+        const code = Object.keys(TRIAL_ERRORS).find((key) => error.message.includes(key));
+        throw new Error(code ? TRIAL_ERRORS[code] : 'Não foi possível iniciar o teste. Tente novamente.');
+      }
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trials'] }),
   });
 }

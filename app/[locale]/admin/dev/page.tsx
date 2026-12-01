@@ -144,6 +144,12 @@ function DevPanel() {
         >
           → Trocar o plano de assinatura de um usuário
         </Link>
+        <Link
+          href="/admin/dev/testes-gratuitos"
+          className="block text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"
+        >
+          → Testes gratuitos: interruptor, parâmetros por plano e extensão de prazo
+        </Link>
       </div>
 
       <div className="card p-5 space-y-2 mb-4">

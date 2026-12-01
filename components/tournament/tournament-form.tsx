@@ -69,6 +69,7 @@ const schema = z.object({
   accept_online_payment: z.boolean(),
   registration_fee_cents: z.coerce.number().int().min(0).optional(),
   require_cbx_id: z.boolean(),
+  is_premium: z.boolean().optional(),
 }).superRefine((values, ctx) => {
   if (values.accept_online_payment && !(values.registration_fee_cents && values.registration_fee_cents > 0)) {
     ctx.addIssue({
@@ -166,9 +167,11 @@ interface Props {
    * form (atributo HTML5 `form`), logo fora do fieldset.
    */
   readOnly?: boolean;
+  /** Torneio importado não tem Premium (o limite de participantes é só do nativo). */
+  hidePremium?: boolean;
 }
 
-export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false }: Props) {
+export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false, hidePremium = false }: Props) {
   const entitlements = useEntitlements();
   const lacksOnlinePayment = !entitlements.isLoading && !entitlements.can('registration.payment');
   const normalizedDefaults = stripNulls(defaultValues);
@@ -195,6 +198,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       waitlist_enabled: false,
       checkin_enabled: false,
       require_cbx_id: false,
+      is_premium: false,
       // Sem default de propósito — obriga o organizador a responder em vez
       // de herdar "gratuito" silenciosamente (ver zod required_error acima).
       is_free: undefined as unknown as boolean,
@@ -646,6 +650,29 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
           </div>
         )}
       </div>
+
+      {/* Premium: escolhido aqui ou depois (upgrade); nunca volta ao padrão. Só torneio nativo. */}
+      {!hidePremium && (defaultValues?.mode ?? 'native') === 'native' && (
+        <div className="card p-5" data-tour="premium">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              disabled={!!defaultValues?.is_premium}
+              className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+              {...register('is_premium')}
+            />
+            <span>
+              <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                Torneio Premium{defaultValues?.is_premium ? ' (ativo)' : ''}
+              </span>
+              <span className="block text-xs text-gray-500 dark:text-gray-400">
+                Libera mais de 20 participantes. Pode ser ligado agora ou depois, mas um torneio Premium não volta ao padrão.
+                Exige assinatura do Organizador ou o teste gratuito (em Planos).
+              </span>
+            </span>
+          </label>
+        </div>
+      )}
 
       {/* Visibility */}
       <div className="card p-5">

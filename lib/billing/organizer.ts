@@ -20,6 +20,12 @@ export interface OrganizerSubscriptionStatus {
   playerLimit: number;
   canAddPlayer: boolean;
   isOwner: boolean;
+  /** O torneio já é Premium (sem limite de participantes; nunca volta ao padrão). */
+  isPremium: boolean;
+  /** O dono tem direito a tornar este torneio Premium agora (assinatura ou teste com cota). */
+  canUpgrade: boolean;
+  /** O dono ainda pode iniciar o teste gratuito. */
+  trialAvailable: boolean;
 }
 
 export function hasActiveOrganizerSubscription(

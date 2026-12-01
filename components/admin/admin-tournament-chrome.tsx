@@ -26,6 +26,8 @@ interface Props {
   registrationEndDate: string | null;
   /** false só quando status='draft' e pairing_mode='custom' sem grupo criado ou com classificação sem grupo — ver layout.tsx. */
   pairingReady: boolean;
+  /** Torneio Premium (sem limite de participantes; nunca volta ao padrão). */
+  isPremium?: boolean;
   /** Inscrições aprovadas — só consultado fora do rascunho (layout.tsx); alimenta o aviso de "Voltar ao rascunho". */
   approvedCount?: number;
   /** Importado: última sincronização das importações ligadas (layout.tsx). */
@@ -88,7 +90,7 @@ const PHASE_DESCRIPTION: Record<TournamentStatus, string> = {
  * resultados do árbitro (rounds/[roundId]/results) — aquela tela é
  * mobile-first e não deve competir com a navegação por abas.
  */
-export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0 }: Props) {
+export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0, isPremium = false }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
@@ -257,6 +259,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
           ) : <Badge className={getTournamentStatusColor(status)}>Fase: {phaseLabel}</Badge>}
           {/* No celular o botão da próxima fase ocupa a linha toda (abaixo do
               seletor); a partir de sm volta ao lado do seletor. */}
+          {isPremium && mode === 'native' && <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">Premium</Badge>}
           {primary && actionButton(primary, false, 'order-last w-full sm:order-none sm:w-auto')}
           <span role="status" className="text-xs font-medium text-green-700 dark:text-green-400">
             {statusSaved ? '✓ Salvo' : ''}
