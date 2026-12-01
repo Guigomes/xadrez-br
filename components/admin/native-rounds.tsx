@@ -5,7 +5,7 @@ import { useRouter, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
 import {
   useGroups, useGroupRounds, useCreateDefaultGroup,
-  useGenerateRound, useRoundTransition, useReturnRoundToDraft,
+  useGenerateRound, useRoundTransition, useReturnRoundToDraft, useReopenRoundDiscardingNext,
   useOverridePairing, usePairingHistory, useDraftWarnings,
   useRequestedByes, useToggleRequestedBye,
 } from '@/lib/hooks/use-native-rounds';
@@ -298,6 +298,7 @@ function GroupPanel({
             })
           }
           canReopen={selectedRound.round_number === (lastRound?.round_number ?? 0)}
+          laterRounds={(rounds ?? []).filter((r) => r.round_number > selectedRound.round_number).map((r) => r.round_number)}
           busy={transition.isPending}
           onRegenerate={() => run(async () => {
             const res: any = await generate.mutateAsync(selectedRound.round_number);
@@ -506,12 +507,15 @@ function ByeSelector({
 type DraftStatus = 'checking' | 'current' | 'stale' | 'error';
 
 function RoundPanel({
-  tournament, groupId, groupName, round, onAction, canReopen, busy,
+  tournament, groupId, groupName, round, onAction, canReopen, laterRounds, busy,
   onRegenerate, regenerating, draftStatus, draftAbsences,
 }: {
   tournament: Tournament; groupId: string; groupName: string | null; round: Round;
   onAction: (a: 'publish' | 'finish' | 'reopen') => void;
-  canReopen: boolean; busy: boolean;
+  canReopen: boolean;
+  /** Números das rodadas do grupo depois desta (a reabertura as apaga). */
+  laterRounds: number[];
+  busy: boolean;
   onRegenerate: () => void; regenerating: boolean;
   draftStatus: DraftStatus;
   draftAbsences?: ReactNode;
@@ -521,9 +525,30 @@ function RoundPanel({
   const [showReturnWarning, setShowReturnWarning] = useState(false);
   const [discardConfirmed, setDiscardConfirmed] = useState(false);
   const [returnError, setReturnError] = useState('');
+  const router = useRouter();
+  const reopenDiscarding = useReopenRoundDiscardingNext(tournament.id, groupId);
+  const [showReopenWarning, setShowReopenWarning] = useState(false);
+  const [reopenConfirmed, setReopenConfirmed] = useState(false);
+  const [reopenError, setReopenError] = useState('');
+  const canReopenDiscarding = tournament.mode === 'native' && round.status === 'finished' && !canReopen && laterRounds.length > 0;
   const resultCount = countEnteredResults(pairings ?? []);
   const hasResults = resultCount > 0;
   const canReturn = tournament.mode === 'native' && canReturnRoundToDraft(round, canReopen);
+
+  async function confirmReopenDiscarding() {
+    if (!canReopenDiscarding || reopenDiscarding.isPending || !reopenConfirmed) return;
+    setReopenError('');
+    try {
+      await reopenDiscarding.mutateAsync({ roundId: round.id });
+      setShowReopenWarning(false);
+      setReopenConfirmed(false);
+      // Mesmo destino do "Reabrir rodada" normal: reabrir existe pra corrigir resultado.
+      router.push(`/admin/torneios/${tournament.slug}/rodadas/${round.id}/resultados`);
+    } catch (error) {
+      setReopenError(error && typeof error === 'object' && 'message' in error
+        ? String(error.message) : 'Não foi possível reabrir a rodada.');
+    }
+  }
 
   async function confirmReturnToDraft() {
     if (!canReturn || returnToDraft.isPending || (hasResults && !discardConfirmed)) return;
@@ -603,6 +628,12 @@ function RoundPanel({
             Reabrir rodada
           </Button>
         )}
+        {canReopenDiscarding && (
+          <Button size="sm" variant="secondary" disabled={busy}
+            onClick={() => { setReopenError(''); setReopenConfirmed(false); setShowReopenWarning(true); }}>
+            Reabrir rodada
+          </Button>
+        )}
         {canReturn && (
           <Button
             size="sm" variant="secondary" disabled={busy || !pairings}
@@ -650,6 +681,42 @@ function RoundPanel({
         )}
       </div>
       <RoundBoards tournament={tournament} groupId={groupId} round={round} />
+      {showReopenWarning && canReopenDiscarding && (
+        <Modal
+          title={`Reabrir a rodada ${round.round_number}?`}
+          onClose={() => { if (!reopenDiscarding.isPending) setShowReopenWarning(false); }}
+        >
+          <div className="space-y-4">
+            <div role="alert" className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+              <p className="font-semibold">
+                {laterRounds.length === 1
+                  ? `A rodada ${laterRounds[0]} será apagada.`
+                  : `As rodadas ${laterRounds.join(', ')} serão apagadas.`}
+              </p>
+              <p>
+                Somem as mesas, os resultados lançados e os PGNs anexados dessas rodadas. Não dá para desfazer:
+                depois de corrigir esta rodada e encerrá-la, as seguintes precisam ser geradas de novo.
+                A classificação será recalculada só com as rodadas até a {round.round_number}.
+              </p>
+            </div>
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input
+                type="checkbox" checked={reopenConfirmed} disabled={reopenDiscarding.isPending}
+                onChange={(event) => setReopenConfirmed(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-red-600"
+              />
+              Entendo que {laterRounds.length === 1 ? 'a rodada seguinte será apagada' : 'as rodadas seguintes serão apagadas'}.
+            </label>
+            {reopenError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{reopenError}</p>}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button autoFocus variant="secondary" disabled={reopenDiscarding.isPending} onClick={() => setShowReopenWarning(false)}>Cancelar</Button>
+              <Button variant="danger" loading={reopenDiscarding.isPending} disabled={!reopenConfirmed} onClick={confirmReopenDiscarding}>
+                Apagar rodadas seguintes e reabrir
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {showReturnWarning && canReturn && (
         <Modal
           title={`Voltar a rodada ${round.round_number} para rascunho?`}
