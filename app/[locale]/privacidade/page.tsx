@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           inscrição.
         </li>
         <li>
-          <b>Inscrições e pagamentos.</b> Dados da inscrição e o status do pagamento. Os dados de cartão ou Pix
+          <b>Inscrições e pagamentos.</b> Dados da inscrição e a situação do pagamento. Os dados de cartão ou Pix
           são tratados pelo processador de pagamentos (Asaas); não armazenamos números de cartão.
         </li>
         <li>

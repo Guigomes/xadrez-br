@@ -6,7 +6,7 @@ slug: inscricoes
 
 ## Como o jogador se inscreve
 
-Com o torneio no status "Inscrições abertas", o organizador compartilha o
+Com o torneio na situação "Inscrições abertas", o organizador compartilha o
 link de inscrição (disponível na aba Inscrições do painel do torneio) com
 os jogadores. Cada um preenche seus próprios dados e envia — a inscrição
 entra como **pendente**, esperando aprovação do organizador.
@@ -42,8 +42,8 @@ disputadas do grupo dele, e joga normalmente a partir da próxima rodada.
 
 ## Encerramento
 
-Inscrições podem ter uma data de encerramento configurada (o status muda
-sozinho pra "Inscrições encerradas" quando ela chega) ou ser encerradas na
+Inscrições podem ter uma data de encerramento configurada (a situação muda
+sozinha pra "Inscrições encerradas" quando ela chega) ou ser encerradas na
 mão pelo organizador. Depois de encerradas, o formulário público para de
 aceitar gente nova — reabrir é possível a qualquer momento clicando em
 "Reabrir Inscrições".
