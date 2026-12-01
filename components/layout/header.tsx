@@ -48,9 +48,10 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
 
   const navLinks = [
     { href: '/torneios', label: tNav('tournaments') },
-    { href: '/agenda',     label: tNav('agenda') },
     { href: '/series',      label: tNav('series') },
     { href: '/jogadores',     label: tNav('players') },
+    // Agenda fora do menu por enquanto (pedido do dono, 2026-12-01): a página continua
+    // no ar pelo endereço direto, sem indexação.
     // Histórico e Notícias fora do menu para todos (pedido do dono, 2026-10-28) — as
     // páginas continuam no ar pelo endereço direto.
   ];

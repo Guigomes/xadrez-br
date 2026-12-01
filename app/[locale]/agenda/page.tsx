@@ -13,6 +13,8 @@ import type { TournamentListItem, TournamentStatus } from '@/types/database';
 export const metadata: Metadata = {
   title: 'Agenda de torneios de xadrez',
   description: 'Calendário dos próximos torneios de xadrez no Brasil, por data, estado e situação das inscrições.',
+  // Oculta por enquanto: fora do menu e do sitemap, e sem indexação.
+  robots: { index: false, follow: true },
 };
 
 interface Props {

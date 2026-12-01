@@ -10,6 +10,17 @@ export const PREFERRED_STATE_COOKIE = 'pref_uf';
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
+/** Última situação escolhida no filtro de torneios (cookie próprio, mesma ideia do estado). */
+export const PREFERRED_STATUS_COOKIE = 'pref_status';
+
+const FILTER_STATUSES = ['ongoing', 'registration_closed', 'registration', 'published', 'finished'] as const;
+export type FilterStatus = (typeof FILTER_STATUSES)[number];
+
+/** Situação válida do filtro, ou null (vazio/valor desconhecido = todas). */
+export function parsePreferredStatus(value: string | null | undefined): FilterStatus | null {
+  return FILTER_STATUSES.find((s) => s === value) ?? null;
+}
+
 /** UF válida em maiúsculas, ou null (vazio/valor desconhecido = todos os estados). */
 export function parsePreferredState(value: string | null | undefined): string | null {
   const uf = (value ?? '').trim().toUpperCase();
@@ -27,4 +38,12 @@ export function savePreferredState(uf: string): void {
   document.cookie = valid
     ? `${PREFERRED_STATE_COOKIE}=${valid}; path=/; max-age=${ONE_YEAR_SECONDS}; SameSite=Lax`
     : `${PREFERRED_STATE_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+}
+
+/** Grava (ou apaga, com vazio) a última situação do filtro. Só no navegador. */
+export function savePreferredStatus(status: string): void {
+  const valid = parsePreferredStatus(status);
+  document.cookie = valid
+    ? `${PREFERRED_STATUS_COOKIE}=${valid}; path=/; max-age=${ONE_YEAR_SECONDS}; SameSite=Lax`
+    : `${PREFERRED_STATUS_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
 }

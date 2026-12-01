@@ -256,7 +256,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
               <div>
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Próximos torneios</h2>
-                  <Link href={`/agenda${uf ? `?uf=${uf}` : ''}`} className="text-sm text-brand-600 hover:underline dark:text-brand-400">
+                  <Link href={`/torneios${uf ? `?uf=${uf}` : ''}`} className="text-sm text-brand-600 hover:underline dark:text-brand-400">
                     Ver todos
                   </Link>
                 </div>
