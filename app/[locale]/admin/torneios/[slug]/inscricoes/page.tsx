@@ -6,6 +6,8 @@ import { useUser } from '@/lib/hooks/use-auth';
 import { useOrganizerSubscription } from '@/lib/hooks/use-organizer-subscription';
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { useCategories } from '@/lib/hooks/use-classifications';
+import { useGroups } from '@/lib/hooks/use-native-rounds';
+import { PlayerFormModal } from '@/components/admin/player-form-modal';
 import {
   useRegistrations,
   useApproveRegistration,
@@ -56,6 +58,8 @@ export default function AdminRegistrationsPage({ params }: Props) {
   const { data: registrations, isLoading: loadingRegs } = useRegistrations(tournament?.id ?? '');
   const { data: nextRoundByGroup } = useNextRoundByGroup(tournament?.id ?? '');
   const { data: categories } = useCategories(tournament?.id ?? '');
+  const isNative = tournament?.mode === 'native';
+  const { data: groups, isLoading: loadingGroups } = useGroups(isNative ? tournament!.id : '');
   const approve = useApproveRegistration(tournament?.id ?? '');
   const reject = useRejectRegistration(tournament?.id ?? '');
 
@@ -63,6 +67,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
   const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
+  const [showEnrollModal, setShowEnrollModal] = useState(false);
 
   if (isLoading) return <PageSpinner />;
   if (!tournament) return <p>Torneio não encontrado.</p>;
@@ -151,9 +156,25 @@ export default function AdminRegistrationsPage({ params }: Props) {
   return (
     <div className="max-w-3xl">
       <OrganizerSubscriptionNotice status={organizerSubscription.data} error={organizerSubscription.error} refresh={() => { void organizerSubscription.refetch(); }} />
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Inscrições {pendingCount > 0 && `· ${pendingCount} pendente${pendingCount > 1 ? 's' : ''}`}
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Inscrições {pendingCount > 0 && `· ${pendingCount} pendente${pendingCount > 1 ? 's' : ''}`}
+        </p>
+        {/* Inscrição feita pelo organizador (a pessoa não usou o link). Entra
+            direto como participante, sem passar pela fila de pendentes. */}
+        {isNative && (
+          <div className="w-full sm:w-auto" data-tour="cadastrar-participante">
+            <Button
+              type="button"
+              className="w-full sm:w-auto"
+              disabled={loadingGroups || !groups?.length || !organizerSubscription.data?.canAddPlayer || !!organizerSubscription.error}
+              onClick={() => setShowEnrollModal(true)}
+            >
+              + Inscrever participante
+            </Button>
+          </div>
+        )}
+      </div>
 
       {/* Link de inscrição — o organizador compartilha com os jogadores.
           data-tour fica sempre no wrapper (mesmo com inscrições fechadas)
@@ -164,7 +185,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
         {tournament.status === 'registration' ? (
           <>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-              Compartilhe este link com os jogadores para eles se inscreverem sozinhos ou cadastre eles manualmente na aba participantes.
+              Compartilhe este link com os jogadores para eles se inscreverem sozinhos ou use o botão "Inscrever participante" aqui acima.
             </p>
             <div className="flex gap-2">
               <Input
@@ -201,27 +222,19 @@ export default function AdminRegistrationsPage({ params }: Props) {
         </p>
       )}
 
-      {/* Filter tabs */}
-      <div className="flex gap-2 mb-5">
+      {/* Filtros: grade de 2 colunas no celular (rótulo à esquerda, contagem à
+          direita, uma linha cada) e fila única a partir de sm. */}
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {(Object.keys(STATUS_LABELS) as RegistrationStatus[]).map((s) => (
-          <button
+          <FilterChip
             key={s}
+            active={filter === s}
+            label={STATUS_LABELS[s]}
+            count={all.filter((r) => r.status === s && (s !== 'pending' || !r.is_waitlisted)).length}
             onClick={() => setFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              filter === s
-                ? 'bg-brand-600 text-white'
-                : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
-            }`}
-          >
-            {STATUS_LABELS[s]} ({all.filter((r) => r.status === s && (s !== 'pending' || !r.is_waitlisted)).length})
-          </button>
+          />
         ))}
-        <button
-          onClick={() => setFilter('waitlist')}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${filter === 'waitlist' ? 'bg-brand-600 text-white' : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-        >
-          Lista de espera ({waitlisted.length})
-        </button>
+        <FilterChip active={filter === 'waitlist'} label="Em espera" count={waitlisted.length} onClick={() => setFilter('waitlist')} />
       </div>
 
       {loadingRegs ? (
@@ -347,6 +360,37 @@ export default function AdminRegistrationsPage({ params }: Props) {
           })}
         </div>
       )}
+      {showEnrollModal && (
+        <PlayerFormModal
+          tournamentId={tournament.id}
+          isNative={isNative}
+          groups={groups}
+          categories={categories}
+          hasClassifications={(tournament.classification_dimensions ?? []).length > 0}
+          tournamentStartYear={tournament.start_date ? new Date(tournament.start_date).getFullYear() : null}
+          requireCbxId={tournament.require_cbx_id}
+          editing={null}
+          onClose={() => setShowEnrollModal(false)}
+        />
+      )}
     </div>
+  );
+}
+
+function FilterChip({ active, label, count, onClick }: { active: boolean; label: string; count: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:justify-center ${
+        active
+          ? 'bg-brand-600 text-white'
+          : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
+      }`}
+    >
+      <span>{label}</span>
+      <span className={`rounded-full px-2 text-xs font-semibold ${active ? 'bg-white/20' : 'bg-gray-100 dark:bg-gray-800'}`}>{count}</span>
+    </button>
   );
 }

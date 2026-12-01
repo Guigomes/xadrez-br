@@ -199,11 +199,11 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'cadastrar',
-    route: 'players',
+    route: 'registrations',
     target: 'cadastrar-participante',
     title: 'Ou cadastre você mesmo',
     body:
-      'Use "Cadastrar participante" pra adicionar à mão quem não vai usar o link. Com gente ' +
+      'Use "Inscrever participante" pra adicionar à mão quem não vai usar o link. Com gente ' +
       'no torneio, a aba Rodadas libera o pareamento. É isso — bom torneio!',
   },
 ];
