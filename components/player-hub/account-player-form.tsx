@@ -41,6 +41,8 @@ interface Props {
   defaultRelation?: AccountPlayerRelation;
   /** Já existe um "eu" na conta (fora esta ficha): a opção "eu" fica desligada. */
   selfTaken?: boolean;
+  /** Rota que cria a ficha (padrão: /api/me/account-players). O grupo do professor cria e já inclui o aluno. */
+  endpoint?: string;
   onSaved: (player: AccountPlayer) => void;
   onCancel?: () => void;
 }
@@ -49,7 +51,7 @@ interface Props {
  * Formulário da ficha de um jogador da conta (Meus jogadores). Digitar o ID CBX busca o
  * jogador e preenche o resto, como na inscrição.
  */
-export function AccountPlayerForm({ player = null, defaultRelation = 'other', selfTaken = false, onSaved, onCancel }: Props) {
+export function AccountPlayerForm({ player = null, defaultRelation = 'other', selfTaken = false, endpoint, onSaved, onCancel }: Props) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, selfTaken ? 'other' : defaultRelation));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -92,10 +94,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
         cbx_id: draft.cbx_id.trim() || null,
         fide_id: draft.fide_id.trim() || null,
       };
-      const res = await fetch(player ? `/api/me/account-players/${player.id}` : '/api/me/account-players', {
+      const res = await fetch(player ? `/api/me/account-players/${player.id}` : endpoint ?? '/api/me/account-players', {
         method: player ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(endpoint && !player ? { student: body } : body),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o jogador.');
@@ -111,7 +113,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
     <form onSubmit={submit} className="space-y-4">
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
-      <fieldset>
+      {draft.relation !== 'student' && <fieldset>
         <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Quem é?</legend>
         <div className="grid grid-cols-2 gap-2">
           {([['self', 'Eu mesmo'], ['other', 'Outra pessoa (filho, aluno…)']] as const).map(([value, label]) => {
@@ -129,7 +131,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
           })}
         </div>
         {selfTaken && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sua conta já tem um jogador marcado como “eu”.</p>}
-      </fieldset>
+      </fieldset>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -159,10 +161,12 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
         <Input label="Federação" maxLength={3} value={draft.federation} onChange={(e) => set('federation', e.target.value.toUpperCase())} />
       </div>
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do jogador aparece na sua área.
+        {draft.relation === 'student'
+          ? 'Os dados do aluno ficam só na sua conta. Com o ID CBX ou FIDE, as partidas dele aparecem no painel do grupo.'
+          : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do jogador aparece na sua área.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={saving}>{player ? 'Salvar' : 'Cadastrar jogador'}</Button>
+        <Button type="submit" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar jogador'}</Button>
         {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>}
       </div>
     </form>

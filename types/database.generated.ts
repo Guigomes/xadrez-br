@@ -1286,6 +1286,8 @@ export type Database = {
           name: string
           price_cents: number | null
           sort_order: number
+          trial_days: number | null
+          trial_premium_quota: number
           updated_at: string
         }
         ComputedFields: never
@@ -1300,6 +1302,8 @@ export type Database = {
           name: string
           price_cents?: number | null
           sort_order?: number
+          trial_days?: number | null
+          trial_premium_quota?: number
           updated_at?: string
         }
         Update: {
@@ -1313,6 +1317,8 @@ export type Database = {
           name?: string
           price_cents?: number | null
           sort_order?: number
+          trial_days?: number | null
+          trial_premium_quota?: number
           updated_at?: string
         }
         Relationships: []
@@ -1359,25 +1365,38 @@ export type Database = {
       }
       player_group_members: {
         Row: {
+          account_player_id: string | null
           added_at: string
           group_id: string
+          id: string
           note: string | null
-          player_id: string
+          player_id: string | null
         }
         ComputedFields: never
         Insert: {
+          account_player_id?: string | null
           added_at?: string
           group_id: string
+          id?: string
           note?: string | null
-          player_id: string
+          player_id?: string | null
         }
         Update: {
+          account_player_id?: string | null
           added_at?: string
           group_id?: string
+          id?: string
           note?: string | null
-          player_id?: string
+          player_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "player_group_members_account_player_id_fkey"
+            columns: ["account_player_id"]
+            isOneToOne: false
+            referencedRelation: "account_players"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "player_group_members_group_id_fkey"
             columns: ["group_id"]
@@ -1401,6 +1420,7 @@ export type Database = {
           kind: string
           name: string
           owner_id: string
+          school_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1409,6 +1429,7 @@ export type Database = {
           kind?: string
           name: string
           owner_id: string
+          school_id?: string | null
         }
         Update: {
           created_at?: string
@@ -1416,6 +1437,7 @@ export type Database = {
           kind?: string
           name?: string
           owner_id?: string
+          school_id?: string | null
         }
         Relationships: [
           {
@@ -1423,6 +1445,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_groups_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_schools"
             referencedColumns: ["id"]
           },
         ]
@@ -2427,6 +2456,51 @@ export type Database = {
           },
         ]
       }
+      subscription_trials: {
+        Row: {
+          converted_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          plan_id: string
+          premium_quota: number
+          premium_used: number
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          converted_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          plan_id: string
+          premium_quota?: number
+          premium_used?: number
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          converted_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          plan_id?: string
+          premium_quota?: number
+          premium_used?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_trials_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           asaas_subscription_id: string
@@ -2473,6 +2547,45 @@ export type Database = {
           {
             foreignKeyName: "subscriptions_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_schools: {
+        Row: {
+          archived_at: string | null
+          city: string | null
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          state: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          state?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          state?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_schools_owner_id_fkey"
+            columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
@@ -3126,6 +3239,7 @@ export type Database = {
           initial_color: Database["public"]["Enums"]["initial_color"]
           is_free: boolean
           is_international: boolean
+          is_premium: boolean
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
@@ -3135,6 +3249,8 @@ export type Database = {
           organizer_name: string
           pairing_mode: Database["public"]["Enums"]["pairing_mode"]
           pairing_split: string | null
+          premium_since: string | null
+          premium_source: string | null
           rating_kind: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date: boolean
           registration_end_date: string | null
@@ -3183,6 +3299,7 @@ export type Database = {
           initial_color?: Database["public"]["Enums"]["initial_color"]
           is_free?: boolean
           is_international?: boolean
+          is_premium?: boolean
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
@@ -3192,6 +3309,8 @@ export type Database = {
           organizer_name: string
           pairing_mode?: Database["public"]["Enums"]["pairing_mode"]
           pairing_split?: string | null
+          premium_since?: string | null
+          premium_source?: string | null
           rating_kind?: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date?: boolean
           registration_end_date?: string | null
@@ -3236,6 +3355,7 @@ export type Database = {
           initial_color?: Database["public"]["Enums"]["initial_color"]
           is_free?: boolean
           is_international?: boolean
+          is_premium?: boolean
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
@@ -3245,6 +3365,8 @@ export type Database = {
           organizer_name?: string
           pairing_mode?: Database["public"]["Enums"]["pairing_mode"]
           pairing_split?: string | null
+          premium_since?: string | null
+          premium_source?: string | null
           rating_kind?: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date?: boolean
           registration_end_date?: string | null
@@ -3270,6 +3392,36 @@ export type Database = {
           waitlist_enabled?: boolean
         }
         Relationships: []
+      }
+      trial_notifications: {
+        Row: {
+          channel: string
+          kind: string
+          sent_at: string
+          trial_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          kind: string
+          sent_at?: string
+          trial_id: string
+        }
+        Update: {
+          channel?: string
+          kind?: string
+          sent_at?: string
+          trial_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trial_notifications_trial_id_fkey"
+            columns: ["trial_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_trials"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unanswered_questions: {
         Row: {
@@ -3377,10 +3529,13 @@ export type Database = {
           is_arbiter: boolean
           is_organizer: boolean
           is_participant: boolean
+          is_teacher: boolean
           phone: string | null
           plan_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
+          teacher_since: string | null
+          trial_email_opt_out: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -3401,10 +3556,13 @@ export type Database = {
           is_arbiter?: boolean
           is_organizer?: boolean
           is_participant?: boolean
+          is_teacher?: boolean
           phone?: string | null
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          teacher_since?: string | null
+          trial_email_opt_out?: boolean
           updated_at?: string
         }
         Update: {
@@ -3424,10 +3582,13 @@ export type Database = {
           is_arbiter?: boolean
           is_organizer?: boolean
           is_participant?: boolean
+          is_teacher?: boolean
           phone?: string | null
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          teacher_since?: string | null
+          trial_email_opt_out?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -3553,6 +3714,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       billing_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_use_teacher_tournament_view: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       checkin_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       chess_normalize_name_key: { Args: { p: string }; Returns: string }
       claim_broadcast_create_slot: {
@@ -3580,12 +3745,14 @@ export type Database = {
       get_group_overview: {
         Args: { p_days?: number; p_group_id: string }
         Returns: {
+          account_player_id: string
           birth_year: number
           cbx_id: string
           full_name: string
           games: number
           last_tournament_date: string
           last_tournament_name: string
+          member_id: string
           note: string
           pgn_games: number
           player_id: string
@@ -3648,6 +3815,31 @@ export type Database = {
           tournament_id: string
           tournament_name: string
           tournament_slug: string
+        }[]
+      }
+      get_my_students_in_tournament: {
+        Args: { p_tournament_id: string }
+        Returns: {
+          board_number: number
+          color: string
+          full_name: string
+          games_played: number
+          group_names: string[]
+          is_bye: boolean
+          opponent_name: string
+          opponent_rating: number
+          opponent_tp_id: string
+          pairing_group_id: string
+          pairing_group_name: string
+          player_id: string
+          points: number
+          rank: number
+          rating: number
+          result: string
+          round_number: number
+          round_status: string
+          title: string
+          tp_id: string
         }[]
       }
       get_my_tournament_role: {
@@ -3813,6 +4005,7 @@ export type Database = {
           initial_color: Database["public"]["Enums"]["initial_color"]
           is_free: boolean
           is_international: boolean
+          is_premium: boolean
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
@@ -3822,6 +4015,8 @@ export type Database = {
           organizer_name: string
           pairing_mode: Database["public"]["Enums"]["pairing_mode"]
           pairing_split: string | null
+          premium_since: string | null
+          premium_source: string | null
           rating_kind: Database["public"]["Enums"]["rating_kind"]
           registration_closes_by_date: boolean
           registration_end_date: string | null
@@ -3976,6 +4171,10 @@ export type Database = {
         }[]
       }
       my_plan_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_teacher_students_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       my_unread_chat_count: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4089,6 +4288,7 @@ export type Database = {
         }[]
       }
       series_identity_key: { Args: { p_player_id: string }; Returns: string }
+      set_i_am_teacher: { Args: { p_on: boolean }; Returns: undefined }
       set_my_capabilities: {
         Args: {
           p_is_arbiter: boolean
@@ -4165,6 +4365,7 @@ export type Database = {
           top3: number
         }[]
       }
+      start_my_trial: { Args: { p_plan_code: string }; Returns: Json }
       swap_draft_players: {
         Args: { p_moves: Json; p_round_id: string }
         Returns: undefined
@@ -4190,6 +4391,10 @@ export type Database = {
       unassign_board_arbiter: {
         Args: { p_board_number: number; p_group_id: string }
         Returns: undefined
+      }
+      upgrade_tournament_to_premium: {
+        Args: { p_tournament_id: string }
+        Returns: string
       }
     }
     Enums: {

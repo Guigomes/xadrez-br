@@ -5,9 +5,12 @@ import { z } from 'zod';
  * no máximo um) e outras pessoas, filhos ou alunos ("other"). A ficha é privada da conta
  * e preenche a inscrição. `player_id` aponta para o cadastro global quando o CBX/FIDE já
  * existe nele (histórico) ou depois da primeira inscrição aprovada.
+ *
+ * "student" (migration 20261201230000) é aluno do professor: fica na área do professor
+ * (/grupos) e a inscrição aprovada não cria vínculo da conta com o jogador.
  */
 
-export type AccountPlayerRelation = 'self' | 'other';
+export type AccountPlayerRelation = 'self' | 'other' | 'student';
 
 export interface AccountPlayer {
   id: string;
@@ -36,7 +39,7 @@ const optionalDigits = z
   .transform((v) => (v ? v : null));
 
 export const accountPlayerFields = {
-  relation: z.enum(['self', 'other']),
+  relation: z.enum(['self', 'other', 'student']),
   full_name: z.string().trim().min(2, 'Informe o nome').max(160),
   birth_year: z.number().int().min(1900).max(CURRENT_YEAR).nullable().optional().transform((v) => v ?? null),
   sex: z.enum(['m', 'w']).nullable().optional().transform((v) => v ?? null),
@@ -63,7 +66,7 @@ export function accountPlayerErrorMessage(error: { code?: string; message?: stri
   return 'Não foi possível salvar o jogador. Tente de novo.';
 }
 
-export const relationLabel = (r: AccountPlayerRelation) => (r === 'self' ? 'Eu' : 'Outra pessoa');
+export const relationLabel = (r: AccountPlayerRelation) => (r === 'self' ? 'Eu' : r === 'student' ? 'Aluno' : 'Outra pessoa');
 
 /** "Eu" no topo, depois as outras pessoas por nome. */
 export function sortAccountPlayers<T extends Pick<AccountPlayer, 'relation' | 'full_name'>>(list: T[]): T[] {

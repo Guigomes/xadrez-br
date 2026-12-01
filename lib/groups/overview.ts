@@ -2,14 +2,19 @@
 
 export type GroupKind = 'club' | 'school' | 'coach';
 
+/** Nomes na área do professor: escola, turma ou alunos particulares. */
 export const GROUP_KIND_LABEL: Record<GroupKind, string> = {
-  club: 'Clube',
   school: 'Escola',
-  coach: 'Alunos (treinador)',
+  club: 'Turma',
+  coach: 'Particulares',
 };
 
 export interface GroupMemberRow {
-  player_id: string;
+  member_id: string;
+  /** Ficha de aluno da conta; null quando o membro é um jogador do cadastro. */
+  account_player_id: string | null;
+  /** Cadastro global (direto ou pela ficha); null em ficha ainda sem cadastro. */
+  player_id: string | null;
   full_name: string;
   title: string | null;
   cbx_id: string | null;

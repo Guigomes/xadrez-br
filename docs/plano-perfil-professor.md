@@ -1,6 +1,8 @@
 # Plano — Perfil de professor
 
-Status: **planejado, nada implementado**. Decisões do dono em 2026-12-01.
+Status (2026-12-01): **etapas 1 a 3 entregues na homologa** (migration `20261201230000_teacher_profile.sql` aplicada, 21 cenários em transação desfeita). Etapas 4 a 6 pendentes. Decisões do dono em 2026-12-01.
+
+Entregue: `is_teacher` + `set_i_am_teacher`; ficha de aluno (`account_players.relation='student'`, `registrant_choice='student'`, aprovação liga a ficha ao cadastro sem criar `user_player_links`); `teacher_schools`; grupos com escola e membros por ficha; limite de alunos distintos (`private.teacher_students_limit`, só com `app_settings.teacher_billing_enabled=true`, hoje `false`); plano `teacher` oculto (`is_public=false`); área em `/grupos` (escolas, grupos por escola, incluir de "Meus alunos", "Novo aluno" ou cadastro); interruptor em Minha conta; link "Área do professor" no menu; base do chatbot `docs/kb/area-do-professor.md` (falta reindexar). Alunos não aparecem em Minha área > Jogadores.
 
 ## Decisões
 

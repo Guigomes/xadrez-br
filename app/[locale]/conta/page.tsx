@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Gambito } from '@/components/mascot/gambito';
 import { AccountPushToggle } from '@/components/notifications/account-push-toggle';
+import { TeacherToggle } from '@/components/groups/teacher-actions';
 
 /**
  * Minha conta: só o nome da conta e os avisos. Dados de jogador ficam em "Meus
@@ -100,6 +101,10 @@ export default function AccountPage() {
         <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
           Gerenciar jogadores →
         </Link>
+      </div>
+
+      <div className="mt-4">
+        <TeacherToggle isTeacher={!!profile.is_teacher} />
       </div>
 
       <div className="mt-4">
