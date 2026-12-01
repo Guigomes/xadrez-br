@@ -24,7 +24,7 @@ Status: **planejado, nada implementado**. Decisões do dono em 2026-12-01.
 - `player_groups` (existente, vazia): adicionar `school_id` (opcional, FK `teacher_schools`). Tipos atuais `club`, `school`, `coach` continuam; na tela do professor aparecem como Escola, Turma e Particulares.
 - `player_group_members` (existente, vazia): passar a aceitar ficha. Novo `id` como chave, `account_player_id` (FK `account_players`, da própria conta) e `player_id` opcional; exatamente um dos dois preenchido; únicos parciais por grupo. Quando a ficha ganhar `player_id`, a visão usa o cadastro global pela ficha (não duplica).
 - Limite: o gatilho atual `enforce_group_players_limit` (entitlement `groups.players`, 5 no gratuito) passa a contar **alunos distintos** (ficha ou jogador) somando os grupos da conta.
-- Plano `teacher` em `plans` (preço a definir, `trial_days` parametrizável) com entitlements: `groups.players` sem teto, `teacher.batch_registration`, `teacher.tournament_view`.
+- Plano `teacher` em `plans` (R$ 9,99/mês, `trial_days` 30 parametrizável) com entitlements: `groups.players` sem teto, `teacher.batch_registration`, `teacher.tournament_view`.
 - `tournament_registrations.registrant_choice`: novo valor `student`. A aprovação **não** cria `user_player_links` para a conta que inscreveu (decisão 4), mas cria ou confirma o `player_id` da ficha.
 
 ## Telas e fluxos
@@ -68,9 +68,9 @@ Status: **planejado, nada implementado**. Decisões do dono em 2026-12-01.
 5. Inscrição em lote como participante (`student`) e como organizador.
 6. Preço, teste gratuito e textos (termos, base do chatbot, QA).
 
-## Pontos a confirmar
+## Confirmado em 2026-12-01
 
-- Preço mensal do plano Professor e dias de teste.
-- Torneio com comprovante de pagamento: na inscrição em lote, um comprovante para todos os alunos ou um por aluno?
-- Nomes na tela: "Escola", "Turma", "Particulares" estão bons?
-- A pergunta "Você é professor?" fica também para quem já tem conta (no cartão de boas-vindas aparece só para conta nova).
+- Plano Professor: **R$ 9,99 por mês**. Dias de teste não definidos: começa com 30 (parametrizável no painel do Dev, como os outros planos).
+- Torneio com comprovante de pagamento: na inscrição em lote, **um comprovante por aluno** (cada inscrição segue o fluxo individual).
+- Nomes na tela: "Escola", "Turma" e "Particulares" aprovados.
+- Quem já tem conta declara-se professor pelo interruptor em Minha conta (o cartão de boas-vindas aparece só para conta nova).
