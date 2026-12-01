@@ -106,7 +106,39 @@ export async function generateRoundDraft(
   });
   if (rpcErr) throw new GenerateError('SAVE_FAILED', rpcErr.message);
 
+  if (t.tournament_type !== 'round_robin') {
+    await carryAbsencesToNextRound(supabase, t.id, players.map((p) => p.tpId), boards, target,
+      group.rounds_count ?? t.rounds_count);
+  }
+
   return { roundId: roundId as string, roundNumber: target, boards };
+}
+
+/**
+ * Ausência marcada numa rodada já vem marcada na seguinte (o organizador
+ * desmarca quem voltou). Roda a cada geração do rascunho da rodada `target` e
+ * substitui a marcação de `target + 1` dos jogadores do grupo: a rodada
+ * seguinte só é preparada depois de esta terminar, então nada marcado à mão
+ * nela é sobrescrito. Melhor esforço — falha aqui não desfaz o rascunho.
+ */
+async function carryAbsencesToNextRound(
+  supabase: SupabaseClient,
+  tournamentId: string,
+  groupTpIds: string[],
+  boards: GenerateResult['boards'],
+  target: number,
+  roundsTotal: number | null,
+) {
+  const next = target + 1;
+  if (roundsTotal != null && next > roundsTotal) return;
+  const absent = boards.filter((b) => b.byeKind?.startsWith('requested')).map((b) => b.whiteTp);
+  const { error: delErr } = await supabase.from('requested_byes')
+    .delete().eq('tournament_id', tournamentId).eq('round_number', next).in('tp_id', groupTpIds);
+  if (delErr) { console.error('[ausências na rodada seguinte]', delErr.message); return; }
+  if (!absent.length) return;
+  const { error: insErr } = await supabase.from('requested_byes')
+    .insert(absent.map((tpId) => ({ tournament_id: tournamentId, tp_id: tpId, round_number: next })));
+  if (insErr) console.error('[ausências na rodada seguinte]', insErr.message);
 }
 
 /** Pareamento da rodada `target` por tabela de Berger (rodízio). */

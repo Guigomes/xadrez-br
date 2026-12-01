@@ -27,10 +27,12 @@ describe('requested bye generation with the real Dutch engine', () => {
         rounds, tournament_players: players, pairings: history, requested_byes: [{ tp_id: 'tp-6' }],
       };
       const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({ data: 'new-round', error: null }));
+      const inserted: Array<Record<string, unknown>> = [];
       const from = (table: string) => {
         const resolve = () => ({ data: tables[table], error: null });
         const query = {
-          select: () => query, eq: () => query, order: () => query, in: () => query,
+          select: () => query, eq: () => query, order: () => query, in: () => query, delete: () => query,
+          insert: (rows: Array<Record<string, unknown>>) => { inserted.push(...rows); return query; },
           single: async () => resolve(),
           then(done: (value: ReturnType<typeof resolve>) => unknown) { return Promise.resolve(resolve()).then(done); },
         };
@@ -51,6 +53,8 @@ describe('requested bye generation with the real Dutch engine', () => {
       // The odd-player automatic bye remains a full point, not the requested allowance.
       expect(payload.find((board) => board.bye_kind === 'pairing')).toMatchObject({ points_w: 1 });
       expect(payload).toHaveLength(4); // Two games, one requested bye and one automatic bye.
+      // A ausência segue marcada na rodada seguinte, se ela existir (3 rodadas no total).
+      expect(inserted).toEqual(target < 3 ? [{ tournament_id: 'tournament', tp_id: 'tp-6', round_number: target + 1 }] : []);
     },
   );
 });
