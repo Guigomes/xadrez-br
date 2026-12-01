@@ -24,7 +24,7 @@ export default async function AdminSeriesIndex() {
     <div>
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Minhas séries</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus festivais</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Festivais e circuitos: vários torneios com uma classificação acumulada.
           </p>
@@ -37,7 +37,7 @@ export default async function AdminSeriesIndex() {
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Nova série
+            Novo festival
           </Link>
         )}
       </div>
@@ -45,16 +45,16 @@ export default async function AdminSeriesIndex() {
       {!series?.length ? (
         <div className="card p-10 text-center">
           <p className="text-4xl mb-3">🏅</p>
-          <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhuma série criada</p>
+          <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhum festival criado</p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Crie uma série para agrupar torneios e somar a pontuação entre eles.
+            Crie um festival para agrupar torneios e somar a pontuação entre eles.
           </p>
           {canCreate && (
             <Link
               href="/admin/series/nova"
               className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
             >
-              Criar série
+              Criar festival
             </Link>
           )}
         </div>

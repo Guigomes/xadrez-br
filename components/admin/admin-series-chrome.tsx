@@ -32,7 +32,7 @@ const STATUS_ACTIONS: Partial<
   draft: [{ label: 'Publicar', to: 'published', primary: true }],
   published: [
     { label: 'Voltar pra Rascunho', to: 'draft', primary: false },
-    { label: 'Encerrar série', to: 'finished', primary: true },
+    { label: 'Encerrar festival', to: 'finished', primary: true },
   ],
   finished: [{ label: 'Reabrir', to: 'published', primary: false }],
 };

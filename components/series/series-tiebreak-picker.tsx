@@ -17,7 +17,7 @@ const LABELS: Record<SeriesTiebreakKey, string> = {
 
 const HINTS: Record<SeriesTiebreakKey, string> = {
   events: 'Quem participou de mais etapas fica na frente.',
-  best_place: 'Quem tem o melhor resultado individual da série fica na frente.',
+  best_place: 'Quem tem o melhor resultado individual do festival fica na frente.',
   chess_points: 'Soma dos pontos ganhos no tabuleiro em todas as etapas.',
 };
 

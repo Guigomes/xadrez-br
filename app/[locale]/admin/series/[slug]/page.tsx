@@ -34,7 +34,7 @@ export default async function AdminSeriesOverview({
   return (
     <div className="max-w-3xl space-y-5">
       <div className="card p-5 space-y-2">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">A série</h2>
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">O festival</h2>
         {series.description && (
           <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line">
             {series.description}

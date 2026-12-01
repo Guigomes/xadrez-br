@@ -66,7 +66,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ slug: str
       await del.mutateAsync(series!.id);
       router.push('/admin/series');
     } catch (err: any) {
-      setError(err?.message ?? 'Não foi possível excluir a série.');
+      setError(err?.message ?? 'Não foi possível excluir o festival.');
     }
   }
 
@@ -117,7 +117,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ slug: str
       <div className="card border-red-200 p-5 dark:border-red-900/60">
         <h2 className="font-semibold text-red-700 dark:text-red-400">Zona de perigo</h2>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Excluir a série apaga o vínculo com as etapas e a classificação acumulada.{' '}
+          Excluir o festival apaga o vínculo com as etapas e a classificação acumulada.{' '}
           <strong>Os torneios em si não são afetados</strong> — continuam existindo com resultados
           intactos.
         </p>
@@ -133,7 +133,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ slug: str
             </>
           ) : (
             <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              Excluir série
+              Excluir festival
             </Button>
           )}
         </div>

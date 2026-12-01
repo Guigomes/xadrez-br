@@ -69,8 +69,8 @@ export default function NewSeriesPage() {
     } catch (err: any) {
       setError(
         err?.code === '23505'
-          ? 'Já existe uma série com esse nome neste ano.'
-          : err?.message ?? 'Erro ao criar a série.'
+          ? 'Já existe um festival com esse nome neste ano.'
+          : err?.message ?? 'Erro ao criar o festival.'
       );
     }
   }
@@ -78,7 +78,7 @@ export default function NewSeriesPage() {
   return (
     <div className="max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Nova série</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Novo festival</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Um festival ou circuito: agrupa torneios e soma a pontuação entre eles.
         </p>
@@ -105,7 +105,7 @@ export default function NewSeriesPage() {
 
       <div className="mt-5 flex gap-2">
         <Button type="submit" form={FORM_ID} loading={create.isPending}>
-          Criar série
+          Criar festival
         </Button>
         <Button type="button" variant="secondary" onClick={() => router.push('/admin/series')}>
           Cancelar

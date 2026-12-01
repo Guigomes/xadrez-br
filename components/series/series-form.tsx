@@ -12,7 +12,7 @@ import type { ClassificationDimension, SeriesTiebreakKey } from '@/types/databas
 
 const schema = z
   .object({
-    name: z.string().min(3, 'Informe o nome da série'),
+    name: z.string().min(3, 'Informe o nome do festival'),
     description: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
@@ -114,7 +114,7 @@ export function SeriesForm({
       <fieldset disabled={readOnly} className="min-w-0 space-y-5">
         <div className="card p-5 space-y-4">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Informações básicas</h2>
-          <Input label="Nome da série *" error={errors.name?.message} {...register('name')} />
+          <Input label="Nome do festival *" error={errors.name?.message} {...register('name')} />
           <div>
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">
               Descrição
@@ -146,8 +146,8 @@ export function SeriesForm({
           <div>
             <h2 className="font-semibold text-gray-900 dark:text-gray-100">Classificação</h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Este é o padrão da série inteira: <strong>toda etapa precisa usar o mesmo</strong>.
-              Um torneio que classifica por rating não pode ser etapa de uma série por idade —
+              Este é o padrão do festival inteiro: <strong>toda etapa precisa usar o mesmo</strong>.
+              Um torneio que classifica por rating não pode ser etapa de um festival por idade —
               a soma seria de coisas incomparáveis.
             </p>
           </div>
@@ -167,7 +167,7 @@ export function SeriesForm({
           </div>
           {dimensions.length === 0 && (
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Nenhuma faixa: a série terá só o ranking absoluto, e só aceita etapas sem
+              Nenhuma faixa: o festival terá só o ranking absoluto, e só aceita etapas sem
               classificação por faixa.
             </p>
           )}
@@ -190,9 +190,9 @@ export function SeriesForm({
 
         <div className="card p-5 space-y-4">
           <div>
-            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Desempate da série</h2>
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Desempate do festival</h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Aplicado quando dois jogadores somam a mesma pontuação de série. Não confundir
+              Aplicado quando dois jogadores somam a mesma pontuação de festival. Não confundir
               com o desempate de xadrez de cada torneio (Buchholz e companhia), que decide a
               colocação dentro da etapa.
             </p>

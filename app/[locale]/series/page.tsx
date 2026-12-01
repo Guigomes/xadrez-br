@@ -20,9 +20,9 @@ export default function SeriesListPage() {
   return (
     <div className="container-app py-6">
       <div className="mb-2">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Séries</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Festivais</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Festivais e circuitos: vários torneios com uma classificação acumulada.
+          Festivais e circuitos: vários torneios (etapas) com uma classificação acumulada.
         </p>
       </div>
 
@@ -49,8 +49,8 @@ export default function SeriesListPage() {
       ) : !series?.length ? (
         <EmptyState
           icon="🏅"
-          title="Nenhuma série encontrada"
-          description="Séries agrupam torneios de um mesmo festival ou circuito e somam a pontuação entre eles."
+          title="Nenhum festival encontrado"
+          description="Festivais agrupam torneios (etapas) de um mesmo circuito e somam a pontuação entre eles."
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -69,9 +69,11 @@ export default function SeriesListPage() {
                 {s.city || s.state ? ' · ' : ''}
                 {formatSeriesPeriod(s.start_date, s.end_date)}
               </p>
-              <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                classifica por {describeDimensions(s.classification_dimensions)}
-              </p>
+              {(s.classification_dimensions ?? []).length > 0 && (
+                <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                  Categorias: {describeDimensions(s.classification_dimensions)}
+                </p>
+              )}
             </Link>
           ))}
         </div>

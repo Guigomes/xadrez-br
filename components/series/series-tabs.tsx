@@ -5,18 +5,18 @@ import { cn } from '@/lib/utils/cn';
 
 /** Mesmo contrato visual de TournamentTabs (público). */
 /** `showCities`: alguma etapa tem a aba "Por cidade" (tournaments.show_city_ranking). */
-export function SeriesTabs({ slug, showCities = false }: { slug: string; showCities?: boolean }) {
+export function SeriesTabs({ slug, showCities = false, showStandings = true }: { slug: string; showCities?: boolean; showStandings?: boolean }) {
   const pathname = usePathname();
   const base = `/series/${slug}`;
 
   const tabs = [
     { href: base, label: 'Visão geral', icon: '🏅' },
-    { href: `${base}/classificacao`, label: 'Classificação', icon: '📊' },
+    ...(showStandings ? [{ href: `${base}/classificacao`, label: 'Classificação', icon: '📊' }] : []),
     ...(showCities ? [{ href: `${base}/cidades`, label: 'Por cidade', icon: '🏙️' }] : []),
   ];
 
   return (
-    <nav className={cn('grid border-b border-gray-200 dark:border-gray-800 -mx-4 sm:mx-0 sm:flex sm:overflow-x-auto sm:gap-0.5 sm:px-0', showCities ? 'grid-cols-3' : 'grid-cols-2')}>
+    <nav className={cn('grid border-b border-gray-200 dark:border-gray-800 -mx-4 sm:mx-0 sm:flex sm:overflow-x-auto sm:gap-0.5 sm:px-0', tabs.length >= 3 ? 'grid-cols-3' : tabs.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
       {tabs.map((tab) => {
         const isActive =
           tab.href === base

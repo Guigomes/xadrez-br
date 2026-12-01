@@ -13,8 +13,8 @@ export function formatSeriesPeriod(start: string | null, end: string | null): st
 
 export const SERIES_STATUS_LABEL: Record<SeriesStatus, string> = {
   draft: 'Rascunho',
-  published: 'Publicada',
-  finished: 'Encerrada',
+  published: 'Publicado',
+  finished: 'Encerrado',
 };
 
 export const SERIES_STATUS_COLOR: Record<SeriesStatus, string> = {

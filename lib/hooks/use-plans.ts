@@ -139,7 +139,7 @@ export const ENTITLEMENT_LABELS: Record<string, string> = {
   'staff.delegate':       'Delegar árbitros/organizadores',
   'notifications.push':   'Notificações push',
   'export.trf':           'Exportar TRF (homologação)',
-  'series.enabled':       'Séries/circuitos',
+  'series.enabled':       'Festivais/circuitos',
   'import.chessresults':  'Importar do chess-results.com',
   'branding.custom':      'Marca própria (branding)',
   'support.priority':     'Suporte prioritário',

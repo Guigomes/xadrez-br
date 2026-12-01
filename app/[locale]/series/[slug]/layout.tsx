@@ -18,7 +18,7 @@ interface Props {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const data = await getSeriesHeader(slug);
-  if (!data) return { title: 'Série não encontrada' };
+  if (!data) return { title: 'Festival não encontrado' };
   return {
     title: data.name,
     description: data.description ?? `Classificação acumulada de ${data.name}.`,
@@ -42,6 +42,12 @@ export default async function SeriesLayout({ children, params }: Props) {
     .eq('series_id', series.id)
     .eq('tournaments.show_city_ranking', true);
 
+  // Festival sem classificação própria (nem planilha oficial, nem tabela de pontos):
+  // não há o que classificar, então a aba some.
+  const { count: pointsRules } = await supabase
+    .from('series_points_rules').select('place', { count: 'exact', head: true }).eq('series_id', series.id);
+  const hasStandings = !!official || (pointsRules ?? 0) > 0;
+
   return (
     <div>
       <div className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
@@ -63,14 +69,14 @@ export default async function SeriesLayout({ children, params }: Props) {
             <Badge className={SERIES_STATUS_COLOR[series.status]}>
               {SERIES_STATUS_LABEL[series.status]}
             </Badge>
-            {!official && (
+            {!official && (series.classification_dimensions ?? []).length > 0 && (
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                classifica por {describeDimensions(series.classification_dimensions)}
+                Categorias: {describeDimensions(series.classification_dimensions)}
               </span>
             )}
           </div>
           <div className="mt-4">
-            <SeriesTabs slug={slug} showCities={(cityStages ?? 0) > 0} />
+            <SeriesTabs slug={slug} showStandings={hasStandings} showCities={(cityStages ?? 0) > 0} />
           </div>
         </div>
       </div>

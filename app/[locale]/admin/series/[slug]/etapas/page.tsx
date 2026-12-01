@@ -54,7 +54,7 @@ export default function SeriesStagesPage({ params }: { params: Promise<{ slug: s
     } catch (err: any) {
       setError(
         String(err?.message ?? '').includes('CLASSIFICATION_MISMATCH')
-          ? 'Esta etapa classifica de um jeito diferente da série. Ajuste a classificação do torneio antes de vincular.'
+          ? 'Esta etapa classifica de um jeito diferente do festival. Ajuste a classificação do torneio antes de vincular.'
           : err?.message ?? 'Não foi possível vincular o torneio.'
       );
     }
@@ -75,7 +75,7 @@ export default function SeriesStagesPage({ params }: { params: Promise<{ slug: s
         <div>
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Vincular torneio</h2>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Esta série classifica por <strong>{describeDimensions(series.classification_dimensions)}</strong>.
+            Este festival classifica por <strong>{describeDimensions(series.classification_dimensions)}</strong>.
             Só entram torneios com a mesma classificação.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function SeriesStagesPage({ params }: { params: Promise<{ slug: s
         {pickedTournament && !pickedCompatible && (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
             Este torneio classifica por{' '}
-            <strong>{describeDimensions(pickedTournament.classification_dimensions)}</strong> e a série,
+            <strong>{describeDimensions(pickedTournament.classification_dimensions)}</strong> e o festival,
             por <strong>{describeDimensions(series.classification_dimensions)}</strong>.{' '}
             <Link
               href={`/admin/torneios/${pickedTournament.slug}/editar`}
