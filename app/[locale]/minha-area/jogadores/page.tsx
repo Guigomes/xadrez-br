@@ -16,7 +16,7 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
   if (!user) return redirectToLogin('/minha-area/jogadores');
   const { novo } = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id);
+  const { data } = await supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id).neq('relation', 'student');
 
   return (
     <div className="container-app max-w-3xl py-8">

@@ -5,8 +5,12 @@ import { useLocale } from 'next-intl';
 import { localizedTitle } from '@/lib/utils/player-title';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
+import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { usePlayerSearch } from '@/lib/hooks/use-player';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
+import type { AccountPlayer } from '@/lib/account-players';
+
+export interface SchoolOption { id: string; name: string }
 
 async function send(url: string, method: string, body: object) {
   const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -17,10 +21,11 @@ async function send(url: string, method: string, body: object) {
 
 const field = 'h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm';
 
-export function CreateGroupForm() {
+export function CreateGroupForm({ schools = [] }: { schools?: SchoolOption[] }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<GroupKind>('club');
+  const [schoolId, setSchoolId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: React.FormEvent) {
@@ -28,7 +33,7 @@ export function CreateGroupForm() {
     setBusy(true);
     setError('');
     try {
-      const { id } = await send('/api/groups', 'POST', { name, kind });
+      const { id } = await send('/api/groups', 'POST', { name, kind, schoolId: schoolId || null });
       router.push(`/grupos/${id}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Falha ao criar o grupo.');
@@ -38,17 +43,108 @@ export function CreateGroupForm() {
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
       <input className={`${field} flex-1 min-w-[12rem]`} value={name} onChange={(e) => setName(e.target.value)}
-        placeholder="Nome (ex.: Clube de Xadrez da Escola X)" aria-label="Nome do grupo" required maxLength={80} />
+        placeholder="Nome (ex.: Turma de sábado)" aria-label="Nome do grupo" required maxLength={80} />
       <select className={field} value={kind} onChange={(e) => setKind(e.target.value as GroupKind)} aria-label="Tipo de grupo">
         {(Object.keys(GROUP_KIND_LABEL) as GroupKind[]).map((k) => <option key={k} value={k}>{GROUP_KIND_LABEL[k]}</option>)}
       </select>
+      {schools.length > 0 && (
+        <select className={field} value={schoolId} onChange={(e) => setSchoolId(e.target.value)} aria-label="Escola do grupo">
+          <option value="">Sem escola</option>
+          {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      )}
       <Button type="submit" loading={busy}>Criar grupo</Button>
       {error && <p className="w-full text-sm text-red-600 dark:text-red-400">{error}</p>}
     </form>
   );
 }
 
-export function AddMember({ groupId, memberIds }: { groupId: string; memberIds: string[] }) {
+type AddMode = 'mine' | 'new' | 'search';
+const ADD_MODES: [AddMode, string][] = [['mine', 'Meus alunos'], ['new', 'Novo aluno'], ['search', 'Buscar no cadastro']];
+
+/**
+ * Incluir no grupo: um aluno já cadastrado na conta (ficha), um aluno novo (vira ficha
+ * de aluno) ou um jogador do cadastro do site.
+ */
+export function AddMember({ groupId, memberIds, memberAccountIds, students }: {
+  groupId: string; memberIds: string[]; memberAccountIds: string[]; students: AccountPlayer[];
+}) {
+  const [mode, setMode] = useState<AddMode>(students.length ? 'mine' : 'new');
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5" role="tablist">
+        {ADD_MODES.map(([value, label]) => (
+          <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => setMode(value)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${mode === value ? 'bg-brand-600 text-white dark:bg-brand-500' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'mine' && <AddFromStudents groupId={groupId} students={students} memberIds={memberIds} memberAccountIds={memberAccountIds} />}
+      {mode === 'new' && <AddNewStudent groupId={groupId} />}
+      {mode === 'search' && <AddFromSearch groupId={groupId} memberIds={memberIds} />}
+    </div>
+  );
+}
+
+function AddNewStudent({ groupId }: { groupId: string }) {
+  const router = useRouter();
+  const [key, setKey] = useState(0);
+  const [done, setDone] = useState('');
+  return (
+    <div className="space-y-2">
+      {done && <p className="text-sm text-green-700 dark:text-green-400" aria-live="polite">✓ {done} entrou no grupo.</p>}
+      <AccountPlayerForm key={key} defaultRelation="student" endpoint={`/api/groups/${groupId}/members`}
+        onSaved={(player) => { setDone(player.full_name); setKey((k) => k + 1); router.refresh(); }} />
+    </div>
+  );
+}
+
+function AddFromStudents({ groupId, students, memberIds, memberAccountIds }: {
+  groupId: string; students: AccountPlayer[]; memberIds: string[]; memberAccountIds: string[];
+}) {
+  const router = useRouter();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  if (!students.length) {
+    return <p className="text-sm text-gray-500 dark:text-gray-400">Você ainda não tem alunos cadastrados. Use “Novo aluno”.</p>;
+  }
+  async function add(accountPlayerId: string) {
+    setBusyId(accountPlayerId);
+    setError('');
+    try {
+      await send(`/api/groups/${groupId}/members`, 'POST', { accountPlayerId });
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Falha ao incluir.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+  return (
+    <div className="space-y-2">
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-200 dark:border-gray-800">
+        {students.map((s) => {
+          const already = memberAccountIds.includes(s.id) || (!!s.player_id && memberIds.includes(s.player_id));
+          return (
+            <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
+              <span className="text-sm text-gray-900 dark:text-gray-100">
+                {s.full_name}
+                <span className="ml-1 text-xs text-gray-500">{[s.birth_year, s.state, s.cbx_id ? `CBX ${s.cbx_id}` : null].filter(Boolean).join(' · ')}</span>
+              </span>
+              <Button size="sm" variant="secondary" disabled={already || busyId === s.id} onClick={() => add(s.id)}>
+                {already ? 'No grupo' : 'Incluir'}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function AddFromSearch({ groupId, memberIds }: { groupId: string; memberIds: string[] }) {
   const locale = useLocale();
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -96,7 +192,7 @@ export function AddMember({ groupId, memberIds }: { groupId: string; memberIds: 
   );
 }
 
-export function MemberNote({ groupId, playerId, note }: { groupId: string; playerId: string; note: string | null }) {
+export function MemberNote({ groupId, memberId, note }: { groupId: string; memberId: string; note: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(note ?? '');
@@ -106,7 +202,7 @@ export function MemberNote({ groupId, playerId, note }: { groupId: string; playe
     setBusy(true);
     setError('');
     try {
-      await send(`/api/groups/${groupId}/members`, 'PATCH', { playerId, note: text });
+      await send(`/api/groups/${groupId}/members`, 'PATCH', { memberId, note: text });
       setOpen(false);
       router.refresh();
     } catch (cause) {
@@ -135,14 +231,14 @@ export function MemberNote({ groupId, playerId, note }: { groupId: string; playe
   );
 }
 
-export function RemoveMember({ groupId, playerId, name }: { groupId: string; playerId: string; name: string }) {
+export function RemoveMember({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function remove() {
-    if (!window.confirm(`Tirar ${name} do grupo? A anotação sobre o jogador também será apagada.`)) return;
+    if (!window.confirm(`Tirar ${name} do grupo? A anotação sobre o aluno neste grupo também será apagada.`)) return;
     setBusy(true);
     try {
-      await send(`/api/groups/${groupId}/members`, 'DELETE', { playerId });
+      await send(`/api/groups/${groupId}/members`, 'DELETE', { memberId });
       router.refresh();
     } catch (cause) {
       window.alert(cause instanceof Error ? cause.message : 'Falha ao remover.');
@@ -160,7 +256,7 @@ export function DeleteGroup({ groupId, name }: { groupId: string; name: string }
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function remove() {
-    if (!window.confirm(`Excluir o grupo "${name}"? Os jogadores continuam no site; só o grupo e as anotações somem.`)) return;
+    if (!window.confirm(`Excluir o grupo "${name}"? Os alunos continuam cadastrados na sua conta; só o grupo e as anotações somem.`)) return;
     setBusy(true);
     try {
       await send('/api/groups', 'DELETE', { id: groupId });

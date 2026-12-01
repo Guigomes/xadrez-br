@@ -44,6 +44,9 @@ export interface UserProfile {
   cbx_id: string | null;
   phone: string | null;
   avatar_url: string | null;
+  /** Perfil de professor (migration 20261201230000): área do professor em /grupos. */
+  is_teacher: boolean;
+  teacher_since: string | null;
   created_at: string;
   updated_at: string;
 }

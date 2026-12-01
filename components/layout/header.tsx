@@ -142,6 +142,15 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                   >
                     Minha área de jogador
                   </Link>
+                  {profile?.is_teacher && (
+                    <Link
+                      href="/grupos"
+                      className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                      onClick={() => setDropdownOpen(false)}
+                    >
+                      Área do professor
+                    </Link>
+                  )}
                   <Link
                     href="/minha-area/mensagens"
                     className="flex min-h-11 items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -236,6 +245,15 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
               >
                 Minha área de jogador
               </Link>
+              {profile?.is_teacher && (
+                <Link
+                  href="/grupos"
+                  className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Área do professor
+                </Link>
+              )}
               <Link
                 href="/minha-area/mensagens"
                 className="flex min-h-11 items-center gap-2 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"

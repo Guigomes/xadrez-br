@@ -1365,25 +1365,38 @@ export type Database = {
       }
       player_group_members: {
         Row: {
+          account_player_id: string | null
           added_at: string
           group_id: string
+          id: string
           note: string | null
-          player_id: string
+          player_id: string | null
         }
         ComputedFields: never
         Insert: {
+          account_player_id?: string | null
           added_at?: string
           group_id: string
+          id?: string
           note?: string | null
-          player_id: string
+          player_id?: string | null
         }
         Update: {
+          account_player_id?: string | null
           added_at?: string
           group_id?: string
+          id?: string
           note?: string | null
-          player_id?: string
+          player_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "player_group_members_account_player_id_fkey"
+            columns: ["account_player_id"]
+            isOneToOne: false
+            referencedRelation: "account_players"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "player_group_members_group_id_fkey"
             columns: ["group_id"]
@@ -1407,6 +1420,7 @@ export type Database = {
           kind: string
           name: string
           owner_id: string
+          school_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1415,6 +1429,7 @@ export type Database = {
           kind?: string
           name: string
           owner_id: string
+          school_id?: string | null
         }
         Update: {
           created_at?: string
@@ -1422,6 +1437,7 @@ export type Database = {
           kind?: string
           name?: string
           owner_id?: string
+          school_id?: string | null
         }
         Relationships: [
           {
@@ -1429,6 +1445,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_groups_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_schools"
             referencedColumns: ["id"]
           },
         ]
@@ -2530,6 +2553,45 @@ export type Database = {
           },
         ]
       }
+      teacher_schools: {
+        Row: {
+          archived_at: string | null
+          city: string | null
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          state: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          state?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          state?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_schools_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tournament_alert_deliveries: {
         Row: {
           delivered_at: string
@@ -3467,10 +3529,12 @@ export type Database = {
           is_arbiter: boolean
           is_organizer: boolean
           is_participant: boolean
+          is_teacher: boolean
           phone: string | null
           plan_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
+          teacher_since: string | null
           trial_email_opt_out: boolean
           updated_at: string
         }
@@ -3492,10 +3556,12 @@ export type Database = {
           is_arbiter?: boolean
           is_organizer?: boolean
           is_participant?: boolean
+          is_teacher?: boolean
           phone?: string | null
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          teacher_since?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
         }
@@ -3516,10 +3582,12 @@ export type Database = {
           is_arbiter?: boolean
           is_organizer?: boolean
           is_participant?: boolean
+          is_teacher?: boolean
           phone?: string | null
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          teacher_since?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
         }
@@ -3673,12 +3741,14 @@ export type Database = {
       get_group_overview: {
         Args: { p_days?: number; p_group_id: string }
         Returns: {
+          account_player_id: string
           birth_year: number
           cbx_id: string
           full_name: string
           games: number
           last_tournament_date: string
           last_tournament_name: string
+          member_id: string
           note: string
           pgn_games: number
           player_id: string
@@ -4072,6 +4142,10 @@ export type Database = {
         }[]
       }
       my_plan_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_teacher_students_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       my_unread_chat_count: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4185,6 +4259,7 @@ export type Database = {
         }[]
       }
       series_identity_key: { Args: { p_player_id: string }; Returns: string }
+      set_i_am_teacher: { Args: { p_on: boolean }; Returns: undefined }
       set_my_capabilities: {
         Args: {
           p_is_arbiter: boolean

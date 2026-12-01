@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { groupSummary, memberAge, memberPct, sortMembers, type GroupMemberRow } from '../groups/overview';
 
 const m = (over: Partial<GroupMemberRow>): GroupMemberRow => ({
-  player_id: over.full_name ?? 'x', full_name: 'X', title: null, cbx_id: null, state: null, birth_year: null,
+  member_id: over.full_name ?? 'x', account_player_id: null, player_id: over.full_name ?? 'x', full_name: 'X', title: null, cbx_id: null, state: null, birth_year: null,
   rating_std: null, rating_rpd: null, rating_blz: null, note: null, games: 0, points: 0, pgn_games: 0,
   last_tournament_name: null, last_tournament_date: null, ...over,
 });
