@@ -6,8 +6,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { BR_STATES } from '@/lib/utils/chess';
-import type { TournamentStatus } from '@/types/database';
-import { savePreferredState } from '@/lib/utils/preferred-state';
+import { savePreferredState, savePreferredStatus } from '@/lib/utils/preferred-state';
 
 /**
  * Só os controles são client — a lista em si passou a ser renderizada no
@@ -15,14 +14,21 @@ import { savePreferredState } from '@/lib/utils/preferred-state';
  * o resultado é compartilhável, sobrevive ao "voltar" do navegador e chega
  * pronto no primeiro HTML em vez de depender de hidratar pra buscar.
  */
-export function TournamentFilters() {
+export function TournamentFilters({ uf: state, status }: { uf: string; status: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   const [query, setQuery] = useState(params.get('q') ?? '');
-  const state = params.get('uf') ?? '';
-  const status = params.get('status') ?? '';
+
+  // Estado e situação efetivos vêm do servidor (URL ou, sem filtro na URL, o último
+  // usado) e sempre seguem explícitos na URL, senão a busca por texto os perderia.
+  function buildUrl(over: { q?: string; uf?: string; status?: string }) {
+    const next = new URLSearchParams();
+    const values = { q: query, uf: state, status, ...over };
+    for (const [key, value] of Object.entries(values)) if (value) next.set(key, value);
+    return `/torneios?${next.toString()}`;
+  }
 
   // A busca por texto é digitada letra a letra — sem debounce, cada tecla
   // viraria uma navegação. Estado (select) não precisa: muda de uma vez só.
@@ -30,19 +36,15 @@ export function TournamentFilters() {
     const current = params.get('q') ?? '';
     if (query === current) return;
     const t = setTimeout(() => {
-      const next = new URLSearchParams(params.toString());
-      if (query) next.set('q', query);
-      else next.delete('q');
-      startTransition(() => router.replace(`/torneios?${next.toString()}`, { scroll: false }));
+      startTransition(() => router.replace(buildUrl({ q: query }), { scroll: false }));
     }, 350);
     return () => clearTimeout(t);
+    // buildUrl lê state/status; mudar o filtro já navega sozinho, não deve disparar de novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, params, router]);
 
-  function setParam(key: string, value: string) {
-    const next = new URLSearchParams(params.toString());
-    if (value) next.set(key, value);
-    else next.delete(key);
-    startTransition(() => router.replace(`/torneios?${next.toString()}`, { scroll: false }));
+  function setParam(key: 'uf' | 'status', value: string) {
+    startTransition(() => router.replace(buildUrl({ [key]: value }), { scroll: false }));
   }
 
   return (
@@ -71,7 +73,11 @@ export function TournamentFilters() {
         </Select>
         <Select
           value={status}
-          onChange={(e) => setParam('status', e.target.value as TournamentStatus | '')}
+          onChange={(e) => {
+            // Abre nesta situação na próxima visita.
+            savePreferredStatus(e.target.value);
+            setParam('status', e.target.value);
+          }}
           aria-label="Filtrar por situação"
         >
           <option value="">Todos os status</option>

@@ -4,7 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { TournamentCard } from '@/components/tournament/tournament-card';
 import { TournamentFilters } from '@/components/tournament/tournament-filters';
 import { EmptyState } from '@/components/ui/empty-state';
-import type { TournamentListItem, TournamentStatus } from '@/types/database';
+import { getPreferredState, getPreferredStatus } from '@/lib/data/preferred-state';
+import { parsePreferredState, parsePreferredStatus } from '@/lib/utils/preferred-state';
+import type { TournamentListItem } from '@/types/database';
 
 export const metadata: Metadata = {
   title: 'Torneios',
@@ -22,13 +24,20 @@ interface Props {
  * pro SEO); só os filtros continuam client, com o estado na URL.
  */
 export default async function TournamentsPage({ searchParams }: Props) {
-  const { q, uf, status } = await searchParams;
+  const params = await searchParams;
+  const { q } = params;
+  // Sem nenhum filtro na URL, abre no último filtro usado (cookies). Com qualquer
+  // parâmetro, a URL manda — link compartilhado não é alterado por preferência. O
+  // cliente sempre leva estado e situação junto na URL ao mudar o filtro ou a busca.
+  const explicit = params.q !== undefined || params.uf !== undefined || params.status !== undefined;
+  const uf = explicit ? parsePreferredState(params.uf) : await getPreferredState();
+  const status = explicit ? parsePreferredStatus(params.status) : await getPreferredStatus();
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc('search_tournaments', {
     p_query:  q || undefined,
     p_state:  uf || undefined,
-    p_status: (status as TournamentStatus) || undefined,
+    p_status: status ?? undefined,
     p_limit:  50,
     p_offset: 0,
   });
@@ -46,7 +55,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
 
       {/* useSearchParams exige Suspense em página renderizada no servidor. */}
       <Suspense fallback={<div className="grid gap-3 sm:grid-cols-3 mb-6 h-10" />}>
-        <TournamentFilters />
+        <TournamentFilters uf={uf ?? ''} status={status ?? ''} />
       </Suspense>
 
       {error ? (
