@@ -7,6 +7,8 @@ import { useSearchParams } from 'next/navigation';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useGroupHasResults, useTournament, useTournamentStandings, useTournamentRounds } from '@/lib/hooks/use-tournament';
 import { useFollowedInTournament, useProfile } from '@/lib/hooks/use-auth';
+import { useMyStudentsInTournament } from '@/lib/hooks/use-teacher';
+import { Switch } from '@/components/ui/switch';
 import { StandingsTable } from '@/components/tournament/standings-table';
 import { isInternationalTournament } from '@/lib/utils/federation';
 import { TiebreakLegendButton } from '@/components/tournament/tiebreak-legend-button';
@@ -63,6 +65,8 @@ export function StandingsView({
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [query, setQuery] = useState('');
+  const [onlyStudents, setOnlyStudents] = useState(false);
+  const { tpIds: studentTpIds } = useMyStudentsInTournament(id);
 
   // Com o id vindo do servidor a classificação não depende mais do
   // useTournament ter resolvido — só espera a própria query.
@@ -168,7 +172,10 @@ export function StandingsView({
   // A busca só filtra a TABELA — o WhatsApp e o card de campeão continuam
   // usando `displayed` cru, senão "encerrar com a busca aberta" mandaria uma
   // classificação incompleta ou perderia o vencedor de vista.
-  const filteredDisplayed = displayed.filter((r) => matchesPlayerSearch(r.full_name, query));
+  // "Só meus alunos" (professor) também só recorta a tabela; a colocação continua a do recorte inteiro.
+  const studentsInView = displayed.filter((r) => studentTpIds.has(r.tp_id)).length;
+  const filteredDisplayed = displayed.filter((r) => matchesPlayerSearch(r.full_name, query)
+    && (!onlyStudents || !studentsInView || studentTpIds.has(r.tp_id)));
 
   const groupLabel = hasGroups ? (pairingGroups.find((g) => g.id === selectedGroupId)?.name ?? 'Grupo') : null;
   const categoryLabel = effectiveCategory === 'all'
@@ -345,8 +352,15 @@ export function StandingsView({
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <SearchField value={query} onChange={setQuery} className="sm:max-w-xs" />
+            {studentsInView > 0 && (
+              <Switch
+                checked={onlyStudents}
+                onChange={setOnlyStudents}
+                label={<>Só meus alunos <span className="text-gray-400 dark:text-gray-500">({studentsInView})</span></>}
+              />
+            )}
           </div>
         </div>
 

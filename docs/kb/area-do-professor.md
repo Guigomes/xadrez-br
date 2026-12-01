@@ -31,6 +31,14 @@ primeira inscrição aprovada em torneio do site.
 Ranking interno (por rating ou aproveitamento), atividade no período, partidas recentes, as com
 lances para revisar e anotações privadas por aluno.
 
+## Meus alunos nos torneios
+
+Em cada torneio, quem é professor vê a aba **Meus alunos**: os alunos que estão jogando, separados por
+grupo, com colocação, pontos e a última rodada (mesa, cor, adversário e resultado). Durante o torneio a
+aba atualiza a cada minuto. Nas rodadas e na classificação aparece o botão **Só meus alunos**, que mostra
+só as mesas e as linhas dos seus alunos. Vale para torneios do site e importados: o aluno é reconhecido
+pelo cadastro do jogador (ID CBX/FIDE na ficha ou inscrição aprovada).
+
 ## Privacidade
 
 - Os alunos, as escolas, os grupos e as anotações são **só seus**. Outro professor não vê nada disso.
@@ -42,5 +50,5 @@ lances para revisar e anotações privadas por aluno.
 ## Limite e plano Professor
 
 O gratuito acompanha até **5 alunos** somando os grupos. O plano **Professor** (R$ 9,99 por mês)
-libera alunos sem limite e, nas próximas etapas, a inscrição de vários alunos de uma vez e a visão dos
-alunos em cada torneio. O plano Professor é separado do plano Organizador.
+libera alunos sem limite, a visão dos alunos em cada torneio e, em breve, a inscrição de vários alunos
+de uma vez. O plano Professor é separado do plano Organizador.

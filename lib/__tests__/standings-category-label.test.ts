@@ -4,7 +4,7 @@ import { load } from 'cheerio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StandingRow } from '../../types/database';
 
-const mocks = vi.hoisted(() => ({ standings: [] as StandingRow[], search: '', status: 'ongoing', role: null as string | null }));
+const mocks = vi.hoisted(() => ({ standings: [] as StandingRow[], search: '', status: 'ongoing', role: null as string | null, studentTpIds: new Set<string>() }));
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, ...props }: PropsWithChildren<{ href: string; className?: string }>) => React.createElement('a', props, children),
   usePathname: () => '/torneios/teste/classificacao',
@@ -22,6 +22,7 @@ vi.mock('@/lib/hooks/use-auth', () => ({
   useFollowedInTournament: () => ({ data: undefined }),
   useProfile: () => ({ data: mocks.role ? { role: mocks.role } : undefined }),
 }));
+vi.mock('@/lib/hooks/use-teacher', () => ({ useMyStudentsInTournament: () => ({ tpIds: mocks.studentTpIds }) }));
 vi.mock('@/lib/hooks/use-tournament-group-preference', async () => import('../hooks/use-tournament-group-preference'));
 vi.mock('@/components/tournament/standings-table', async () => import('../../components/tournament/standings-table'));
 vi.mock('@/components/ui/spinner', () => ({ PageSpinner: () => null }));
@@ -99,6 +100,7 @@ describe('pairing group selector in standings', () => {
     mocks.standings = rows;
     mocks.search = '';
     mocks.status = 'ongoing'; mocks.role = null;
+    mocks.studentTpIds = new Set();
   });
   afterEach(() => vi.unstubAllGlobals());
   const view = () => load(renderToStaticMarkup(React.createElement(StandingsView, { slug: 'teste' })));
@@ -109,6 +111,14 @@ describe('pairing group selector in standings', () => {
     expect($('a[href*="exibir=podio"]')).toHaveLength(0);
     expect($.text()).not.toContain('🥇');
     expect($.text()).toContain('Classificação final');
+    expect($('tbody a')).toHaveLength(2);
+  });
+
+  it('offers "Só meus alunos" only when a student of the teacher is in the view', () => {
+    expect(view()('[role="switch"]')).toHaveLength(0);
+    mocks.studentTpIds = new Set(['tp2']);
+    const $ = view();
+    expect($('[role="switch"]').text()).toContain('Só meus alunos (1)');
     expect($('tbody a')).toHaveLength(2);
   });
 
