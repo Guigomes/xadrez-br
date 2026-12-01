@@ -28,4 +28,4 @@ ID CBX na inscrição, critérios de desempate.
 Depois de criar, o torneio nasce em "rascunho" (só o organizador vê) — dá
 pra revisar Classificação e Emparceiramento antes de publicar. Ver o
 documento sobre o ciclo de vida do torneio para a sequência completa de
-status.
+situações.

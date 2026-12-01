@@ -4,7 +4,7 @@ audience: organizador
 slug: ciclo-de-vida-torneio
 ---
 
-Todo torneio passa por uma sequência de status, na ordem: rascunho, publicado,
+Todo torneio passa por uma sequência de situações, na ordem: rascunho, publicado,
 inscrições abertas, inscrições encerradas, em andamento, encerrado. Existe
 também "cancelado", que é um desvio possível a partir de quase qualquer ponto.
 
@@ -36,7 +36,7 @@ Inscrições mostra uma mensagem avisando que as inscrições precisam estar
 abertas.
 
 Se o torneio tiver uma data de encerramento de inscrição configurada, o
-status muda sozinho pra "Inscrições encerradas" quando essa data chega —
+a situação muda sozinha pra "Inscrições encerradas" quando essa data chega —
 não precisa de ação manual, mas o organizador também pode encerrar na mão
 a qualquer momento com o botão "Encerrar Inscrições".
 
@@ -54,18 +54,18 @@ nas rodadas já disputadas do grupo dele, e passa a jogar normalmente a
 partir da próxima rodada.
 
 Se o torneio tiver horário de início configurado, a data completa (data +
-horário) é o que decide quando o status muda sozinho pra "em andamento" —
+horário) é o que decide quando a situação muda sozinha pra "em andamento" —
 não só a data.
 
 No dia em que o torneio foi criado, essa troca automática não acontece —
 mesmo que a data de início ou de encerramento de inscrição já tenha
-passado (torneio cadastrado depois, com datas retroativas). O status
+passado (torneio cadastrado depois, com datas retroativas). A situação
 inicial fica por conta do organizador; o relógio automático só passa a
 vigiar a partir do dia seguinte à criação.
 
 ## Encerrado (finished)
 
-Estado final, depois de "Encerrar Torneio". Não há mais ação de status a
+Estado final, depois de "Encerrar Torneio". Não há mais mudança de situação a
 tomar; a classificação final fica disponível pra consulta/impressão.
 
 ## Cancelado (cancelled)

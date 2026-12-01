@@ -80,7 +80,7 @@ export function TournamentFilters({ uf: state, status }: { uf: string; status: s
           }}
           aria-label="Filtrar por situação"
         >
-          <option value="">Todos os status</option>
+          <option value="">Todas as situações</option>
           <option value="published">Publicados</option>
           <option value="registration">Inscrições abertas</option>
           <option value="registration_closed">Inscrições encerradas</option>
