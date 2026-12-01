@@ -26,6 +26,8 @@ interface Props {
   registrationEndDate: string | null;
   /** false só quando status='draft' e pairing_mode='custom' sem grupo criado ou com classificação sem grupo — ver layout.tsx. */
   pairingReady: boolean;
+  /** Inscrições aprovadas — só consultado fora do rascunho (layout.tsx); alimenta o aviso de "Voltar ao rascunho". */
+  approvedCount?: number;
   /** Importado: última sincronização das importações ligadas (layout.tsx). */
   lastSync?: { at: string | null; total: number; errors: number } | null;
 }
@@ -43,24 +45,31 @@ interface Props {
  * vencido fechava de novo sozinho na consulta seguinte.
  */
 type PhaseAction = { label: string; to: TournamentStatus; primary: boolean; extra?: Record<string, unknown>; confirm?: string };
+// O organizador pode despublicar a qualquer momento; o texto do aviso é montado
+// em draftWarning() conforme haja inscrições aprovadas ou torneio em andamento.
+const BACK_TO_DRAFT: PhaseAction = { label: 'Voltar ao rascunho', to: 'draft', primary: false };
 const STATUS_ACTIONS: Partial<Record<TournamentStatus, PhaseAction[]>> = {
   draft: [
     { label: 'Publicar', to: 'published', primary: true },
   ],
   published: [
     { label: 'Abrir inscrições', to: 'registration', primary: true, extra: { registration_closes_by_date: true } },
-    { label: 'Voltar ao rascunho', to: 'draft', primary: false, confirm: 'O torneio deixará de estar publicado.' },
+    BACK_TO_DRAFT,
   ],
   registration: [
     { label: 'Encerrar inscrições', to: 'registration_closed', primary: true, confirm: 'Novas inscrições deixarão de ser aceitas. Você poderá reabri-las antes de iniciar o torneio.' },
+    BACK_TO_DRAFT,
   ],
   registration_closed: [
     { label: 'Iniciar torneio', to: 'ongoing', primary: true, confirm: 'O ranking inicial será preparado. A primeira rodada pode ser gerada na aba Rodadas.' },
     { label: 'Reabrir inscrições', to: 'registration', primary: false, extra: { registration_closes_by_date: false } },
+    BACK_TO_DRAFT,
   ],
   ongoing: [
     { label: 'Encerrar torneio', to: 'finished', primary: true, confirm: 'A classificação passará a ser final. Não é possível reabrir o torneio por este painel.' },
+    BACK_TO_DRAFT,
   ],
+  finished: [BACK_TO_DRAFT],
   cancelled: [{ label: 'Reativar torneio', to: 'draft', primary: true, confirm: 'O torneio voltará ao rascunho.' }],
 };
 
@@ -79,7 +88,7 @@ const PHASE_DESCRIPTION: Record<TournamentStatus, string> = {
  * resultados do árbitro (rounds/[roundId]/results) — aquela tela é
  * mobile-first e não deve competir com a navegação por abas.
  */
-export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync }: Props) {
+export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0 }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
@@ -194,7 +203,12 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
     router.push('/admin');
   }
 
-  const actions = mode === 'native' ? STATUS_ACTIONS[status] ?? [] : [];
+  const started = status === 'ongoing' || status === 'finished';
+  const draftWarning = started || approvedCount > 0
+    ? `${started ? 'O torneio já começou' : `Há ${approvedCount} inscrição(ões) aprovada(s)`}. Voltar ao rascunho tira a página do torneio do ar: os participantes deixarão de vê-la até você publicar de novo.`
+    : 'O torneio deixará de estar publicado.';
+  const actions = (mode === 'native' ? STATUS_ACTIONS[status] ?? [] : [])
+    .map((action) => action === BACK_TO_DRAFT ? { ...action, confirm: draftWarning } : action);
   const primary = actions.find((action) => action.primary);
   const confirming = actions.find((action) => action.to === confirmTo);
   const busy = !!statusSaving || isPending;
