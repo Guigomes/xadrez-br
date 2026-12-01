@@ -50,7 +50,7 @@ export default async function RegisterPage({ params }: Props) {
   const { tournament } = pageData;
 
   // Categorias e jogadores da conta (preenchem o formulário) são independentes entre si.
-  const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }] = await Promise.all([
+  const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }, { data: accountProfile }] = await Promise.all([
     supabase
       .from('tournament_categories')
       .select('id, name, sort_order, sex, min_age, max_age, min_rating, max_rating')
@@ -67,6 +67,10 @@ export default async function RegisterPage({ params }: Props) {
       ? admin.from('tournament_players').select('id', { count: 'exact', head: true })
           .eq('tournament_id', tournament.id).eq('status', 'active')
       : Promise.resolve({ count: null }),
+    // Telefone da conta (salvo na última inscrição ou em Minha conta) preenche o contato.
+    user
+      ? supabase.from('user_profiles').select('phone').eq('id', user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   // Mapeia pro shape camelCase que classification-match.ts espera (mesma
@@ -131,6 +135,7 @@ export default async function RegisterPage({ params }: Props) {
           signedIn={!!user}
           accountPlayers={accountPlayers}
           accountEmail={user?.email ?? null}
+          accountPhone={accountProfile?.phone ?? null}
           maxParticipants={tournament.max_participants}
           reservedParticipants={(pendingCount ?? 0) + (playerCount ?? 0)}
           waitlistEnabled={tournament.waitlist_enabled}

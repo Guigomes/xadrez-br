@@ -84,6 +84,14 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // Telefone do contato fica salvo na conta e preenche a próxima inscrição. Falha aqui não
+  // atrapalha a inscrição, que já foi feita.
+  const accountPhone = fields.phone?.trim();
+  if (signedIn && accountPhone && accountPhone.length <= 40) {
+    await supabase.from('user_profiles').update({ phone: accountPhone })
+      .eq('id', user!.id);
+  }
+
   // Read only the confirmation of this successful INSERT, never user-supplied
   // IDs or contact information. No public SELECT policy is needed.
   const { data: registration, error: readError } = await createAdminClient()

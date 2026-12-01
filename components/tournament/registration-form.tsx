@@ -85,6 +85,8 @@ interface Props {
   accountPlayers?: AccountPlayer[];
   /** E-mail da conta, sugerido no contato. */
   accountEmail?: string | null;
+  /** Telefone da conta (user_profiles.phone): preenche o contato; a inscrição salva o que for enviado. */
+  accountPhone?: string | null;
   maxParticipants?: number | null;
   reservedParticipants?: number;
   waitlistEnabled?: boolean;
@@ -95,7 +97,7 @@ export function RegistrationForm({
   requirePaymentReceipt = false, registrationFeeText, isFree = false, requireCbxId = false,
   acceptOnlinePayment = false, registrationFeeCents = null,
   hasAbsoluteClassification = true,
-  signedIn = false, accountPlayers = [], accountEmail = null,
+  signedIn = false, accountPlayers = [], accountEmail = null, accountPhone = null,
   maxParticipants = null, reservedParticipants = 0, waitlistEnabled = false,
 }: Props) {
   const payOnline = acceptOnlinePayment && !isFree;
@@ -119,7 +121,7 @@ export function RegistrationForm({
     defaultValues: {
       ...playerFormValues(chosenPlayer),
       email: accountEmail || '',
-      phone: '',
+      phone: accountPhone || '',
       category_id: undefined,
       cpf_cnpj: '',
     },
@@ -449,7 +451,10 @@ export function RegistrationForm({
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label={`E-mail${payOnline ? ' *' : ''}`} type="email" placeholder="voce@exemplo.com" {...register('email')} error={errors.email?.message} />
-          <Input label="Telefone / WhatsApp" type="tel" placeholder="(11) 99999-9999" {...register('phone')} error={errors.phone?.message} />
+          <Input
+            label="Telefone / WhatsApp" type="tel" placeholder="(11) 99999-9999" {...register('phone')} error={errors.phone?.message}
+            hint={signedIn ? 'Fica salvo na sua conta para as próximas inscrições.' : undefined}
+          />
         </div>
       </div>
 
