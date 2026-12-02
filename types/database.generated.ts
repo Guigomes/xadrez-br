@@ -4320,6 +4320,8 @@ export type Database = {
       }
       search_tournaments: {
         Args: {
+          p_date_from?: string
+          p_date_to?: string
           p_limit?: number
           p_offset?: number
           p_query?: string
