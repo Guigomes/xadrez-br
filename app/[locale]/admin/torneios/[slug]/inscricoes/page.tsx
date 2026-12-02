@@ -2,12 +2,13 @@
 
 import { use, useState } from 'react';
 import { useTournament } from '@/lib/hooks/use-tournament';
-import { useUser } from '@/lib/hooks/use-auth';
+import { useProfile, useUser } from '@/lib/hooks/use-auth';
 import { useOrganizerSubscription, useUpgradeTournamentPremium } from '@/lib/hooks/use-organizer-subscription';
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { useCategories } from '@/lib/hooks/use-classifications';
 import { useGroups } from '@/lib/hooks/use-native-rounds';
 import { PlayerFormModal } from '@/components/admin/player-form-modal';
+import { StudentsEnrollModal } from '@/components/admin/students-enroll-modal';
 import {
   useRegistrations,
   useApproveRegistration,
@@ -53,6 +54,7 @@ interface Props {
 export default function AdminRegistrationsPage({ params }: Props) {
   const { slug } = use(params);
   const { user } = useUser();
+  const { data: profile } = useProfile();
   const { data: tournament, isLoading } = useTournament(slug);
   const organizerSubscription = useOrganizerSubscription(slug, tournament?.id ?? '');
   const upgradePremium = useUpgradeTournamentPremium(tournament?.id ?? '');
@@ -69,6 +71,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
   const [error, setError] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
   const [showEnrollModal, setShowEnrollModal] = useState(false);
+  const [showStudentsModal, setShowStudentsModal] = useState(false);
 
   if (isLoading) return <PageSpinner />;
   if (!tournament) return <p>Torneio não encontrado.</p>;
@@ -165,7 +168,19 @@ export default function AdminRegistrationsPage({ params }: Props) {
         {/* Inscrição feita pelo organizador (a pessoa não usou o link). Entra
             direto como participante, sem passar pela fila de pendentes. */}
         {isNative && (
-          <div className="w-full sm:w-auto" data-tour="cadastrar-participante">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto" data-tour="cadastrar-participante">
+            {/* Organizador que também é professor: inclui alunos em lote. */}
+            {profile?.is_teacher && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full sm:w-auto"
+                disabled={loadingGroups || !groups?.length || !organizerSubscription.data?.canAddPlayer || !!organizerSubscription.error}
+                onClick={() => setShowStudentsModal(true)}
+              >
+                Dos meus alunos
+              </Button>
+            )}
             <Button
               type="button"
               className="w-full sm:w-auto"
@@ -373,6 +388,17 @@ export default function AdminRegistrationsPage({ params }: Props) {
           requireCbxId={tournament.require_cbx_id}
           editing={null}
           onClose={() => setShowEnrollModal(false)}
+        />
+      )}
+      {showStudentsModal && (
+        <StudentsEnrollModal
+          tournamentId={tournament.id}
+          groups={groups}
+          categories={categories}
+          hasClassifications={(tournament.classification_dimensions ?? []).length > 0}
+          tournamentStartYear={tournamentStartYear}
+          requireCbxId={tournament.require_cbx_id}
+          onClose={() => setShowStudentsModal(false)}
         />
       )}
     </div>

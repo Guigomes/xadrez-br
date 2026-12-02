@@ -5,6 +5,7 @@ import { getTournamentPageData } from '@/lib/data/tournament-page-data';
 import { getSessionUser } from '@/lib/data/session';
 import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { RegistrationForm } from '@/components/tournament/registration-form';
+import { TeacherBatchRegistration } from '@/components/tournament/teacher-batch-registration';
 import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
@@ -71,7 +72,7 @@ export default async function RegisterPage({ params }: Props) {
       : Promise.resolve({ count: null }),
     // Telefone da conta (salvo na última inscrição ou em Minha conta) preenche o contato.
     user
-      ? supabase.from('user_profiles').select('phone').eq('id', user.id).maybeSingle()
+      ? supabase.from('user_profiles').select('phone, is_teacher').eq('id', user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     // Inscrições que esta conta já fez no torneio (uma conta inscreve várias pessoas). Não há
     // SELECT de inscrição para o inscrito na RLS: lê pelo serviço, filtrado pela conta.
@@ -143,6 +144,20 @@ export default async function RegisterPage({ params }: Props) {
             Acompanhe todas em <Link href="/minha-area" className="text-brand-600 hover:underline dark:text-brand-400">Minha área</Link>.
           </p>
         </section>
+      )}
+
+      {isOpen && accountProfile?.is_teacher && (
+        <TeacherBatchRegistration
+          tournamentId={tournament.id}
+          classifications={classifications}
+          tournamentStartYear={tournamentStartYear}
+          requirePaymentReceipt={tournament.require_payment_receipt}
+          isFree={tournament.is_free}
+          payOnline={tournament.accept_online_payment && paymentOn && !tournament.is_free}
+          requireCbxId={tournament.require_cbx_id}
+          accountEmail={user?.email ?? null}
+          accountPhone={accountProfile?.phone ?? null}
+        />
       )}
 
       {isOpen ? (
