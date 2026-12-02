@@ -39,6 +39,19 @@ aba atualiza a cada minuto. Nas rodadas e na classificação aparece o botão **
 só as mesas e as linhas dos seus alunos. Vale para torneios do site e importados: o aluno é reconhecido
 pelo cadastro do jogador (ID CBX/FIDE na ficha ou inscrição aprovada).
 
+## Inscrever vários alunos de uma vez
+
+Na página de inscrição de um torneio, quem é professor vê **Inscrever alunos**: escolha um grupo
+inteiro (ou "Todos os alunos") ou marque os nomes. Cada aluno ganha a própria inscrição, com as regras
+do torneio (vagas, lista de espera, classificação, ID CBX obrigatório). Quando o torneio pede
+comprovante, anexe **um comprovante por aluno**. Quem já participa ou já tem inscrição aparece marcado e
+é pulado. As inscrições aguardam a confirmação da organização, como as individuais. Torneio com pagamento
+online (Pix ou cartão na hora) não aceita inscrição em lote: inscreva um aluno por vez.
+
+Se você também organiza o torneio, na aba **Inscrições** do painel aparece **Dos meus alunos**: os
+alunos marcados entram direto como participantes, com classificação e grupo de emparceiramento
+sugeridos pela idade e pelo sexo.
+
 ## Privacidade
 
 - Os alunos, as escolas, os grupos e as anotações são **só seus**. Outro professor não vê nada disso.
@@ -50,5 +63,4 @@ pelo cadastro do jogador (ID CBX/FIDE na ficha ou inscrição aprovada).
 ## Limite e plano Professor
 
 O gratuito acompanha até **5 alunos** somando os grupos. O plano **Professor** (R$ 9,99 por mês)
-libera alunos sem limite, a visão dos alunos em cada torneio e, em breve, a inscrição de vários alunos
-de uma vez. O plano Professor é separado do plano Organizador.
+libera alunos sem limite, a visão dos alunos em cada torneio e a inscrição de vários alunos de uma vez. O plano Professor é separado do plano Organizador.

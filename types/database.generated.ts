@@ -3714,6 +3714,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       billing_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_use_teacher_batch_registration: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       can_use_teacher_tournament_view: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3730,6 +3734,10 @@ export type Database = {
       }
       derive_player_category: {
         Args: { p_tournament_id: string; p_tp_id: string }
+        Returns: string
+      }
+      ensure_student_player: {
+        Args: { p_account_player_id: string }
         Returns: string
       }
       entitlement_limit: { Args: { p_key: string }; Returns: number }
@@ -3815,6 +3823,24 @@ export type Database = {
           tournament_id: string
           tournament_name: string
           tournament_slug: string
+        }[]
+      }
+      get_my_students_for_tournament: {
+        Args: { p_tournament_id: string }
+        Returns: {
+          account_player_id: string
+          birth_year: number
+          cbx_id: string
+          city: string
+          club_or_school: string
+          federation: string
+          fide_id: string
+          full_name: string
+          group_names: string[]
+          player_id: string
+          sex: string
+          situation: string
+          state: string
         }[]
       }
       get_my_students_in_tournament: {
