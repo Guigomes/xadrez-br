@@ -38,36 +38,61 @@ export interface TrialReminderMessage {
   ctaLabel: string;
 }
 
-export function trialReminderMessage(kind: TrialReminderKind, planName: string, endsAt: string | Date): TrialReminderMessage {
+/** O que continua e o que o plano libera, por plano (o texto padrão é o do Organizador). */
+const TRIAL_COPY: Record<string, { keep: string; d7: string; d3: string; ended: string; endedSummary: string }> = {
+  organizer: {
+    keep: 'Os torneios que você já tornou Premium continuam Premium, e nenhum dado é apagado.',
+    d7: 'Para seguir criando torneios Premium depois dessa data, assine o plano.',
+    d3: 'Assine antes do fim para não interromper novos torneios Premium.',
+    ended: 'Para criar ou promover novos torneios Premium, assine o plano quando quiser.',
+    endedSummary: 'Assine para criar novos torneios Premium.',
+  },
+  player: {
+    keep: 'Nenhum dado da sua conta é apagado.',
+    d7: 'Para seguir vendo o histórico completo dos jogadores depois dessa data, assine o plano.',
+    d3: 'Assine antes do fim para não perder o histórico completo dos jogadores.',
+    ended: 'O histórico completo dos jogadores volta quando você assinar.',
+    endedSummary: 'Assine para voltar a ver o histórico completo.',
+  },
+  teacher: {
+    keep: 'Seus alunos, grupos e anotações continuam salvos. Sem o plano, a área volta ao limite gratuito de 5 alunos para novos cadastros nos grupos.',
+    d7: 'Para seguir com alunos sem limite, inscrição em lote e seus alunos em cada torneio, assine o plano.',
+    d3: 'Assine antes do fim para não perder a inscrição em lote e o acompanhamento dos alunos nos torneios.',
+    ended: 'A inscrição em lote e o acompanhamento dos alunos nos torneios voltam quando você assinar.',
+    endedSummary: 'Assine para voltar a inscrever os alunos em lote.',
+  },
+};
+
+export function trialReminderMessage(kind: TrialReminderKind, planName: string, endsAt: string | Date, planCode = 'organizer'): TrialReminderMessage {
   const date = new Date(endsAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Campo_Grande' });
-  const keep = 'Os torneios que você já tornou Premium continuam Premium, e nenhum dado é apagado.';
+  const copy = TRIAL_COPY[planCode] ?? TRIAL_COPY.organizer;
   switch (kind) {
     case 'd7':
       return {
         subject: `Seu teste do plano ${planName} termina em 7 dias`,
         summary: `Seu teste grátis do ${planName} termina em ${date}.`,
-        paragraphs: [`Seu teste gratuito do plano ${planName} termina em ${date}.`, keep, 'Para seguir criando torneios Premium depois dessa data, assine o plano.'],
+        paragraphs: [`Seu teste gratuito do plano ${planName} termina em ${date}.`, copy.keep, copy.d7],
         ctaLabel: 'Ver planos',
       };
     case 'd3':
       return {
         subject: `Faltam 3 dias para o fim do seu teste do plano ${planName}`,
         summary: `Faltam 3 dias: o teste do ${planName} termina em ${date}.`,
-        paragraphs: [`Faltam 3 dias para o fim do seu teste do plano ${planName} (${date}).`, keep, 'Assine antes do fim para não interromper novos torneios Premium.'],
+        paragraphs: [`Faltam 3 dias para o fim do seu teste do plano ${planName} (${date}).`, copy.keep, copy.d3],
         ctaLabel: 'Assinar',
       };
     case 'd1':
       return {
         subject: `Último dia: seu teste do plano ${planName} termina amanhã`,
         summary: `Último dia do teste do ${planName}.`,
-        paragraphs: [`Seu teste do plano ${planName} termina amanhã (${date}).`, keep, 'Assine hoje para continuar sem interrupção.'],
+        paragraphs: [`Seu teste do plano ${planName} termina amanhã (${date}).`, copy.keep, 'Assine hoje para continuar sem interrupção.'],
         ctaLabel: 'Assinar agora',
       };
     case 'ended':
       return {
         subject: `Seu teste do plano ${planName} terminou`,
-        summary: `O teste do ${planName} terminou. Assine para criar novos torneios Premium.`,
-        paragraphs: [`Seu teste gratuito do plano ${planName} terminou em ${date}.`, keep, 'Para criar ou promover novos torneios Premium, assine o plano quando quiser.'],
+        summary: `O teste do ${planName} terminou. ${copy.endedSummary}`,
+        paragraphs: [`Seu teste gratuito do plano ${planName} terminou em ${date}.`, copy.keep, copy.ended],
         ctaLabel: 'Assinar',
       };
   }

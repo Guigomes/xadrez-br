@@ -7,7 +7,7 @@ describe('player history subscription rollout', () => {
     expect(resolveBillingAvailability([
       { key: 'billing_enabled', value: false }, { key: 'organizer_billing_enabled', value: false },
       { key: 'player_history_billing_enabled', value: true },
-    ])).toEqual({ globalBilling: false, organizerBilling: false, playerHistoryBilling: true });
+    ])).toEqual({ globalBilling: false, organizerBilling: false, playerHistoryBilling: true, teacherBilling: false });
     expect(subscriptionSalesAllowed('player', false, false, true)).toBe(true);
     expect(subscriptionSalesAllowed('player', false, true, false)).toBe(false);
     for (const code of ['organizer', 'plus', 'pro', 'federation']) expect(subscriptionSalesAllowed(code, false, false, true)).toBe(false);

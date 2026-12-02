@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="21 de outubro de 2026">
+    <LegalPage title="Política de Privacidade" updated="2 de dezembro de 2026">
       <p>
         O Gambito Torneios (gambitotorneios.com.br) divulga e organiza torneios de xadrez: inscrições, rodadas,
         classificação e histórico de jogadores. Esta política explica quais dados tratamos, para quê, e quais são
@@ -71,6 +71,12 @@ export default function PrivacyPage() {
         pelos pais ou responsáveis. Mostramos publicamente apenas o necessário sobre o atleta (nome, categoria,
         resultados) e não exibimos documentos, telefone ou e-mail. Pais e responsáveis podem pedir a correção ou
         a remoção dos dados do menor (item 7).
+      </p>
+      <p>
+        Professores podem cadastrar alunos na área do professor, declarando ter autorização dos responsáveis.
+        Essas fichas, escolas, grupos e anotações são privados da conta do professor: outros professores e o
+        público não os veem. O professor só vê do aluno o que já é público (perfil e resultados), o que ele
+        mesmo cadastrou e, ao inscrever, se o aluno já tem inscrição no torneio. Responsáveis podem pedir ao professor ou a nós a correção ou a remoção da ficha.
       </p>
 
       <h2>4. Cookies e anúncios do Google</h2>

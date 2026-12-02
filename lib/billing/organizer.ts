@@ -9,6 +9,7 @@ export function resolveBillingAvailability(settings: readonly { key: string; val
     globalBilling: global ? global.value === true : true,
     organizerBilling: settings.some((s) => s.key === 'organizer_billing_enabled' && s.value === true),
     playerHistoryBilling: settings.some((s) => s.key === 'player_history_billing_enabled' && s.value === true),
+    teacherBilling: settings.some((s) => s.key === 'teacher_billing_enabled' && s.value === true),
   };
 }
 
@@ -40,8 +41,11 @@ export function canAddOrganizerPlayer(enforced: boolean, subscribed: boolean, ex
   return !enforced || subscribed || exempt || count < FREE_TOURNAMENT_PLAYER_LIMIT;
 }
 
-export function subscriptionSalesAllowed(planCode: string, globalBilling: boolean, organizerBilling: boolean, playerHistoryBilling = false): boolean {
-  return globalBilling || (organizerBilling && planCode === ORGANIZER_PLAN_CODE) || (playerHistoryBilling && planCode === 'player');
+export const TEACHER_PLAN_CODE = 'teacher';
+
+export function subscriptionSalesAllowed(planCode: string, globalBilling: boolean, organizerBilling: boolean, playerHistoryBilling = false, teacherBilling = false): boolean {
+  return globalBilling || (organizerBilling && planCode === ORGANIZER_PLAN_CODE) || (playerHistoryBilling && planCode === 'player')
+    || (teacherBilling && planCode === TEACHER_PLAN_CODE);
 }
 
 export function formatPlanPrice(plan: { code: string; price_cents: number | null; currency: string; billing_interval: string | null }): string {

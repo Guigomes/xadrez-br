@@ -19,7 +19,7 @@ export const isBillingEnabled = cache(async (): Promise<boolean> => {
 export const getSubscriptionBillingAvailability = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.from('app_settings')
-    .select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled']);
+    .select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled', 'teacher_billing_enabled']);
   if (error) throw new Error('Não foi possível consultar a assinatura de organizador.');
   return resolveBillingAvailability(data ?? []);
 });

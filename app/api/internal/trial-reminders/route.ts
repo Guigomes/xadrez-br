@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   await admin.from('app_settings').upsert({ key: LAST_RUN_KEY, value: new Date(now).toISOString() }, { onConflict: 'key' });
 
   const { data: trials, error } = await admin.from('subscription_trials')
-    .select('id, user_id, plan_id, ends_at, plans(name)')
+    .select('id, user_id, plan_id, ends_at, plans(name, code)')
     .gte('ends_at', new Date(now - 4 * 86_400_000).toISOString())
     .lte('ends_at', new Date(now + 8 * 86_400_000).toISOString())
     .is('converted_at', null);
@@ -62,8 +62,8 @@ export async function POST(request: NextRequest) {
       if (subscribed) continue;
       const { data: profile } = await admin.from('user_profiles')
         .select('email, trial_email_opt_out').eq('id', trial.user_id).maybeSingle();
-      const planName = (trial.plans as { name: string } | null)?.name ?? 'Gambito';
-      const message = trialReminderMessage(kind, planName, trial.ends_at);
+      const plan = trial.plans as { name: string; code: string } | null;
+      const message = trialReminderMessage(kind, plan?.name ?? 'Gambito', trial.ends_at, plan?.code);
 
       if (await claim(trial.id, kind, 'push')) {
         try {

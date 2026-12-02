@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Termos de Uso" updated="19 de outubro de 2026">
+    <LegalPage title="Termos de Uso" updated="2 de dezembro de 2026">
       <p>
         Ao usar o Gambito Torneios (gambitotorneios.com.br) você concorda com estes termos. Se não concordar,
         não use o serviço.
@@ -28,6 +28,12 @@ export default function TermsPage() {
         <li>Você é responsável pelas informações que fornece e pela segurança da sua conta.</li>
         <li>Menores de idade devem usar o serviço com acompanhamento dos pais ou responsáveis.</li>
         <li>Organizadores respondem pelo conteúdo, regulamento, taxas e resultados dos seus torneios.</li>
+        <li>
+          Professores que usam a área do professor declaram ter autorização dos pais ou responsáveis para
+          cadastrar os dados dos alunos (nome, ano de nascimento, sexo, cidade, IDs CBX e FIDE) e respondem por
+          esse cadastro. Os dados servem só para organizar as turmas, acompanhar os alunos e inscrevê-los em
+          torneios, e ficam visíveis apenas para a conta do professor.
+        </li>
       </ul>
 
       <h2>3. Resultados e informações</h2>
@@ -48,6 +54,11 @@ export default function TermsPage() {
         sem cartão, uma vez por conta e por plano; a cobrança só começa se você assinar. Os torneios Premium criados
         no teste continuam Premium depois dele. Avisamos sobre o fim do teste por notificação e por e-mail, e você
         pode deixar de receber os e-mails pelo link que vem neles.
+      </p>
+      <p>
+        O plano Professor libera alunos sem limite na área do professor, inscrição dos alunos em lote e o
+        acompanhamento dos alunos em cada torneio. Sem o plano, a área acompanha até 5 alunos; ao fim do teste ou
+        da assinatura, os alunos, grupos e anotações já cadastrados continuam salvos.
       </p>
 
       <h2>5. Uso aceitável</h2>

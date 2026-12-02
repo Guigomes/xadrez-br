@@ -3535,6 +3535,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
           teacher_since: string | null
+          teacher_terms_accepted_at: string | null
           trial_email_opt_out: boolean
           updated_at: string
         }
@@ -3562,6 +3563,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
           teacher_since?: string | null
+          teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
         }
@@ -3588,6 +3590,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
           teacher_since?: string | null
+          teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
         }
@@ -4314,7 +4317,10 @@ export type Database = {
         }[]
       }
       series_identity_key: { Args: { p_player_id: string }; Returns: string }
-      set_i_am_teacher: { Args: { p_on: boolean }; Returns: undefined }
+      set_i_am_teacher: {
+        Args: { p_accept_terms?: boolean; p_on: boolean }
+        Returns: undefined
+      }
       set_my_capabilities: {
         Args: {
           p_is_arbiter: boolean

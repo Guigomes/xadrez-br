@@ -53,17 +53,17 @@ export function useAvailablePlans() {
         supabase.from('plans')
           .select('id, code, name, sort_order, description, price_cents, currency, billing_interval, trial_days')
           .eq('is_public', true).order('sort_order'),
-        supabase.from('app_settings').select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled', 'trials_enabled']),
+        supabase.from('app_settings').select('key, value').in('key', ['billing_enabled', 'organizer_billing_enabled', 'player_history_billing_enabled', 'teacher_billing_enabled', 'trials_enabled']),
       ]);
       if (catalog.error) throw catalog.error;
       if (settings.error) throw settings.error;
-      const { globalBilling, organizerBilling, playerHistoryBilling } = resolveBillingAvailability(settings.data ?? []);
+      const { globalBilling, organizerBilling, playerHistoryBilling, teacherBilling } = resolveBillingAvailability(settings.data ?? []);
       return {
         globalBilling,
         trialsEnabled: (settings.data ?? []).some((s) => s.key === 'trials_enabled' && s.value === true),
         plans: (catalog.data ?? []).filter((plan) =>
           (plan.code === 'free' && (globalBilling || organizerBilling || playerHistoryBilling))
-          || subscriptionSalesAllowed(plan.code, globalBilling, organizerBilling, playerHistoryBilling)),
+          || subscriptionSalesAllowed(plan.code, globalBilling, organizerBilling, playerHistoryBilling, teacherBilling)),
       };
     },
   });
@@ -152,13 +152,16 @@ export const ENTITLEMENT_LABELS: Record<string, string> = {
   'player.full_history':  'Histórico completo dos jogadores',
   'groups.players':       'Jogadores acompanhados em grupos (clube/escola/alunos)',
   'organizer.large_tournaments': 'Organizar torneios com mais de 20 jogadores',
+  'teacher.students':     'Alunos na área do professor',
+  'teacher.batch_registration': 'Inscrição dos alunos em lote',
+  'teacher.tournament_view': 'Seus alunos em cada torneio: mesa, adversário, pontos e colocação',
 };
 
 /** Ordem de exibição — mesma ordem das chaves acima (capacidade primeiro). */
 export const ENTITLEMENT_ORDER = Object.keys(ENTITLEMENT_LABELS);
 
 /** As três chaves onde limit_int null significa "sem teto" (não "não se aplica"). */
-const CAPACITY_KEYS = new Set(['tournaments.active', 'tournament.players', 'tournament.groups', 'alerts.rules', 'groups.players']);
+const CAPACITY_KEYS = new Set(['tournaments.active', 'tournament.players', 'tournament.groups', 'alerts.rules', 'groups.players', 'teacher.students']);
 
 /** Linha pronta pra exibir numa lista de funcionalidades: rótulo + teto, quando fizer sentido. */
 export function formatEntitlementLine(key: string, limitInt: number | null): string {
