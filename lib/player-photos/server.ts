@@ -20,9 +20,13 @@ export async function photoStatusResponse(admin: AdminClient, path: string) {
 
 /**
  * Valida, normaliza (WebP, sem EXIF/GPS) e grava a foto no caminho do jogador.
- * Quem chama já conferiu a permissão sobre esse jogador.
+ * Quem chama já conferiu a permissão sobre esse jogador. `afterSave` recebe o
+ * formulário depois da gravação e devolve campos extras da resposta, ou null em falha.
  */
-export async function photoUploadResponse(request: NextRequest, admin: AdminClient, path: string) {
+export async function photoUploadResponse(
+  request: NextRequest, admin: AdminClient, path: string,
+  afterSave?: (form: FormData, updatedAt: string) => Promise<object | null>,
+) {
   const origin = request.headers.get('origin');
   if (origin && origin !== request.nextUrl.origin) return photoJson({ error: 'Origem inválida.' }, 403);
   const length = Number(request.headers.get('content-length'));
@@ -45,5 +49,8 @@ export async function photoUploadResponse(request: NextRequest, admin: AdminClie
   const { error } = await admin.storage.from(PLAYER_PHOTOS_BUCKET)
     .upload(path, bytes, { contentType: 'image/webp', cacheControl: '0', upsert: true });
   if (error) return photoJson({ error: 'Não foi possível salvar a foto. Tente novamente.' }, 503);
-  return photoJson({ hasPhoto: true, updatedAt: new Date().toISOString() });
+  const updatedAt = new Date().toISOString();
+  const extra = afterSave ? await afterSave(form!, updatedAt) : {};
+  if (!extra) return photoJson({ error: 'A foto foi salva, mas não foi possível gravar onde ela pode aparecer. Tente novamente.' }, 503);
+  return photoJson({ hasPhoto: true, updatedAt, ...extra });
 }

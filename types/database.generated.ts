@@ -1456,6 +1456,42 @@ export type Database = {
           },
         ]
       }
+      player_photo_permissions: {
+        Row: {
+          photo_updated_at: string | null
+          player_id: string
+          show_on_podium: boolean
+          show_on_profile: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          photo_updated_at?: string | null
+          player_id: string
+          show_on_podium?: boolean
+          show_on_profile?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          photo_updated_at?: string | null
+          player_id?: string
+          show_on_podium?: boolean
+          show_on_profile?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_photo_permissions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       players: {
         Row: {
           birth_year: number | null

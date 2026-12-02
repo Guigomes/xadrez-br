@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
-import { usePlayer, usePlayerTournaments } from '@/lib/hooks/use-player';
+import { usePlayer, usePlayerProfilePhoto, usePlayerTournaments } from '@/lib/hooks/use-player';
+import { playerProfilePhotoUrl } from '@/lib/player-photos/config';
 import { usePlayerFollow, useUser } from '@/lib/hooks/use-auth';
 import { usePlayerHistory } from '@/lib/hooks/use-player-history';
 import { usePlayerHistoryAccess } from '@/lib/hooks/use-player-history-access';
@@ -22,6 +24,7 @@ import { formatDate } from '@/lib/utils/date';
 export function PlayerProfileView({ id }: { id: string }) {
   const { data: player, isLoading } = usePlayer(id);
   const { data: tournaments, isLoading: loadingTournaments } = usePlayerTournaments(id);
+  const { data: photoVersion } = usePlayerProfilePhoto(id);
   const { isFollowing, toggleFollow, user } = usePlayerFollow(id);
   const { user: sessionUser, loading: loadingSession } = useUser();
   const viewerId = sessionUser && !sessionUser.is_anonymous ? sessionUser.id : undefined;
@@ -44,12 +47,15 @@ export function PlayerProfileView({ id }: { id: string }) {
       {/* Player card */}
       <div className="card p-5 mb-6">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{player.full_name}</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {[player.city, player.state].filter(Boolean).join(', ')}
-              {player.birth_year ? ` · Nascido em ${player.birth_year}` : ''}
-            </p>
+          <div className="flex min-w-0 items-center gap-4">
+            {photoVersion && <ProfilePhoto src={playerProfilePhotoUrl(id, photoVersion)} name={player.full_name} />}
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{player.full_name}</h1>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {[player.city, player.state].filter(Boolean).join(', ')}
+                {player.birth_year ? ` · Nascido em ${player.birth_year}` : ''}
+              </p>
+            </div>
           </div>
           <div className="flex gap-2">
             <ShareButton title={player.full_name} />
@@ -188,5 +194,16 @@ function RatingCell({ label, value }: { label: string; value: number | null | un
       <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{value ?? '–'}</p>
       <p className="text-xs text-gray-400 mt-0.5">{label}</p>
     </div>
+  );
+}
+
+/** Foto autorizada pela conta vinculada ao jogador; some se não carregar. */
+function ProfilePhoto({ src, name }: { src: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <Image src={src} alt={`Foto de ${name}`} unoptimized width={80} height={80}
+      className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-brand-100 sm:h-20 sm:w-20 dark:ring-brand-900"
+      onError={() => setFailed(true)} />
   );
 }

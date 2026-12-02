@@ -6,7 +6,8 @@ import { PLAYER_PHOTO_MAX_BYTES, playerPhotoFileError, playerPhotoPath } from '.
 const mocks = vi.hoisted(() => ({
   user: { id: 'dev' } as { id: string } | null,
   role: 'admin', linked: true, linkError: false, profileError: false,
-  admin: vi.fn(), upload: vi.fn(), list: vi.fn(), prepare: vi.fn(),
+  admin: vi.fn(), upload: vi.fn(), list: vi.fn(), prepare: vi.fn(), upsert: vi.fn(),
+  permission: null as { show_on_podium: boolean; show_on_profile: boolean } | null,
 }));
 vi.mock('@/lib/player-photos/config', async () => import('../player-photos/config'));
 vi.mock('@/lib/player-photos/image', () => ({ preparePlayerPhoto: mocks.prepare }));
@@ -17,7 +18,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createAdminClient: mocks.admin,
 }));
 import * as devRoute from '../../app/api/admin/players/[playerId]/photo/route';
-import { GET, PUT } from '../../app/api/me/players/[playerId]/photo/route';
+import { GET, PATCH, PUT } from '../../app/api/me/players/[playerId]/photo/route';
 
 const id = '11111111-2222-4333-8444-555555555555';
 const context = (playerId = id) => ({ params: Promise.resolve({ playerId }) });
@@ -28,6 +29,8 @@ const request = (photo?: File, headers: Record<string, string> = {}, consent = t
   return new NextRequest(`https://example.test/api/me/players/${id}/photo`, { method: 'PUT', body: form, headers });
 };
 const image = () => new File(['image'], 'photo.jpg', { type: 'image/jpeg' });
+const patch = (body: unknown, headers: Record<string, string> = {}) =>
+  new NextRequest(`https://example.test/api/me/players/${id}/photo`, { method: 'PATCH', body: JSON.stringify(body), headers });
 
 /** players (Dev) e user_player_links (jogador) usam a mesma cadeia: select().eq()...maybeSingle(). */
 function adminClient() {
@@ -35,8 +38,12 @@ function adminClient() {
     eq: () => chain,
     maybeSingle: async () => ({ data: !mocks.linkError && mocks.linked ? { id } : null, error: mocks.linkError ? new Error('private') : null }),
   };
+  const permission: { eq: () => typeof permission; maybeSingle: () => Promise<{ data: typeof mocks.permission; error: null }> } = {
+    eq: () => permission,
+    maybeSingle: async () => ({ data: mocks.permission, error: null }),
+  };
   return {
-    from: () => ({ select: () => chain }),
+    from: (table: string) => table === 'player_photo_permissions' ? { select: () => permission, upsert: mocks.upsert } : { select: () => chain },
     storage: { from: (bucket: string) => { expect(bucket).toBe('player-photos'); return { upload: mocks.upload, list: mocks.list }; } },
   };
 }
@@ -62,6 +69,7 @@ describe('photo API of the linked player', () => {
     mocks.upload.mockResolvedValue({ data: {}, error: null }); mocks.list.mockResolvedValue({ data: [], error: null });
     mocks.prepare.mockResolvedValue(Buffer.from('normalized-webp'));
     mocks.admin.mockImplementation(adminClient);
+    mocks.permission = null; mocks.upsert.mockResolvedValue({ error: null });
   });
   it('denies anonymous callers before constructing a privileged client or reading a file', async () => {
     mocks.user = null;
@@ -90,12 +98,12 @@ describe('photo API of the linked player', () => {
   it('reports only association metadata, with no public/signed URL or image content', async () => {
     mocks.list.mockResolvedValue({ data: [{ name: 'photo.webp', updated_at: '2026-10-31T14:00:00Z' }], error: null });
     const response = await GET(request(), context());
-    expect(await response.json()).toEqual({ hasPhoto: true, updatedAt: '2026-10-31T14:00:00Z' });
+    expect(await response.json()).toEqual({ hasPhoto: true, updatedAt: '2026-10-31T14:00:00Z', showOnPodium: false, showOnProfile: false });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(mocks.list).toHaveBeenCalledWith(id, { limit: 10, search: 'photo.webp' });
   });
   it('distinguishes a missing photo from a storage failure', async () => {
-    expect(await (await GET(request(), context())).json()).toEqual({ hasPhoto: false, updatedAt: null });
+    expect(await (await GET(request(), context())).json()).toEqual({ hasPhoto: false, updatedAt: null, showOnPodium: false, showOnProfile: false });
     mocks.list.mockResolvedValue({ data: null, error: new Error('internal secret') });
     const failed = await GET(request(), context());
     expect(failed.status).toBe(503); expect(await failed.text()).not.toContain('internal secret');
@@ -115,6 +123,39 @@ describe('photo API of the linked player', () => {
     expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ hasPhoto: true });
     expect(mocks.upload).toHaveBeenCalledWith(`${id}/photo.webp`, Buffer.from('normalized-webp'), { contentType: 'image/webp', cacheControl: '0', upsert: true });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
+  it('reports where the linked account allowed the photo to appear', async () => {
+    mocks.permission = { show_on_podium: true, show_on_profile: false };
+    expect(await (await GET(request(), context())).json()).toMatchObject({ showOnPodium: true, showOnProfile: false });
+  });
+  it('saves the chosen places together with the photo; nothing checked means nowhere', async () => {
+    const form = new FormData();
+    form.set('photo', image()); form.set('consent', '1'); form.set('show_on_profile', '1');
+    const response = await PUT(new NextRequest(`https://example.test/api/me/players/${id}/photo`, { method: 'PUT', body: form }), context());
+    expect(await response.json()).toMatchObject({ hasPhoto: true, showOnPodium: false, showOnProfile: true });
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      player_id: id, show_on_podium: false, show_on_profile: true, updated_by: 'parent', photo_updated_at: expect.any(String),
+    }), { onConflict: 'player_id' });
+    await PUT(request(image()), context());
+    expect(mocks.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ show_on_podium: false, show_on_profile: false }), { onConflict: 'player_id' });
+  });
+  it('does not report success when the places cannot be saved', async () => {
+    mocks.upsert.mockResolvedValue({ error: new Error('internal secret') });
+    const response = await PUT(request(image()), context());
+    expect(response.status).toBe(503); expect(await response.text()).not.toContain('internal secret');
+  });
+  it('changes only the places, for the linked account only', async () => {
+    const response = await PATCH(patch({ showOnPodium: true, showOnProfile: false }), context());
+    expect(await response.json()).toEqual({ showOnPodium: true, showOnProfile: false });
+    expect(mocks.upsert.mock.calls[0][0]).not.toHaveProperty('photo_updated_at');
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect((await PATCH(patch({ showOnPodium: 'yes', showOnProfile: false }), context())).status).toBe(400);
+    expect((await PATCH(patch({ showOnPodium: true, showOnProfile: true }, { origin: 'https://evil.test' }), context())).status).toBe(403);
+    mocks.linked = false;
+    expect((await PATCH(patch({ showOnPodium: true, showOnProfile: true }), context())).status).toBe(403);
+    mocks.user = null;
+    expect((await PATCH(patch({ showOnPodium: true, showOnProfile: true }), context())).status).toBe(401);
+    expect(mocks.upsert).toHaveBeenCalledTimes(1);
   });
   it('does not announce success or expose internal errors if storage fails', async () => {
     mocks.upload.mockResolvedValue({ data: null, error: new Error('internal secret') });

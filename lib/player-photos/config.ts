@@ -19,3 +19,16 @@ export interface PlayerPhotoStatus {
   hasPhoto: boolean;
   updatedAt: string | null;
 }
+
+/** Onde a conta vinculada autorizou mostrar a foto (tabela player_photo_permissions). */
+export interface PlayerPhotoPermissions {
+  showOnPodium: boolean;
+  showOnProfile: boolean;
+}
+
+export type MyPlayerPhotoStatus = PlayerPhotoStatus & PlayerPhotoPermissions;
+
+/** Foto do perfil público; `version` (data da foto) troca a URL quando a foto muda. */
+export function playerProfilePhotoUrl(playerId: string, version: string | null) {
+  return `/api/players/${encodeURIComponent(playerId)}/photo${version ? `?v=${encodeURIComponent(version)}` : ''}`;
+}
