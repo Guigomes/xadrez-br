@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils/cn';
 import { ExternalIdLinks } from '@/components/player/external-id-links';
 import { compareParticipantOrder, compareGroupNames, formatScore, tournamentRating } from '@/lib/utils/chess';
 import { AutoSubmitSelect } from '@/components/ui/auto-submit-select';
+import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -424,7 +425,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                       </td>
                       <td className="py-3 px-3">
                         <Link
-                          href={`/torneios/${slug}/jogadores/${tp.id}${tp.pairing_group_id ? `?group=${tp.pairing_group_id}` : ''}`}
+                          href={tournamentPlayerHref(slug, tp, tp.pairing_group_id)}
                           className="font-medium text-gray-900 dark:text-gray-100 hover:text-brand-600 dark:hover:text-brand-400 transition-colors after:absolute after:inset-0 after:content-['']"
                         >
                           {player?.title && <span className="mr-1 text-gray-400 dark:text-gray-500">{localizedTitle(player.title, locale)}</span>}

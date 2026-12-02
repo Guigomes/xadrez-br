@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { usePlayer, usePlayerProfilePhoto, usePlayerTournaments } from '@/lib/hooks/use-player';
 import { playerProfilePhotoUrl } from '@/lib/player-photos/config';
+import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 import { usePlayerFollow, useUser } from '@/lib/hooks/use-auth';
 import { usePlayerHistory } from '@/lib/hooks/use-player-history';
 import { usePlayerHistoryAccess } from '@/lib/hooks/use-player-history-access';
@@ -161,7 +162,7 @@ export function PlayerProfileView({ id }: { id: string }) {
             return (
               <Link
                 key={tp.id}
-                href={`/torneios/${t.slug}/jogadores/${tp.id}`}
+                href={tournamentPlayerHref(t.slug, tp)}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
               >
                 <div className="flex-1 min-w-0">

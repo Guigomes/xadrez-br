@@ -68,6 +68,7 @@ Guia para trabalhar neste repositório Next.js, Supabase e Vercel. Confira a imp
 - `MarketingHome` é compartilhada por visitantes e usuários logados. O dashboard do organizador ocupa o lugar do hero e preserva as demais seções. Logados podem voltar à home sem redirecionamento ao último torneio. Use os layouts compartilhados para cabeçalhos e abas.
 - O anúncio do Miguel no Reino do Xadrez usa `promo_banner_enabled`. Aparece depois da lista de torneios da home e no fim das páginas públicas elegíveis de torneio. A pausa de 48 horas é compartilhada por navegador e começa quando o cartão entra na tela. Fechar pausa por sete dias. Os filtros atuais excluem TV, inscrição e iPhone/iPad.
 - Componentes no layout raiz que dependem de login usam o estado inicial do servidor durante a hidratação. Use `redirectToLogin()` para login e passe `{ href, locale }` ao `redirect` de `@/i18n/navigation`.
+- O link do jogador no torneio é `/torneios/<torneio>/jogadores/<slug>`, com `tournament_players.slug` gerado pelo gatilho na inserção, único por torneio e estável (migration `20261203100000`). Monte com `tournamentPlayerHref`. O UUID da participação continua aceito e redireciona para o slug.
 - Faça consultas independentes em paralelo. Reaproveite a busca de dados do torneio no mesmo request com `getTournamentPageData` e `cache()`. Use o status e os overrides do servidor em rótulos, cores e ações.
 
 ## Cobrança, histórico e suporte
