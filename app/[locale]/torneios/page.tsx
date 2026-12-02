@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { TournamentCard } from '@/components/tournament/tournament-card';
+import { TournamentListView } from '@/components/tournament/tournament-list-view';
 import { TournamentFilters } from '@/components/tournament/tournament-filters';
 import { EmptyState } from '@/components/ui/empty-state';
-import { getPreferredState, getPreferredStatus } from '@/lib/data/preferred-state';
+import { getPreferredState, getPreferredStatus, getPreferredView } from '@/lib/data/preferred-state';
 import { parsePreferredState, parsePreferredStatus } from '@/lib/utils/preferred-state';
 import type { TournamentListItem } from '@/types/database';
 
@@ -32,6 +32,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
   const explicit = params.q !== undefined || params.uf !== undefined || params.status !== undefined;
   const uf = explicit ? parsePreferredState(params.uf) : await getPreferredState();
   const status = explicit ? parsePreferredStatus(params.status) : await getPreferredStatus();
+  const view = await getPreferredView();
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc('search_tournaments', {
@@ -67,16 +68,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
           description="Tente outros filtros ou aguarde novos torneios serem publicados."
         />
       ) : (
-        <>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">
-            {tournaments.length} torneio{tournaments.length !== 1 ? 's' : ''} encontrado{tournaments.length !== 1 ? 's' : ''}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {tournaments.map((t) => (
-              <TournamentCard key={t.id} tournament={t} />
-            ))}
-          </div>
-        </>
+        <TournamentListView tournaments={tournaments} initialView={view} />
       )}
     </div>
   );

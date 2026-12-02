@@ -47,3 +47,18 @@ export function savePreferredStatus(status: string): void {
     ? `${PREFERRED_STATUS_COOKIE}=${valid}; path=/; max-age=${ONE_YEAR_SECONDS}; SameSite=Lax`
     : `${PREFERRED_STATUS_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
 }
+
+/** Último modo de exibição da lista de torneios (cartões ou lista), em cookie próprio. */
+export const PREFERRED_VIEW_COOKIE = 'pref_view';
+
+export type TournamentView = 'card' | 'list';
+
+/** Modo válido da lista de torneios; qualquer outro valor cai em cartões. */
+export function parsePreferredView(value: string | null | undefined): TournamentView {
+  return value === 'list' ? 'list' : 'card';
+}
+
+/** Grava o modo de exibição da lista de torneios. Só no navegador. */
+export function savePreferredView(view: TournamentView): void {
+  document.cookie = `${PREFERRED_VIEW_COOKIE}=${parsePreferredView(view)}; path=/; max-age=${ONE_YEAR_SECONDS}; SameSite=Lax`;
+}
