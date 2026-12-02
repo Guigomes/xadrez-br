@@ -20,7 +20,7 @@ export default function Loading() {
         <div className="h-8 w-40 rounded bg-gray-200 dark:bg-gray-800 mb-2" />
         <div className="h-4 w-72 rounded bg-gray-200 dark:bg-gray-800" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3 mb-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <div className="h-10 rounded-lg bg-gray-200 dark:bg-gray-800" />
         <div className="h-10 rounded-lg bg-gray-200 dark:bg-gray-800" />
         <div className="h-10 rounded-lg bg-gray-200 dark:bg-gray-800" />

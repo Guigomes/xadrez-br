@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { DateRangeField } from '@/components/ui/date-range-field';
 import { BR_STATES } from '@/lib/utils/chess';
 import { savePreferredState, savePreferredStatus } from '@/lib/utils/preferred-state';
 
@@ -23,17 +24,13 @@ export function TournamentFilters({ uf: state, status, from, to }: { uf: string;
 
   // Estado e situação efetivos vêm do servidor (URL ou, sem filtro na URL, o último
   // usado) e sempre seguem explícitos na URL, senão a busca por texto os perderia.
-  // Datas: sempre vão na URL, mesmo vazias (vazio = sem limite). Só "padrão" (null)
-  // as tira, e aí o servidor volta a usar um mês antes/depois de hoje.
-  function buildUrl(over: { q?: string; uf?: string; status?: string; from?: string | null; to?: string | null }) {
+  // As datas sempre seguem explícitas na URL (o servidor só usa o padrão quando não vêm).
+  function buildUrl(over: { q?: string; uf?: string; status?: string; from?: string; to?: string }) {
     const next = new URLSearchParams();
-    const { from: nextFrom = from, to: nextTo = to, ...rest } = over;
-    const values = { q: query, uf: state, status, ...rest };
+    const values = { q: query, uf: state, status, ...over };
     for (const [key, value] of Object.entries(values)) if (value) next.set(key, value);
-    if (nextFrom !== null && nextTo !== null) {
-      next.set('from', nextFrom);
-      next.set('to', nextTo);
-    }
+    next.set('from', over.from ?? from);
+    next.set('to', over.to ?? to);
     return `/torneios?${next.toString()}`;
   }
 
@@ -50,22 +47,21 @@ export function TournamentFilters({ uf: state, status, from, to }: { uf: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, params, router]);
 
-  function setParam(key: 'uf' | 'status' | 'from' | 'to', value: string | null) {
+  function setParam(key: 'uf' | 'status', value: string) {
     startTransition(() => router.replace(buildUrl({ [key]: value }), { scroll: false }));
   }
 
-  function resetDates() {
-    startTransition(() => router.replace(buildUrl({ from: null, to: null }), { scroll: false }));
+  function setRange(nextFrom: string, nextTo: string) {
+    startTransition(() => router.replace(buildUrl({ from: nextFrom, to: nextTo }), { scroll: false }));
   }
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3 mb-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <Input
           placeholder="Buscar por nome ou cidade..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="sm:col-span-1"
           aria-label="Buscar torneios"
         />
         <Select
@@ -98,38 +94,7 @@ export function TournamentFilters({ uf: state, status, from, to }: { uf: string;
           <option value="ongoing">Em andamento</option>
           <option value="finished">Encerrados</option>
         </Select>
-      </div>
-      <div className="flex flex-wrap items-end gap-3 mb-6 -mt-3">
-        <Input
-          type="date"
-          label="Torneios a partir de"
-          value={from}
-          max={to || undefined}
-          onChange={(e) => setParam('from', e.target.value)}
-          className="w-44"
-        />
-        <Input
-          type="date"
-          label="até"
-          value={to}
-          min={from || undefined}
-          onChange={(e) => setParam('to', e.target.value)}
-          className="w-44"
-        />
-        <button
-          type="button"
-          onClick={() => startTransition(() => router.replace(buildUrl({ from: '', to: '' }), { scroll: false }))}
-          className="h-10 px-2 text-xs font-medium text-brand-600 hover:underline dark:text-brand-400"
-        >
-          Todas as datas
-        </button>
-        <button
-          type="button"
-          onClick={resetDates}
-          className="h-10 px-2 text-xs font-medium text-brand-600 hover:underline dark:text-brand-400"
-        >
-          Padrão (1 mês antes e depois de hoje)
-        </button>
+        <DateRangeField from={from} to={to} onChange={setRange} aria-label="Período dos torneios" />
       </div>
       {isPending && (
         <p className="text-xs text-brand-600 dark:text-brand-400 -mt-3 mb-3 animate-pulse">
