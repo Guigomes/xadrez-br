@@ -8,7 +8,6 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { LocaleSwitcher } from '@/components/ui/locale-switcher';
 
 export function Header({ initialUser }: { initialUser?: InitialUser }) {
   const pathname = usePathname();
@@ -90,7 +89,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
 
         {/* Right side */}
         <div className="flex items-center gap-2">
-          <LocaleSwitcher />
+          {/* Seletor de idioma oculto temporariamente (components/ui/locale-switcher.tsx). */}
           <ThemeToggle />
 
           {user && canManage && (

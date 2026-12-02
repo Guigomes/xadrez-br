@@ -115,16 +115,15 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
     supabase.rpc('search_tournaments', { p_status: 'finished', p_state: pState, p_limit: 3 }),
     isPromoBannerEnabled(),
   ]);
-  // Circuito/festival em andamento (série publicada cujo período não acabou há mais de 7 dias)
+  // Circuito/festival em andamento (série publicada cujo período ainda não acabou)
   // ganha um destaque antes da lista de torneios. Filtra pelo estado escolhido, como o resto.
   const today = todayInBrazil();
-  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   let seriesQuery = supabase
     .from('tournament_series')
     .select('slug, name, organizer_name, state, start_date, end_date, series_tournaments(label, tournament:tournaments(slug, name, start_date))')
     .eq('status', 'published')
     .lte('start_date', today)
-    .gte('end_date', weekAgo)
+    .gte('end_date', today)
     .order('end_date')
     .limit(2);
   if (pState) seriesQuery = seriesQuery.eq('state', pState);
