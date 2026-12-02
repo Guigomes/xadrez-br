@@ -12,9 +12,11 @@ import { ShareResultButton } from '@/components/player-hub/share-result-button';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 import { MyPlayerPhoto } from '@/components/player-hub/my-player-photo';
+import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 
 type HubEntry = {
   id: string;
+  slug: string;
   player_id: string;
   current_score: number;
   current_rank: number | null;
@@ -63,7 +65,7 @@ export default async function PlayerHubPage() {
   const [{ data: entriesRaw }, { data: registrations }, { data: linkedPlayers }] = await Promise.all([
     playerIds.length
       ? admin.from('tournament_players')
-          .select('id, player_id, current_score, current_rank, checkin_status, checked_in_at, players(full_name), tournaments(id, slug, name, status, start_date, checkin_enabled, checkin_opens_at, checkin_closes_at)')
+          .select('id, slug, player_id, current_score, current_rank, checkin_status, checked_in_at, players(full_name), tournaments(id, slug, name, status, start_date, checkin_enabled, checkin_opens_at, checkin_closes_at)')
           .in('player_id', playerIds).order('created_at', { ascending: false })
       : Promise.resolve({ data: [] }),
     admin.from('tournament_registrations')
@@ -126,7 +128,7 @@ export default async function PlayerHubPage() {
                   {p && <div className="mt-4 rounded-lg bg-gray-50 p-3 dark:bg-gray-800"><p className="text-sm font-semibold">Rodada {p.rounds?.round_number}{p.board_number ? ` · Mesa ${p.board_number}` : ''}</p><p className="mt-1 text-sm">{opponent ? `${mineWhite ? 'Brancas' : 'Pretas'} contra ${opponent}` : 'BYE'}</p></div>}
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     {checkinOn && entry.checkin_status === 'checked_in' ? <span className="text-sm font-semibold text-green-600">✓ Presença confirmada</span> : checkinOpen && verifiedIds.has(entry.player_id) ? <CheckinButton tournamentPlayerId={entry.id} /> : null}
-                    <Link href={`/torneios/${t.slug}/jogadores/${entry.id}`} className="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Ver histórico</Link>
+                    <Link href={tournamentPlayerHref(t.slug, entry)} className="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Ver histórico</Link>
                   </div>
                 </article>
               );
@@ -147,7 +149,7 @@ export default async function PlayerHubPage() {
         </section>
       )}
 
-      {past.length > 0 && <section><h2 className="mb-3 text-lg font-bold">Histórico</h2><div className="grid gap-3 sm:grid-cols-2">{past.map((entry) => <div key={entry.id} className="card p-4"><p className="font-semibold">{entry.tournaments?.name}</p><p className="mt-1 text-sm text-gray-500">{entry.current_score} pontos · {entry.current_rank ? `${entry.current_rank}º lugar` : 'sem posição'}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={`/torneios/${entry.tournaments?.slug}/jogadores/${entry.id}`} className="text-sm text-brand-600 hover:underline">Desempenho</Link><a href={`/api/certificates/${entry.id}`} className="text-sm text-brand-600 hover:underline">Certificado</a><ShareResultButton tournamentPlayerId={entry.id} playerName={entry.players?.full_name ?? 'Jogador'} /></div></div>)}</div></section>}
+      {past.length > 0 && <section><h2 className="mb-3 text-lg font-bold">Histórico</h2><div className="grid gap-3 sm:grid-cols-2">{past.map((entry) => <div key={entry.id} className="card p-4"><p className="font-semibold">{entry.tournaments?.name}</p><p className="mt-1 text-sm text-gray-500">{entry.current_score} pontos · {entry.current_rank ? `${entry.current_rank}º lugar` : 'sem posição'}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={tournamentPlayerHref(entry.tournaments?.slug ?? '', entry)} className="text-sm text-brand-600 hover:underline">Desempenho</Link><a href={`/api/certificates/${entry.id}`} className="text-sm text-brand-600 hover:underline">Certificado</a><ShareResultButton tournamentPlayerId={entry.id} playerName={entry.players?.full_name ?? 'Jogador'} /></div></div>)}</div></section>}
     </div>
   );
 }

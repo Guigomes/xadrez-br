@@ -7,13 +7,15 @@ interface ShareButtonProps {
   title: string;
   text?: string;
   url?: string;
+  /** Compartilha o endereço atual sem a query (ex.: ?group= que só serve à navegação). */
+  withoutQuery?: boolean;
 }
 
-export function ShareButton({ title, text, url }: ShareButtonProps) {
+export function ShareButton({ title, text, url, withoutQuery }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
-    const shareUrl = url ?? window.location.href;
+    const shareUrl = url ?? (withoutQuery ? `${window.location.origin}${window.location.pathname}` : window.location.href);
     if (navigator.share) {
       await navigator.share({ title, text, url: shareUrl });
     } else {

@@ -2888,6 +2888,7 @@ export type Database = {
           pairing_group_id: string | null
           player_id: string
           progressive: number | null
+          slug: string | null
           sonneborn_berger: number | null
           source_name: string | null
           status: Database["public"]["Enums"]["player_tournament_status"]
@@ -2912,6 +2913,7 @@ export type Database = {
           pairing_group_id?: string | null
           player_id: string
           progressive?: number | null
+          slug?: string | null
           sonneborn_berger?: number | null
           source_name?: string | null
           status?: Database["public"]["Enums"]["player_tournament_status"]
@@ -2935,6 +2937,7 @@ export type Database = {
           pairing_group_id?: string | null
           player_id?: string
           progressive?: number | null
+          slug?: string | null
           sonneborn_berger?: number | null
           source_name?: string | null
           status?: Database["public"]["Enums"]["player_tournament_status"]
