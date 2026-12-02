@@ -43,6 +43,12 @@ export default function PrivacyPage() {
           não aparece no site.
         </li>
         <li>
+          <b>Foto do jogador.</b> Opcional. Só a conta vinculada ao jogador (o próprio jogador ou o responsável)
+          pode enviar. A foto fica guardada de forma privada, sem dados de localização, e só aparece onde essa
+          conta permitir: no pódio do torneio e no perfil público do jogador. A permissão pode ser retirada a
+          qualquer momento na Minha área.
+        </li>
+        <li>
           <b>Notificações.</b> Se você ativar os avisos de rodada, guardamos o identificador do seu navegador
           para enviá-los. Você pode desativar nas configurações do navegador a qualquer momento.
         </li>

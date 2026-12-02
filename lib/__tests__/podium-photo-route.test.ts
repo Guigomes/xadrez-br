@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   rows: [] as StandingRow[], rpc: vi.fn(), admin: vi.fn(), download: vi.fn(), queryError: false,
   user: { id: 'dev', is_anonymous: false } as { id: string; is_anonymous: boolean } | null,
   role: 'admin' as string | null, authError: false, profileError: false,
+  permission: { show_on_podium: true } as { show_on_podium: boolean } | null,
 }));
 vi.mock('@/lib/tournament/podium', async () => import('../tournament/podium'));
 vi.mock('@/lib/player-photos/config', async () => import('../player-photos/config'));
@@ -45,7 +46,10 @@ describe('Dev-only scoped podium photo read', () => {
     mocks.authError = false; mocks.profileError = false;
     mocks.rpc.mockImplementation(async () => ({ data: mocks.rows, error: null }));
     mocks.download.mockResolvedValue({ data: new Blob(['normalized-photo'], { type: 'image/webp' }), error: null });
-    mocks.admin.mockReturnValue({ storage: { from: (bucket: string) => { expect(bucket).toBe('player-photos'); return { download: mocks.download }; } } });
+    mocks.permission = { show_on_podium: true };
+    mocks.admin.mockReturnValue({
+      from: (table: string) => { expect(table).toBe('player_photo_permissions'); return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mocks.permission, error: null }) }) }) }; },
+      storage: { from: (bucket: string) => { expect(bucket).toBe('player-photos'); return { download: mocks.download }; } } });
   });
   it('requires a verified, non-anonymous session before reading podium data or storage', async () => {
     mocks.user = null;
@@ -99,6 +103,11 @@ describe('Dev-only scoped podium photo read', () => {
     expect(response.headers.get('Content-Type')).toBe('image/webp');
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.download).toHaveBeenCalledExactlyOnceWith(`${playerId}/photo.webp`);
+  });
+  it('shows the photo only where the linked account allowed the podium', async () => {
+    mocks.permission = null; expect((await get()).status).toBe(404);
+    mocks.permission = { show_on_podium: false }; expect((await get()).status).toBe(404);
+    expect(mocks.download).not.toHaveBeenCalled();
   });
   it('fails closed before privileged access on source errors; missing photos can use the pawn', async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error('private error') });

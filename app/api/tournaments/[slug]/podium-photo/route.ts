@@ -38,7 +38,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!option?.players.some((winner) => winner.playerId.toLowerCase() === player.toLowerCase())) return missing();
 
   // Privileged storage access follows verified Dev authorization and event/winner checks.
-  const photo = await createAdminClient().storage.from(PLAYER_PHOTOS_BUCKET).download(path);
+  const admin = createAdminClient();
+  // Só aparece no pódio se a conta vinculada ao jogador autorizou.
+  const { data: permission, error: permissionError } = await admin.from('player_photo_permissions')
+    .select('show_on_podium').eq('player_id', player.toLowerCase()).maybeSingle();
+  if (permissionError || !permission?.show_on_podium) return missing();
+  const photo = await admin.storage.from(PLAYER_PHOTOS_BUCKET).download(path);
   if (photo.error || !photo.data) return missing();
   return new NextResponse(photo.data, { headers: { ...headers, 'Content-Type': 'image/webp', 'Content-Disposition': 'inline; filename="podium-player.webp"' } });
 }

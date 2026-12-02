@@ -79,6 +79,20 @@ export function usePlayer(playerId: string) {
   });
 }
 
+/** Versão da foto do perfil público, ou null quando a conta vinculada não autorizou (RLS só devolve as autorizadas). */
+export function usePlayerProfilePhoto(playerId: string) {
+  return useQuery({
+    queryKey: ['player-profile-photo', playerId],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.from('player_photo_permissions')
+        .select('photo_updated_at').eq('player_id', playerId).maybeSingle();
+      if (error) throw error;
+      return data?.photo_updated_at ?? null;
+    },
+    staleTime: 300_000,
+  });
+}
+
 export function usePlayerTournaments(playerId: string) {
   return useQuery({
     queryKey: playerKeys.tournaments(playerId),

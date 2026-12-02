@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithChildren<{ href: string }>) => React.createElement('a', props, children) }));
 vi.mock('@/lib/hooks/use-player', () => ({
   usePlayer: () => ({ data: { full_name: 'Jogador', rating_rpd: 1700, cbx_id: '123' } }),
+  usePlayerProfilePhoto: () => ({ data: null }),
   usePlayerTournaments: () => ({ data: [{ id: 'participant', current_rank: 1, current_score: 2, tournament: { name: 'Torneio público', slug: 'publico', status: 'finished', start_date: '2026-11-01' } }] }),
 }));
 vi.mock('@/lib/hooks/use-auth', () => ({
