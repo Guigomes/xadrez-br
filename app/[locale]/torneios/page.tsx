@@ -6,6 +6,8 @@ import { TournamentFilters } from '@/components/tournament/tournament-filters';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getPreferredState, getPreferredStatus, getPreferredView } from '@/lib/data/preferred-state';
 import { parsePreferredState, parsePreferredStatus } from '@/lib/utils/preferred-state';
+import { resolveDateRange } from '@/lib/utils/date-range';
+import { todayInBrazil } from '@/lib/utils/date';
 import type { TournamentListItem } from '@/types/database';
 
 export const metadata: Metadata = {
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 interface Props {
-  searchParams: Promise<{ q?: string; uf?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; uf?: string; status?: string; from?: string; to?: string }>;
 }
 
 /**
@@ -33,6 +35,8 @@ export default async function TournamentsPage({ searchParams }: Props) {
   const uf = explicit ? parsePreferredState(params.uf) : await getPreferredState();
   const status = explicit ? parsePreferredStatus(params.status) : await getPreferredStatus();
   const view = await getPreferredView();
+  // Datas do torneio: sem from/to na URL, um mês antes e um mês depois de hoje.
+  const range = resolveDateRange(params.from, params.to, todayInBrazil());
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc('search_tournaments', {
@@ -41,6 +45,8 @@ export default async function TournamentsPage({ searchParams }: Props) {
     p_status: status ?? undefined,
     p_limit:  50,
     p_offset: 0,
+    p_date_from: range.from ?? undefined,
+    p_date_to: range.to ?? undefined,
   });
 
   const tournaments = (data ?? []) as TournamentListItem[];
@@ -56,7 +62,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
 
       {/* useSearchParams exige Suspense em página renderizada no servidor. */}
       <Suspense fallback={<div className="grid gap-3 sm:grid-cols-3 mb-6 h-10" />}>
-        <TournamentFilters uf={uf ?? ''} status={status ?? ''} />
+        <TournamentFilters uf={uf ?? ''} status={status ?? ''} from={range.from ?? ''} to={range.to ?? ''} />
       </Suspense>
 
       {error ? (
@@ -65,7 +71,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
         <EmptyState
           icon="🔍"
           title="Nenhum torneio encontrado"
-          description="Tente outros filtros ou aguarde novos torneios serem publicados."
+          description="Tente outros filtros, ajuste o período das datas ou aguarde novos torneios serem publicados."
         />
       ) : (
         <TournamentListView tournaments={tournaments} initialView={view} />
