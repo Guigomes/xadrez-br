@@ -109,7 +109,10 @@
 @layer utilities {
   .animate-fade-in    { animation: xbr-fade-in 0.2s ease-out both; }
   .animate-fade-in-up { animation: xbr-fade-in-up 0.2s ease-out both; }
+  /* Troca de aba do torneio: sem fill-mode forwards, o transform some ao terminar e não
+     vira bloco de contenção de elementos fixed (modais). */
+  .animate-tab-in     { animation: xbr-fade-in-up 0.18s ease-out backwards; }
   @media (prefers-reduced-motion: reduce) {
-    .animate-fade-in, .animate-fade-in-up { animation: none; }
+    .animate-fade-in, .animate-fade-in-up, .animate-tab-in { animation: none; }
   }
 }
