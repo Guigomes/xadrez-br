@@ -61,7 +61,7 @@ export default async function TournamentsPage({ searchParams }: Props) {
       </div>
 
       {/* useSearchParams exige Suspense em página renderizada no servidor. */}
-      <Suspense fallback={<div className="grid gap-3 sm:grid-cols-3 mb-6 h-10" />}>
+      <Suspense fallback={<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-6 h-10" />}>
         <TournamentFilters uf={uf ?? ''} status={status ?? ''} from={range.from ?? ''} to={range.to ?? ''} />
       </Suspense>
 
