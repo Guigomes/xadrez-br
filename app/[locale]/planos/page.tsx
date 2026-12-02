@@ -24,17 +24,28 @@ export default function PlanosPage() {
   if (isLoading) return <PageSpinner />;
   if (error) return <p role="alert" className="container-app py-8">Não foi possível carregar os planos. Tente novamente.</p>;
 
+  const plans = catalog?.plans ?? [];
+  const paid = plans.filter((p) => p.code !== 'free');
+  const organizerOnSale = plans.some((p) => p.code === 'organizer' && p.onSale);
+
   return (
     <div className="container-app py-8 max-w-4xl">
       <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Planos</h1>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
         Escolha entre organizar torneios, consultar o histórico completo dos jogadores
-        {catalog?.plans.some((p) => p.code === 'teacher') ? ' ou acompanhar seus alunos' : ''}.
-        {' '}Até 20 jogadores sem assinatura; acima disso, a conta responsável pelo torneio precisa de uma assinatura ativa de Organizador.
+        {plans.some((p) => p.code === 'teacher') ? ' ou acompanhar seus alunos' : ''}.
+        {organizerOnSale && ' Até 20 jogadores sem assinatura; acima disso, a conta responsável pelo torneio precisa de uma assinatura ativa de Organizador.'}
       </p>
+      {paid.some((p) => !p.onSale) && (
+        <p role="status" className="mb-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {paid.every((p) => !p.onSale)
+            ? 'Os planos ainda não estão disponíveis para contratação. Por enquanto, todas as funcionalidades estão liberadas, sem custo.'
+            : 'Os planos marcados como ainda não disponíveis não podem ser contratados por enquanto. As funcionalidades deles estão liberadas, sem custo.'}
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {(catalog?.plans ?? []).map((plan) => (
+        {plans.map((plan) => (
           <div key={plan.id} className="card p-5 flex flex-col gap-3">
             <div>
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">{plan.name}</h2>
@@ -56,7 +67,9 @@ export default function PlanosPage() {
                 ))}
             </ul>
 
-            {plan.price_cents && plan.price_cents > 0 && plan.billing_interval ? (
+            {plan.code !== 'free' && !plan.onSale ? (
+              <Button variant="secondary" disabled>Ainda não disponível</Button>
+            ) : plan.price_cents && plan.price_cents > 0 && plan.billing_interval ? (
               openPlan === plan.code ? (
                 <SubscribeForm
                   plan={plan}
@@ -71,7 +84,7 @@ export default function PlanosPage() {
             ) : (
               <span className="text-xs text-gray-500">{plan.code === 'free' ? 'Sem cobrança até 20 jogadores por torneio.' : 'Contratação disponível assim que o preço for definido.'}</span>
             )}
-            {plan.code === 'teacher' && (
+            {plan.code === 'teacher' && plan.onSale && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Sem o plano, a área do professor acompanha até 5 alunos. Ao assinar, você declara ter autorização dos
                 responsáveis pelos alunos que cadastrar (<Link href="/termos" className="underline">Termos de Uso</Link>).
