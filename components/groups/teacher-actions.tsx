@@ -146,7 +146,7 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
   const [error, setError] = useState('');
   const [accepted, setAccepted] = useState(false);
   const { data: catalog } = useAvailablePlans();
-  const plan = catalog?.plans.find((p) => p.code === TEACHER_PLAN_CODE);
+  const plan = catalog?.plans.find((p) => p.code === TEACHER_PLAN_CODE && p.onSale);
 
   async function toggle() {
     if (!isTeacher && !accepted) { setError('Marque a declaração para ligar a área do professor.'); return; }

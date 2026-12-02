@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
-import { resolveBillingAvailability, subscriptionSalesAllowed } from '@/lib/billing/organizer';
+import { ORGANIZER_PLAN_CODE, TEACHER_PLAN_CODE, resolveBillingAvailability, subscriptionSalesAllowed } from '@/lib/billing/organizer';
 
 const supabase = createClient();
 
@@ -43,7 +43,10 @@ export function usePlanCatalog() {
   });
 }
 
-/** Public storefront exposes only the independently launched paid plans. */
+/** Planos lançados: aparecem na vitrine mesmo fora de venda, marcados como ainda não disponíveis. */
+const LAUNCHED_PLAN_CODES = [ORGANIZER_PLAN_CODE, 'player', TEACHER_PLAN_CODE];
+
+/** Vitrine pública: os planos lançados, com `onSale` dizendo se já podem ser contratados. */
 export function useAvailablePlans() {
   return useQuery({
     queryKey: ['plans', 'available'],
@@ -61,9 +64,12 @@ export function useAvailablePlans() {
       return {
         globalBilling,
         trialsEnabled: (settings.data ?? []).some((s) => s.key === 'trials_enabled' && s.value === true),
-        plans: (catalog.data ?? []).filter((plan) =>
-          (plan.code === 'free' && (globalBilling || organizerBilling || playerHistoryBilling))
-          || subscriptionSalesAllowed(plan.code, globalBilling, organizerBilling, playerHistoryBilling, teacherBilling)),
+        plans: (catalog.data ?? []).flatMap((plan) => {
+          const onSale = subscriptionSalesAllowed(plan.code, globalBilling, organizerBilling, playerHistoryBilling, teacherBilling);
+          const shown = onSale || LAUNCHED_PLAN_CODES.includes(plan.code)
+            || (plan.code === 'free' && (globalBilling || organizerBilling || playerHistoryBilling));
+          return shown ? [{ ...plan, onSale }] : [];
+        }),
       };
     },
   });
