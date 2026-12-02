@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSessionUser } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { CreateGroupForm } from '@/components/groups/group-actions';
-import { SchoolsManager, type TeacherSchool } from '@/components/groups/teacher-actions';
+import { SchoolsManager, TeacherTermsNotice, type TeacherSchool } from '@/components/groups/teacher-actions';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
 
 export const metadata: Metadata = {
@@ -35,11 +35,12 @@ export default async function GruposPage() {
   }
 
   const supabase = await createClient();
-  const [{ data }, { data: schoolRows }, { data: limit }, { count: studentCount }] = await Promise.all([
+  const [{ data }, { data: schoolRows }, { data: limit }, { count: studentCount }, { data: profile }] = await Promise.all([
     supabase.from('player_groups').select('id, name, kind, school_id, created_at, player_group_members(count)').order('created_at'),
     supabase.from('teacher_schools').select('id, name, city, state, archived_at').order('name'),
     supabase.rpc('my_teacher_students_limit'),
     supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('relation', 'student'),
+    supabase.from('user_profiles').select('is_teacher, teacher_terms_accepted_at').eq('id', user.id).maybeSingle(),
   ]);
   const groups = (data ?? []) as unknown as GroupRow[];
   const schools = (schoolRows ?? []) as TeacherSchool[];
@@ -59,9 +60,15 @@ export default async function GruposPage() {
           Organize seus alunos por escola, turma ou particulares e acompanhe todos de uma vez. O mesmo aluno pode estar em
           vários grupos.
           {' '}{studentCount ? <>Você tem <strong>{studentCount}</strong> aluno(s) cadastrado(s).</> : null}
-          {typeof limit === 'number' && <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.</>}
+          {typeof limit === 'number' && (
+            <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
+              <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
+            </>
+          )}
         </p>
       </header>
+
+      {profile?.is_teacher && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
       <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
         <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Escolas</h2>

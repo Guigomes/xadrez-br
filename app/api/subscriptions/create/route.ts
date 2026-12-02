@@ -40,8 +40,8 @@ export async function POST(request: NextRequest) {
   }
   const { planCode, billingType, cpfCnpj } = parsed.data;
   try {
-    const { globalBilling, organizerBilling, playerHistoryBilling } = await getSubscriptionBillingAvailability();
-    if (!subscriptionSalesAllowed(planCode, globalBilling, organizerBilling, playerHistoryBilling)) {
+    const { globalBilling, organizerBilling, playerHistoryBilling, teacherBilling } = await getSubscriptionBillingAvailability();
+    if (!subscriptionSalesAllowed(planCode, globalBilling, organizerBilling, playerHistoryBilling, teacherBilling)) {
       return NextResponse.json({ error: 'A contratação deste plano está desativada.' }, { status: 404 });
     }
   } catch {

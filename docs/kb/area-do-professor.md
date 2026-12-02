@@ -58,9 +58,22 @@ sugeridos pela idade e pelo sexo.
 - O aluno **não é exclusivo**: outro professor pode ter o mesmo aluno, e a família continua com a própria conta.
 - O professor só organiza e acompanha. Inscrição feita por ele **não** dá à conta dele check-in, foto
   ou relatório do aluno: isso continua com o jogador e a família.
-- Ao cadastrar alunos, o professor declara ter autorização dos responsáveis.
+- Ao ligar a área do professor (em Minha conta, "Sou professor"), você marca uma declaração: tem
+  autorização dos pais ou responsáveis para cadastrar os dados dos alunos e usa esses dados só para
+  organizar as turmas e inscrevê-los em torneios. Quem ligou a área antes vê o pedido de confirmação
+  no topo da Área do professor. Está nos Termos de Uso e na Política de Privacidade.
+- Responsáveis podem pedir ao professor ou ao suporte a correção ou a remoção da ficha do aluno.
 
 ## Limite e plano Professor
 
 O gratuito acompanha até **5 alunos** somando os grupos. O plano **Professor** (R$ 9,99 por mês)
 libera alunos sem limite, a visão dos alunos em cada torneio e a inscrição de vários alunos de uma vez. O plano Professor é separado do plano Organizador.
+
+- **Onde assinar:** na página Planos (link "Ver o plano" em Minha conta ou "Conhecer o plano Professor"
+  na Área do professor). Pagamento por PIX ou cartão, com CPF ou CNPJ; o plano vale assim que o
+  pagamento é confirmado.
+- **Teste grátis:** quando disponível, 30 dias sem cartão, uma vez por conta. Avisamos 7, 3 e 1 dia
+  antes do fim e no dia em que termina, por notificação e e-mail.
+- **Quando o teste ou a assinatura termina:** nada é apagado. Alunos, grupos e anotações continuam.
+  Só não dá para passar de 5 alunos nos grupos, e a inscrição em lote e a aba "Meus alunos" do torneio
+  pedem o plano de novo.

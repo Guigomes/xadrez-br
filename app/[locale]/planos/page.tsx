@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useUser } from '@/lib/hooks/use-auth';
 import {
   useAvailablePlans, useCreateSubscription, usePlanEntitlements, formatEntitlementLine,
@@ -11,6 +11,9 @@ import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatPlanPrice } from '@/lib/billing/organizer';
+
+/** Sem a cobrança geral, cada plano mostra só o que ele vende. */
+const SOLD_ENTITLEMENTS = ['tournament.players', 'player.full_history', 'teacher.students', 'teacher.batch_registration', 'teacher.tournament_view'];
 
 export default function PlanosPage() {
   const { user } = useUser();
@@ -25,7 +28,8 @@ export default function PlanosPage() {
     <div className="container-app py-8 max-w-4xl">
       <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Planos</h1>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-        Escolha entre organizar torneios e consultar o histórico completo dos jogadores.
+        Escolha entre organizar torneios, consultar o histórico completo dos jogadores
+        {catalog?.plans.some((p) => p.code === 'teacher') ? ' ou acompanhar seus alunos' : ''}.
         {' '}Até 20 jogadores sem assinatura; acima disso, a conta responsável pelo torneio precisa de uma assinatura ativa de Organizador.
       </p>
 
@@ -42,7 +46,7 @@ export default function PlanosPage() {
 
             <ul className="space-y-1.5 flex-1">
               {(entitlements ?? [])
-                .filter((e) => e.plan_id === plan.id && e.enabled && (catalog?.globalBilling || ['tournament.players', 'player.full_history'].includes(e.key)))
+                .filter((e) => e.plan_id === plan.id && e.enabled && (catalog?.globalBilling || SOLD_ENTITLEMENTS.includes(e.key)))
                 .sort((a, b) => ENTITLEMENT_ORDER.indexOf(a.key) - ENTITLEMENT_ORDER.indexOf(b.key))
                 .map((e) => (
                   <li key={e.key} className="flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
@@ -66,6 +70,12 @@ export default function PlanosPage() {
               )
             ) : (
               <span className="text-xs text-gray-500">{plan.code === 'free' ? 'Sem cobrança até 20 jogadores por torneio.' : 'Contratação disponível assim que o preço for definido.'}</span>
+            )}
+            {plan.code === 'teacher' && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Sem o plano, a área do professor acompanha até 5 alunos. Ao assinar, você declara ter autorização dos
+                responsáveis pelos alunos que cadastrar (<Link href="/termos" className="underline">Termos de Uso</Link>).
+              </p>
             )}
           </div>
         ))}

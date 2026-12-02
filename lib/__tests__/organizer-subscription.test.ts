@@ -25,7 +25,7 @@ describe('organizer subscription decisions', () => {
     const flags = resolveBillingAvailability([
       { key: 'billing_enabled', value: false }, { key: 'organizer_billing_enabled', value: true },
     ]);
-    expect(flags).toEqual({ globalBilling: false, organizerBilling: true, playerHistoryBilling: false });
+    expect(flags).toEqual({ globalBilling: false, organizerBilling: true, playerHistoryBilling: false, teacherBilling: false });
     expect(subscriptionSalesAllowed('organizer', flags.globalBilling, flags.organizerBilling)).toBe(true);
     for (const code of ['pro', 'plus', 'federation', 'player', 'free']) {
       expect(subscriptionSalesAllowed(code, flags.globalBilling, flags.organizerBilling)).toBe(false);
@@ -35,7 +35,7 @@ describe('organizer subscription decisions', () => {
   it('does not treat strings as enabled flags', () => {
     expect(resolveBillingAvailability([
       { key: 'billing_enabled', value: 'true' }, { key: 'organizer_billing_enabled', value: 'true' },
-    ])).toEqual({ globalBilling: false, organizerBilling: false, playerHistoryBilling: false });
+    ])).toEqual({ globalBilling: false, organizerBilling: false, playerHistoryBilling: false, teacherBilling: false });
   });
   it('shows the approved price and never advertises an unpriced paid plan as free', () => {
     expect(formatPlanPrice({ code: 'organizer', price_cents: 1999, currency: 'BRL', billing_interval: 'month' }))
