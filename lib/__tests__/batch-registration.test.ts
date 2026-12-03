@@ -81,7 +81,7 @@ describe('teacher batch registration', () => {
     expect(mocks.insert).toHaveBeenCalledTimes(2);
     const [ficha, cadastro] = mocks.insert.mock.calls.map((c) => c[0]);
     expect(ficha).toMatchObject({ tournament_id: T, full_name: 'Ana Livre', cbx_id: '123', account_player_id: AP1, registrant_choice: 'student', phone: '67 99999-0000' });
-    // Jogador do cadastro sem ficha: inscrição de outra pessoa, sem ligar a conta.
+    // Enxadrista do cadastro sem ficha: inscrição de outra pessoa, sem ligar a conta.
     expect(cadastro).toMatchObject({ full_name: 'Davi do Cadastro', account_player_id: null, registrant_choice: 'other' });
     expect(mocks.update).toHaveBeenCalledWith({ phone: '67 99999-0000' });
   });

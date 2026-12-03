@@ -15,9 +15,9 @@ interface StandingsTableProps {
   tournamentSlug: string;
   followedPlayerIds?: Set<string>;
   isInitialRanking?: boolean;
-  /** Oculta a categoria por jogador quando a tabela já está filtrada por ela. */
+  /** Oculta a categoria por enxadrista quando a tabela já está filtrada por ela. */
   showCategory?: boolean;
-  /** Torneio fora do Brasil: mostra o país de cada jogador em vez da UF. */
+  /** Torneio fora do Brasil: mostra o país de cada enxadrista em vez da UF. */
   international?: boolean;
 }
 
@@ -45,7 +45,7 @@ export function StandingsTable({ standings, tournamentSlug, followedPlayerIds, i
   }
 
   /** Uma linha serve os dois tamanhos de tela. Antes havia DesktopRow e
-   *  MobileRow renderizando o MESMO jogador duas vezes no HTML (tabela
+   *  MobileRow renderizando o MESMO enxadrista duas vezes no HTML (tabela
    *  `hidden sm:table` + lista `sm:hidden`), o que dobrava o custo de render
    *  numa das telas mais pesadas do app. Agora as colunas de desempate somem
    *  no mobile e viram uma sub-linha dentro da célula do nome. */
@@ -91,7 +91,7 @@ export function StandingsTable({ standings, tournamentSlug, followedPlayerIds, i
     <thead>
       <tr className="border-b border-gray-200 dark:border-gray-800">
         <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 w-10">#</th>
-        <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Jogador</th>
+        <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Enxadrista</th>
         {!isInitialRanking && <th className="py-3 px-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400">Pts</th>}
         {!isInitialRanking && <th className="hidden py-3 px-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 sm:table-cell">BH</th>}
         {!isInitialRanking && <th className="hidden py-3 px-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 sm:table-cell">BH-1</th>}

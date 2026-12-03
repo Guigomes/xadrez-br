@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const missing = () => new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
 /**
- * Foto do perfil público do jogador, só quando a conta vinculada autorizou
+ * Foto do perfil público do enxadrista, só quando a conta vinculada autorizou
  * (player_photo_permissions.show_on_profile). Entrega os bytes, nunca a URL
  * do bucket privado. Cache curto: desautorizar some do site em minutos.
  */

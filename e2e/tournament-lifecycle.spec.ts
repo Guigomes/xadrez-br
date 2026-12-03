@@ -6,7 +6,7 @@ import { adminClient } from './utils/admin';
 /**
  * Smoke test de ponta a ponta da regra de partição de classificação — o
  * motivo de existir a migration 035: idade + feminina marcadas geram
- * "Sub-17" e "Sub-17 Feminino" (não uma "Feminino" avulsa), e cada jogador
+ * "Sub-17" e "Sub-17 Feminino" (não uma "Feminino" avulsa), e cada enxadrista
  * cai em exatamente uma delas, por derivação a partir de birth_year/sexo.
  *
  * Roda sem passar pelo tour (localStorage pré-marcado como dispensado) —
@@ -52,7 +52,7 @@ test.describe('ciclo de vida do torneio — classificação, inscrição, rodada
     await deleteTestOrganizer(org.id);
   });
 
-  test('Sub-17 + Sub-17 Feminino, dois jogadores, emparceiramento único, 1ª rodada', async ({ page }) => {
+  test('Sub-17 + Sub-17 Feminino, dois enxadristas, emparceiramento único, 1ª rodada', async ({ page }) => {
     // Este teste visita ~8 rotas distintas; em dev cada uma compila sob
     // demanda na primeira visita, e o timeout padrão (90s no config) não
     // sobra o bastante quando várias delas são "primeira vez" na mesma run.
@@ -100,7 +100,7 @@ test.describe('ciclo de vida do torneio — classificação, inscrição, rodada
     await page.getByRole('button', { name: 'Abrir Inscrições' }).click();
     await expect(page.getByRole('button', { name: 'Encerrar Inscrições' })).toBeVisible({ timeout: 15_000 });
 
-    // --- Dois jogadores, mesma idade, sexos diferentes ---
+    // --- Dois enxadristas, mesma idade, sexos diferentes ---
     await register(page, slug, { fullName: `E2E Menina ${Date.now()}`, birthYear: 2010, sex: 'w' });
     await register(page, slug, { fullName: `E2E Menino ${Date.now()}`, birthYear: 2010, sex: 'm' });
 
@@ -181,7 +181,7 @@ test.describe('ciclo de vida do torneio — classificação, inscrição, rodada
       return (data ?? []).map((g) => g.name).sort();
     }, { timeout: 15_000 }).toEqual(['Sub-11', 'Sub-13']);
 
-    // Jogadores de teste direto no banco: a inscrição pública é lenta demais
+    // Enxadristas de teste direto no banco: a inscrição pública é lenta demais
     // pra encher dois grupos, e aqui o que importa é o pareamento existir.
     const { data: grupos } = await admin
       .from('pairing_groups').select('id, name').eq('tournament_id', tournament!.id);

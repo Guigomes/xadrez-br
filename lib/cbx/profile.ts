@@ -13,16 +13,16 @@ export interface CbxProfile {
 }
 
 /**
- * Lê o perfil público de um jogador na CBX — não pelo formulário de busca
+ * Lê o perfil público de um enxadrista na CBX — não pelo formulário de busca
  * (cbx.org.br/rating), que é um único <form method=post> ASP.NET WebForms por
  * página inteira, com __VIEWSTATE, bem mais frágil de simular. O perfil
  * individual é uma URL GET direta, sem token nenhum: cbx.org.br/jogador/{id}.
- * Confirmado ao vivo (2026-07 e 2026-10): jogador existente tem
+ * Confirmado ao vivo (2026-07 e 2026-10): enxadrista existente tem
  * <div id="dados-jogador-row1"><h2>{nome}</h2><span>Data Nasc.: <strong>dd/mm/aaaa
  * (N anos)</strong>UF: <strong>MS</strong>ID CBX: …ID FIDE: <strong>…</strong></span></div>
  * e uma tabela <table id="ContentPlaceHolder1_gdvRating"> com colunas
  * Mês/Ano | Clássico | Rápido | Blitz — a primeira linha de dados é a mais
- * recente. Jogador inexistente: mesma página, sem #dados-jogador-row1 → null.
+ * recente. Enxadrista inexistente: mesma página, sem #dados-jogador-row1 → null.
  * Lança erro em falha de rede/HTTP (AbortError depois de 10s).
  */
 export async function fetchCbxProfile(cbxId: string): Promise<CbxProfile | null> {

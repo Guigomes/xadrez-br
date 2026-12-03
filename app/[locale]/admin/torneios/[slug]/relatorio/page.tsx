@@ -68,7 +68,7 @@ export default async function TournamentReportPage({ params }: { params: Promise
   const finishedRounds = roundNumbers.filter((n) => (rounds ?? []).filter((r) => r.round_number === n).every((r) => r.status === 'finished')).length;
   const isFinal = tournament.status === 'finished';
 
-  // ---- jogadores ----
+  // ---- enxadristas ----
   const rated = standings.filter((s) => (s.rating_tempo ?? 0) > 0);
   const avgRating = rated.length ? Math.round(rated.reduce((a, s) => a + (s.rating_tempo ?? 0), 0) / rated.length) : null;
   const women = standings.filter((s) => s.sex === 'w').length;
@@ -135,7 +135,7 @@ export default async function TournamentReportPage({ params }: { params: Promise
           </dl>
         </div>
         <div className="card p-5">
-          <h2 className="font-bold">Jogadores</h2>
+          <h2 className="font-bold">Enxadristas</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <Row label="Rating médio" value={avgRating ?? '–'} />
             <Row label="Com rating" value={`${rated.length} de ${standings.length}`} />
@@ -179,7 +179,7 @@ export default async function TournamentReportPage({ params }: { params: Promise
               <div key={c.name} className="card p-4 break-inside-avoid">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{c.name}</h3>
-                  <span className="text-xs text-gray-500">{c.count} jogador{c.count !== 1 ? 'es' : ''}</span>
+                  <span className="text-xs text-gray-500">{c.count} enxadrista{c.count !== 1 ? 's' : ''}</span>
                 </div>
                 <Podium rows={c.podium} compact />
               </div>

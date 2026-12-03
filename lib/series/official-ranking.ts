@@ -74,11 +74,11 @@ export function parseCsv(text: string): string[][] {
  */
 export function tableFromCsv(label: string, text: string): OfficialRankingTable {
   const all = parseCsv(text).map((r) => r.map((c) => c.trim()));
-  const headerIdx = all.findIndex((r) => r.some((c) => /^atleta$|^nome$|^jogador$/i.test(c)));
+  const headerIdx = all.findIndex((r) => r.some((c) => /^atleta$|^nome$|^jogador$|^enxadrista$/i.test(c)));
   if (headerIdx < 0) return { label, headers: [], rows: [], error: 'Formato da planilha não reconhecido.' };
   let headers = all[headerIdx];
   while (headers.length && !headers[headers.length - 1]) headers = headers.slice(0, -1);
-  const nameIdx = headers.findIndex((c) => /^atleta$|^nome$|^jogador$/i.test(c));
+  const nameIdx = headers.findIndex((c) => /^atleta$|^nome$|^jogador$|^enxadrista$/i.test(c));
   const rows = all
     .slice(headerIdx + 1)
     .filter((r) => (r[nameIdx] ?? '').trim())
@@ -124,7 +124,7 @@ export interface RankingColumns {
 export function rankingColumns(headers: string[]): RankingColumns {
   const find = (re: RegExp) => headers.findIndex((c) => re.test(c));
   const pos = find(/^pos/i);
-  const name = find(/^atleta$|^nome$|^jogador$/i);
+  const name = find(/^atleta$|^nome$|^jogador$|^enxadrista$/i);
   const school = find(/escola|projeto|clube/i);
   const city = find(/munic|cidade/i);
   const total = find(/^total/i);

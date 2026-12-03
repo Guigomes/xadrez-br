@@ -12,7 +12,7 @@ interface Props {
   startWith?: AccountPlayerRelation | null;
 }
 
-/** Lista, cadastro, edição e remoção dos jogadores da conta (/minha-area/jogadores). */
+/** Lista, cadastro, edição e remoção dos enxadristas da conta (/minha-area/jogadores). */
 export function AccountPlayersManager({ initialPlayers, startWith = null }: Props) {
   const [players, setPlayers] = useState(() => sortAccountPlayers(initialPlayers));
   const [editing, setEditing] = useState<string | 'new' | null>(startWith ? 'new' : initialPlayers.length ? null : 'new');
@@ -33,10 +33,10 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
     try {
       const res = await fetch(`/api/me/account-players/${player.id}`, { method: 'DELETE' });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? 'Não foi possível remover o jogador.');
+      if (!res.ok) throw new Error(json.error ?? 'Não foi possível remover o enxadrista.');
       setPlayers((list) => list.filter((p) => p.id !== player.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível remover o jogador.');
+      setError(err instanceof Error ? err.message : 'Não foi possível remover o enxadrista.');
     } finally {
       setRemoving(null);
     }
@@ -80,7 +80,7 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
 
       {editing === 'new' ? (
         <div className="card p-4 sm:p-5">
-          <h3 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo jogador</h3>
+          <h3 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo enxadrista</h3>
           <AccountPlayerForm
             key={newRelation}
             defaultRelation={newRelation}

@@ -17,7 +17,7 @@ export function OrganizerSubscriptionNotice({ status, error, refresh }: {
     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
       <p className="font-semibold">{status.playerCount} participantes · até {status.playerLimit} sem assinatura</p>
       <p className="mt-1">
-        {status.canAddPlayer ? 'Para adicionar o 21º jogador, será necessária uma assinatura ativa de Organizador.' : 'Para adicionar ou aprovar mais jogadores, é necessária uma assinatura ativa de Organizador.'}
+        {status.canAddPlayer ? 'Para adicionar o 21º enxadrista, será necessária uma assinatura ativa de Organizador.' : 'Para adicionar ou aprovar mais enxadristas, é necessária uma assinatura ativa de Organizador.'}
         {' '}O limite vale para o torneio inteiro, somando todos os grupos. Inscrições pendentes não entram na contagem.
       </p>
       {!status.isOwner && <p className="mt-1">A assinatura deve ser da conta responsável por este torneio. Peça ao responsável para assinar.</p>}

@@ -7,7 +7,7 @@ import type { StandingRow } from '@/types/database';
 export type TvStandingRow = Pick<StandingRow, 'tp_id' | 'rank' | 'title' | 'full_name' | 'fide_name' | 'rating_tempo' | 'fide_rating' | 'points'>
   & Partial<Pick<StandingRow, 'wins' | 'buchholz' | 'buchholz_cut1' | 'sonneborn_berger' | 'progressive' | 'performance_rating'>>;
 
-// Critérios que a classificação guarda por jogador. Confronto direto não tem coluna: depende
+// Critérios que a classificação guarda por enxadrista. Confronto direto não tem coluna: depende
 // de cada par empatado, então só aparece na legenda da ordem.
 const TIEBREAK_VALUES: Record<string, (row: TvStandingRow) => string> = {
   buchholz: (row) => formatTiebreak(row.buchholz),
@@ -25,7 +25,7 @@ export function TvStandings({ rows, locale, groupName, tiebreakOrder = [] }: {
 }) {
   const known = tiebreakOrder.filter((key) => tiebreakInfo(key));
   const columns = known.filter((key) => key in TIEBREAK_VALUES);
-  // Em TV larga (2xl+) a tabela vira duas colunas de jogadores (1.ª metade à esquerda, 2.ª à direita),
+  // Em TV larga (2xl+) a tabela vira duas colunas de enxadristas (1.ª metade à esquerda, 2.ª à direita),
   // metade das linhas. Os cabeçalhos saem (ficam só para leitor de tela) e cada critério leva o rótulo
   // acima do valor via data-label. Abaixo disso segue a tabela normal de uma coluna.
   const gridVars = { '--tv-rows': Math.ceil(rows.length / 2), '--tv-tb': columns.length } as CSSProperties;
@@ -50,7 +50,7 @@ export function TvStandings({ rows, locale, groupName, tiebreakOrder = [] }: {
           <thead className="text-sm text-brand-200 sm:text-base 2xl:sr-only">
             <tr>
               <th scope="col" className="w-16 px-3 pb-1 sm:w-24">Pos.</th>
-              <th scope="col" className="px-3 pb-1">Jogador</th>
+              <th scope="col" className="px-3 pb-1">Enxadrista</th>
               {columns.map((key) => (
                 <th key={key} scope="col" title={tiebreakInfo(key).label} className="hidden w-20 px-2 pb-1 text-center md:table-cell lg:w-24">{tiebreakInfo(key).short}</th>
               ))}

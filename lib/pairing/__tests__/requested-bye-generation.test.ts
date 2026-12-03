@@ -10,7 +10,7 @@ describe('requested bye generation with the real Dutch engine', () => {
       }));
       const players = Array.from({ length: 6 }, (_, i) => ({
         id: `tp-${i + 1}`, initial_ranking: i + 1, status: 'active', joined_at_round: 1,
-        players: { full_name: `Jogador ${i + 1}`, sex: null, fide_id: null, birth_year: null,
+        players: { full_name: `Enxadrista ${i + 1}`, sex: null, fide_id: null, birth_year: null,
           federation: null, rating_std: 2000 - i * 50, rating_rpd: null, rating_blz: null },
       }));
       const history = [

@@ -33,7 +33,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
   // "Publicar" (draft -> published) fica bloqueado com emparceiramento
   // 'custom' incompleto — sem grupo criado ou com classificação sem grupo
   // mapeado, approve_registration (enforce_native_pairing_group) rejeitaria
-  // o primeiro jogador aprovado. Só consulta quando de fato importa (draft +
+  // o primeiro enxadrista aprovado. Só consulta quando de fato importa (draft +
   // custom) pra não pagar 2 queries extras em toda navegação do admin.
   let pairingReady = true;
   if (tournament.status === 'draft' && tournament.pairing_mode === 'custom') {

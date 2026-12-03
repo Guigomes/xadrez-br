@@ -21,7 +21,7 @@ export const historyKeys = {
 };
 
 /**
- * Histórico completo do jogador (todos os torneios, adversários, PGN disponível).
+ * Histórico completo do enxadrista (todos os torneios, adversários, PGN disponível).
  * O banco exige sessão e assinatura ativa quando a cobrança está ligada.
  * Cache por conta: trocar de usuário não reutiliza o histórico de outro assinante.
  */
@@ -147,7 +147,7 @@ export interface HistoryTournamentPlayer {
   points: number;
 }
 
-/** Desempenho de cada jogador no torneio: pontos só das partidas jogadas. */
+/** Desempenho de cada enxadrista no torneio: pontos só das partidas jogadas. */
 export function useHistoryTournamentPlayers(tournamentId: string | undefined) {
   return useQuery({
     queryKey: historyKeys.players(tournamentId ?? ''),

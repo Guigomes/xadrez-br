@@ -4,7 +4,7 @@ import { LegalPage, CONTACT_WHATSAPP_LABEL, contactWhatsappHref } from '@/compon
 
 export const metadata: Metadata = {
   title: 'Política de Privacidade',
-  description: 'Como o Gambito Torneios coleta, usa e protege dados de visitantes, jogadores e organizadores, incluindo cookies e anúncios do Google.',
+  description: 'Como o Gambito Torneios coleta, usa e protege dados de visitantes, enxadristas e organizadores, incluindo cookies e anúncios do Google.',
   alternates: { canonical: '/privacidade' },
 };
 
@@ -13,20 +13,20 @@ export default function PrivacyPage() {
     <LegalPage title="Política de Privacidade" updated="2 de dezembro de 2026">
       <p>
         O Gambito Torneios (gambitotorneios.com.br) divulga e organiza torneios de xadrez: inscrições, rodadas,
-        classificação e histórico de jogadores. Esta política explica quais dados tratamos, para quê, e quais são
+        classificação e histórico de enxadristas. Esta política explica quais dados tratamos, para quê, e quais são
         os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
       </p>
 
       <h2>1. Quais dados tratamos</h2>
       <ul>
         <li>
-          <b>Dados públicos de torneios.</b> Nome, federação/estado, rating, resultados e partidas de jogadores,
+          <b>Dados públicos de torneios.</b> Nome, federação/estado, rating, resultados e partidas de enxadristas,
           publicados por organizadores e por fontes públicas de resultados (como chess-results.com e info64.org),
           que importamos para exibir rodadas e classificações.
         </li>
         <li>
           <b>Conta.</b> Se você entra com a conta Google, recebemos nome, e-mail e foto de perfil. Organizadores
-          e jogadores inscritos podem informar ainda ano de nascimento, cidade, ID CBX/FIDE e telefone para a
+          e enxadristas inscritos podem informar ainda ano de nascimento, cidade, ID CBX/FIDE e telefone para a
           inscrição.
         </li>
         <li>
@@ -35,7 +35,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <b>App Gambito Torneios.</b> O torneio criado no app fica no celular do organizador. Se ele entrar com a
-          conta Google, uma cópia de cada torneio (nomes dos jogadores, escola, ano de nascimento, sexo, rating
+          conta Google, uma cópia de cada torneio (nomes dos enxadristas, escola, ano de nascimento, sexo, rating
           e resultados) é guardada na conta dele como backup, visível só para ele. O torneio só aparece no site
           se o organizador escolher torná-lo público, e pode voltar a privado ou ser apagado a qualquer momento.
           Na inscrição pelo link do app, os dados enviados (nome, ano de nascimento, sexo, escola ou clube, rating,
@@ -43,9 +43,9 @@ export default function PrivacyPage() {
           não aparece no site.
         </li>
         <li>
-          <b>Foto do jogador.</b> Opcional. Só a conta vinculada ao jogador (o próprio jogador ou o responsável)
+          <b>Foto do enxadrista.</b> Opcional. Só a conta vinculada ao enxadrista (o próprio enxadrista ou o responsável)
           pode enviar. A foto fica guardada de forma privada, sem dados de localização, e só aparece onde essa
-          conta permitir: no pódio do torneio e no perfil público do jogador. A permissão pode ser retirada a
+          conta permitir: no pódio do torneio e no perfil público do enxadrista. A permissão pode ser retirada a
           qualquer momento na Minha área.
         </li>
         <li>
@@ -64,8 +64,8 @@ export default function PrivacyPage() {
 
       <h2>2. Para que usamos</h2>
       <ul>
-        <li>Exibir torneios, rodadas, classificações e perfis de jogadores.</li>
-        <li>Processar inscrições, check-in, pagamentos e comunicação com organizadores e jogadores.</li>
+        <li>Exibir torneios, rodadas, classificações e perfis de enxadristas.</li>
+        <li>Processar inscrições, check-in, pagamentos e comunicação com organizadores e enxadristas.</li>
         <li>Enviar avisos que você pediu (por exemplo, nova rodada).</li>
         <li>Prevenir fraudes e abusos, e corrigir erros do serviço.</li>
         <li>Exibir anúncios (veja o item 4).</li>
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
 
       <h2>3. Menores de idade</h2>
       <p>
-        Muitos jogadores são crianças e adolescentes. Nesses casos, a inscrição e o uso da conta devem ser feitos
+        Muitos enxadristas são crianças e adolescentes. Nesses casos, a inscrição e o uso da conta devem ser feitos
         pelos pais ou responsáveis. Mostramos publicamente apenas o necessário sobre o atleta (nome, categoria,
         resultados) e não exibimos documentos, telefone ou e-mail. Pais e responsáveis podem pedir a correção ou
         a remoção dos dados do menor (item 7).

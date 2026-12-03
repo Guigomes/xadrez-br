@@ -164,7 +164,7 @@ export function useBulkCreateCategories(tournamentId: string) {
 
 /**
  * Reatribui a classificação (célula derivada) de todo mundo no torneio,
- * chamando a RPC `refresh_tournament_categories`. Devolve quantos jogadores
+ * chamando a RPC `refresh_tournament_categories`. Devolve quantos enxadristas
  * ficaram sem célula (faltou ano de nascimento/rating/sexo) — a tela usa
  * isso pro alerta.
  */
@@ -180,7 +180,7 @@ export function useRefreshCategories(tournamentId: string) {
     },
     onSuccess: () => {
       // category_id vive em tournament_players — precisa invalidar tudo que
-      // depende dele (jogadores, standings), não só a lista de categorias.
+      // depende dele (enxadristas, standings), não só a lista de categorias.
       qc.invalidateQueries({ queryKey: ['tournaments'] });
     },
   });

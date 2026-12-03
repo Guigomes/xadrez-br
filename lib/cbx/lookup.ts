@@ -5,7 +5,7 @@ export function isCbxId(value: string): boolean {
   return cbxIdRegex.test(value);
 }
 
-/** Resposta de GET /api/players/cbx-lookup?id= — dados para preencher um formulário de jogador. */
+/** Resposta de GET /api/players/cbx-lookup?id= — dados para preencher um formulário de enxadrista. */
 export interface CbxLookupResult {
   /** De onde vieram os dados: cadastro já existente no Gambito ou perfil público da CBX. */
   source: 'gambito' | 'cbx';

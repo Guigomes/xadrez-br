@@ -347,7 +347,7 @@ export function useAddTournamentPlayer(tournamentId: string) {
           supabase.from('tournament_registrations').select('id', { count: 'exact', head: true }).eq('tournament_id', tournamentId).eq('status', 'pending').eq('is_waitlisted', false),
         ]);
         if ((active ?? 0) + (pending ?? 0) >= tournament.max_participants) {
-          throw new Error('O limite de participantes foi atingido. Libere uma vaga antes de cadastrar outro jogador.');
+          throw new Error('O limite de participantes foi atingido. Libere uma vaga antes de cadastrar outro enxadrista.');
         }
       }
       const { data, error } = await supabase
@@ -421,9 +421,9 @@ export function useAssignPlayerGroup(tournamentId: string) {
  * correção sem aviso — é assim de propósito, não uma omissão.
  */
 /**
- * Aponta um participante do torneio para OUTRO cadastro de jogador — usado quando o
- * organizador troca o ID CBX por um que já pertence a um jogador existente (o ID é único
- * em `players`, então em vez de duplicar o ID o participante passa a ser esse jogador).
+ * Aponta um participante do torneio para OUTRO cadastro de enxadrista — usado quando o
+ * organizador troca o ID CBX por um que já pertence a um enxadrista existente (o ID é único
+ * em `players`, então em vez de duplicar o ID o participante passa a ser esse enxadrista).
  * Mesa, resultado e classificação ficam no `tournament_players`, então nada se perde.
  */
 export function useRelinkTournamentPlayer(tournamentId: string) {
@@ -435,7 +435,7 @@ export function useRelinkTournamentPlayer(tournamentId: string) {
         .update({ player_id: playerId })
         .eq('id', tpId);
       if (error) {
-        if (error.code === '23505') throw new Error('Esse jogador já é participante deste torneio.');
+        if (error.code === '23505') throw new Error('Esse enxadrista já é participante deste torneio.');
         throw error;
       }
     },

@@ -1,9 +1,9 @@
 // Gerador de rodízio (round-robin) por tabela de Berger.
 //
-// Round-robin: cada jogador enfrenta todos os outros uma vez. Com n par são
+// Round-robin: cada enxadrista enfrenta todos os outros uma vez. Com n par são
 // n-1 rodadas; com n ímpar adiciona-se um "fantasma" (slot n+1) e quem o
 // enfrenta folga naquela rodada. O agendamento é fixo (não depende de
-// resultados), derivado do número de largada (seed) de cada jogador.
+// resultados), derivado do número de largada (seed) de cada enxadrista.
 //
 // Método do círculo (equivalente às tabelas de Berger da FIDE): o slot n
 // fica fixo e os demais rotacionam a cada rodada. A cor do slot fixo alterna
@@ -16,7 +16,7 @@ export interface BergerPair {
   black: number;
 }
 
-/** Número total de rodadas de um rodízio simples com `count` jogadores. */
+/** Número total de rodadas de um rodízio simples com `count` enxadristas. */
 export function roundRobinTotalRounds(count: number): number {
   const n = count % 2 === 0 ? count : count + 1;
   return n - 1;

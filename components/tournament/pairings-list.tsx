@@ -20,7 +20,7 @@ interface PairingsListProps {
   pgnIds?: Set<string>;
   roundNumber?: number | null;
   tournamentName?: string | null;
-  /** Torneio internacional: bandeira/federação de todos os jogadores (no Brasil, só dos estrangeiros). */
+  /** Torneio internacional: bandeira/federação de todos os enxadristas (no Brasil, só dos estrangeiros). */
   international?: boolean;
 }
 

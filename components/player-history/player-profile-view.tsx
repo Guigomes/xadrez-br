@@ -39,7 +39,7 @@ export function PlayerProfileView({ id }: { id: string }) {
   if (isLoading) return <PageSpinner />;
   if (!player) return (
     <div className="container-app py-16">
-      <EmptyState icon="🔍" title="Jogador não encontrado" />
+      <EmptyState icon="🔍" title="Enxadrista não encontrado" />
     </div>
   );
 
@@ -112,9 +112,9 @@ export function PlayerProfileView({ id }: { id: string }) {
       {!loadingSession && !viewerId && (
         <div className="card p-5 mb-6 text-center border-brand-200 dark:border-brand-900">
           <p className="text-2xl mb-1">🔒</p>
-          <p className="font-medium text-gray-900 dark:text-gray-100">Histórico completo dos jogadores</p>
+          <p className="font-medium text-gray-900 dark:text-gray-100">Histórico completo dos enxadristas</p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Entre na sua conta para conhecer o Jogador+ e consultar o histórico completo. O perfil básico e os resultados por torneio continuam gratuitos.
+            Entre na sua conta para conhecer o Enxadrista+ e consultar o histórico completo. O perfil básico e os resultados por torneio continuam gratuitos.
           </p>
           <Link href="/entrar" className="inline-block mt-3">
             <Button size="sm">Entrar</Button>
@@ -124,9 +124,9 @@ export function PlayerProfileView({ id }: { id: string }) {
       {!!viewerId && access.isLoading && <PageSpinner />}
       {!!viewerId && subscriptionRequired && !access.isError && (
         <div className="card p-5 mb-6 text-center border-brand-200 dark:border-brand-900">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico completo com o Jogador+</h2>
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico completo com o Enxadrista+</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            Consulte partidas, adversários e desempenho dos jogadores em todos os torneios com uma assinatura ativa na sua conta.
+            Consulte partidas, adversários e desempenho dos enxadristas em todos os torneios com uma assinatura ativa na sua conta.
             {' '}O perfil básico e os resultados de cada torneio continuam gratuitos.
           </p>
           {access.data?.offer && <p className="font-bold mt-3">{formatPlanPrice(access.data.offer)}</p>}
@@ -198,7 +198,7 @@ function RatingCell({ label, value }: { label: string; value: number | null | un
   );
 }
 
-/** Foto autorizada pela conta vinculada ao jogador; some se não carregar. */
+/** Foto autorizada pela conta vinculada ao enxadrista; some se não carregar. */
 function ProfilePhoto({ src, name }: { src: string; name: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;

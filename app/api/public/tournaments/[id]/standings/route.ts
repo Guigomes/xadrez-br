@@ -3,7 +3,7 @@ import { FINISHED_CACHE_SECONDS, getFinishedStandings, isTournamentFinished } fr
 
 /**
  * Classificação de torneio ENCERRADO para as telas client (aba Classificação, ficha
- * do jogador). Sai do cache do servidor e também da CDN, em vez de cada navegador
+ * do enxadrista). Sai do cache do servidor e também da CDN, em vez de cada navegador
  * baixar a classificação inteira direto do Supabase (ver lib/data/finished-cache.ts).
  *
  * Torneio não encerrado (ou não visível sem login) responde 404 sem cache: o

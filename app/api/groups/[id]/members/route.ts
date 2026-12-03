@@ -7,7 +7,7 @@ import { ACCOUNT_PLAYER_COLUMNS, accountPlayerErrorMessage, accountPlayerSchema 
 // check_group_member confere a ficha e a duplicidade, e enforce_group_players_limit
 // aplica o limite de alunos (migration 20261201230000).
 //
-// POST aceita um jogador do cadastro (playerId), uma ficha da conta (accountPlayerId)
+// POST aceita um enxadrista do cadastro (playerId), uma ficha da conta (accountPlayerId)
 // ou um aluno novo (student: dados da ficha), que vira ficha 'student' e entra no grupo.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return liteError(429, 'FULL', 'Muitas inscrições aguardando. Fale com o organizador.');
   }
   if ((pending ?? []).some((p) => sameRegistration(p, parsed))) {
-    return liteError(409, 'DUPLICATE', 'Este jogador já está inscrito neste torneio.');
+    return liteError(409, 'DUPLICATE', 'Este enxadrista já está inscrito neste torneio.');
   }
 
   const { error } = await admin.from('lite_registrations').insert({

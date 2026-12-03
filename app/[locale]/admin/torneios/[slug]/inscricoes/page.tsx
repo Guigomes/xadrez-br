@@ -191,7 +191,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
         )}
       </div>
 
-      {/* Link de inscrição — o organizador compartilha com os jogadores.
+      {/* Link de inscrição — o organizador compartilha com os enxadristas.
           data-tour fica sempre no wrapper (mesmo com inscrições fechadas)
           pra não quebrar o alvo do tour guiado quando o organizador ainda
           não publicou/abriu inscrições nesse ponto do fluxo. */}
@@ -200,7 +200,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
         {tournament.status === 'registration' ? (
           <>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-              Compartilhe este link com os jogadores para eles se inscreverem sozinhos ou use o botão &quot;Inscrever participante&quot; aqui acima.
+              Compartilhe este link com os enxadristas para eles se inscreverem sozinhos ou use o botão &quot;Inscrever participante&quot; aqui acima.
             </p>
             <div className="flex gap-2">
               <Input
@@ -233,7 +233,7 @@ export default function AdminRegistrationsPage({ params }: Props) {
       {tournament.status === 'ongoing' && (
         <p className="mb-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
           ⏱ Torneio em andamento — inscrições aprovadas agora entram como <strong>entrada tardia</strong>:
-          o jogador recebe bye (0 pontos) nas rodadas já disputadas do grupo.
+          o enxadrista recebe bye (0 pontos) nas rodadas já disputadas do grupo.
         </p>
       )}
 

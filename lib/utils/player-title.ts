@@ -1,5 +1,5 @@
 /**
- * Título do jogador como exibido no idioma do site (pedido do dono, 2026-10-28): o Mestre Nacional
+ * Título do enxadrista como exibido no idioma do site (pedido do dono, 2026-10-28): o Mestre Nacional
  * é "MN" em português e "NM" nos demais idiomas. O banco guarda sempre a sigla internacional (NM,
  * WNM, CNM…, como vem da CBX/chess-results); a troca é só na hora de mostrar. Os outros títulos
  * não mudam de sigla.

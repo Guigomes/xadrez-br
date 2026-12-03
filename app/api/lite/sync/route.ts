@@ -94,7 +94,7 @@ export async function POST(request: Request) {
       console.error('[lite/sync] lite_publish falhou:', error.message);
       return liteError(500, 'PUBLISH_FAILED', 'Salvo na conta, mas não foi possível publicar no site.');
     }
-    // Mesmos avisos dos torneios do site (rodada iniciada, resultado de jogador seguido,
+    // Mesmos avisos dos torneios do site (rodada iniciada, resultado de enxadrista seguido,
     // rodada concluída) — a rota de eventos deduplica, então reenviar não repete aviso.
     after(async () => {
       const { data: rounds } = await admin.from('rounds').select('id').eq('tournament_id', t.id).in('status', ['ongoing', 'finished']);

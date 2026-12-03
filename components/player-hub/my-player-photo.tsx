@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 /**
- * Envio da foto pelo próprio jogador (ou responsável) na Minha área, com a
+ * Envio da foto pelo próprio enxadrista (ou responsável) na Minha área, com a
  * escolha de onde ela pode aparecer: pódio e perfil público.
- * Só aparece para jogadores com vínculo verificado; a rota confere de novo.
+ * Só aparece para enxadristas com vínculo verificado; a rota confere de novo.
  * Não mostra a imagem aqui.
  */
 export function MyPlayerPhoto({ playerId, playerName }: { playerId: string; playerName: string }) {
@@ -103,7 +103,7 @@ export function MyPlayerPhoto({ playerId, playerName }: { playerId: string; play
       </div>
       <Input
         ref={input}
-        label="Foto do jogador"
+        label="Foto do enxadrista"
         type="file"
         accept="image/jpeg,image/png,image/webp"
         disabled={busy || !status.isSuccess}
@@ -118,7 +118,7 @@ export function MyPlayerPhoto({ playerId, playerName }: { playerId: string; play
         </label>
         <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
           <input type="checkbox" checked={permissions.showOnProfile} onChange={(event) => choose({ showOnProfile: event.target.checked })} className="mt-0.5 h-4 w-4 accent-brand-600" />
-          Pode mostrar no perfil público do jogador
+          Pode mostrar no perfil público do enxadrista
         </label>
       </fieldset>
       <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -129,7 +129,7 @@ export function MyPlayerPhoto({ playerId, playerName }: { playerId: string; play
           disabled={busy}
           className="mt-0.5 h-4 w-4 accent-brand-600"
         />
-        Sou o jogador ou o responsável por ele e autorizo o Gambito a usar esta foto onde marquei acima.
+        Sou o enxadrista ou o responsável por ele e autorizo o Gambito a usar esta foto onde marquei acima.
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">{message}</p>}

@@ -8,7 +8,7 @@ export type CbxLookupState =
   | { state: 'found'; source: CbxLookupResult['source']; name: string };
 
 /**
- * Busca o jogador pelo ID CBX enquanto a pessoa digita (600 ms depois de parar):
+ * Busca o enxadrista pelo ID CBX enquanto a pessoa digita (600 ms depois de parar):
  * primeiro no nosso cadastro, depois na CBX (/api/players/cbx-lookup), e entrega o
  * resultado a `onFound` para preencher o formulário. Usado na inscrição pública e no
  * cadastro manual de participante pelo organizador.

@@ -138,7 +138,7 @@ export function useSetUserPlan() {
  * entitlement_limit) — não muda. */
 export const ENTITLEMENT_LABELS: Record<string, string> = {
   'tournaments.active':   'Torneios ativos ao mesmo tempo',
-  'tournament.players':   'Jogadores por torneio',
+  'tournament.players':   'Enxadristas por torneio',
   'tournament.groups':    'Grupos de emparceiramento por torneio',
   'classification.bands': 'Classificação por faixas (idade/rating)',
   'registration.payment': 'Cobrança na inscrição',
@@ -151,10 +151,10 @@ export const ENTITLEMENT_LABELS: Record<string, string> = {
   'support.priority':     'Suporte prioritário',
   'account.multiuser':    'Conta multiusuário',
   'alerts.rules':         'Alertas de torneios ativos',
-  'player.stats':         'Estatísticas avançadas do jogador',
-  'player.full_history':  'Histórico completo dos jogadores',
-  'groups.players':       'Jogadores acompanhados em grupos (clube/escola/alunos)',
-  'organizer.large_tournaments': 'Organizar torneios com mais de 20 jogadores',
+  'player.stats':         'Estatísticas avançadas do enxadrista',
+  'player.full_history':  'Histórico completo dos enxadristas',
+  'groups.players':       'Enxadristas acompanhados em grupos (clube/escola/alunos)',
+  'organizer.large_tournaments': 'Organizar torneios com mais de 20 enxadristas',
   'teacher.students':     'Alunos na área do professor',
   'teacher.batch_registration': 'Inscrição dos alunos em lote',
   'teacher.tournament_view': 'Seus alunos em cada torneio: mesa, adversário, pontos e colocação',

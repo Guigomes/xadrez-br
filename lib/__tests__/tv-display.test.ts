@@ -107,7 +107,7 @@ describe('TV standings', () => {
       tiebreakOrder: ['buchholz_cut1', 'direct_encounter', 'wins', 'sonneborn_berger'],
     })));
     expect($('[data-tv-standings] > p').text()).toContain('Desempate: 1º Buchholz Corte 1 · 2º Confronto Direto · 3º Vitórias no tabuleiro · 4º Sonneborn-Berger');
-    expect($('thead th').map((_, el) => $(el).text()).get()).toEqual(['Pos.', 'Jogador', 'BH-1', 'Vit', 'SB', 'Pontos']);
+    expect($('thead th').map((_, el) => $(el).text()).get()).toEqual(['Pos.', 'Enxadrista', 'BH-1', 'Vit', 'SB', 'Pontos']);
     expect($('tbody td').map((_, el) => $(el).text()).get()).toEqual(['2', '6.0', '2', '4.3', '2½']);
   });
   it('shows no tie-break legend or columns when the tournament defines none', () => {

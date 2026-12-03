@@ -1,5 +1,5 @@
 /**
- * Nome do jogador conforme quem está vendo. full_name é a ordem em que o nome é lido no
+ * Nome do enxadrista conforme quem está vendo. full_name é a ordem em que o nome é lido no
  * Brasil ("Pedro Joaquim Maurer Teodosio"); fide_name, quando a fonte trouxe, é o padrão
  * de cadastro da FIDE ("Teodosio, Pedro Joaquim Maurer"), que é o que o público de fora
  * está acostumado a ver em resultados de xadrez. Visitante em pt-BR vê o primeiro; os

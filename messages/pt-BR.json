@@ -6,7 +6,7 @@
     "tournaments": "Torneios",
     "agenda": "Agenda",
     "series": "Festivais",
-    "players": "Jogadores",
+    "players": "Enxadristas",
     "plans": "Planos",
     "history": "Histórico",
     "news": "Notícias",
@@ -21,7 +21,7 @@
   },
   "footer": {
     "tournaments": "Torneios",
-    "players": "Jogadores",
+    "players": "Enxadristas",
     "organizers": "Organizadores",
     "copyright": "Gambito Torneios © {year}",
     "privacy": "Privacidade",

@@ -424,7 +424,7 @@ function Setup({
     // participante não entra sem grupo). Ao dividir por faixa, ele fica órfão —
     // some da lógica mas continua aparecendo como aba na tela de Rodadas,
     // vazio e sem sentido. Limpa aqui os grupos que sobraram, mas só os
-    // comprovadamente vazios: grupo com jogador ou rodada é dado de verdade e
+    // comprovadamente vazios: grupo com enxadrista ou rodada é dado de verdade e
     // nunca é apagado em silêncio.
     await removerGruposVazios(usados);
 
@@ -486,7 +486,7 @@ function Setup({
         </h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
           {showClassification && showPairing && (
-            <>Classificação é o ranking de premiação: cada jogador cai numa faixa (ou só no Absoluto).
+            <>Classificação é o ranking de premiação: cada enxadrista cai numa faixa (ou só no Absoluto).
             Emparceiramento é quem joga contra quem — pode ser junto ou dividido por idade/rating.</>
           )}
           {!showClassification && showPairing && (
@@ -494,7 +494,7 @@ function Setup({
             classificações de premiação você define na aba Editar.</>
           )}
           {showClassification && !showPairing && (
-            <>Ranking de premiação: cada jogador cai numa faixa (ou só no Absoluto), classificado
+            <>Ranking de premiação: cada enxadrista cai numa faixa (ou só no Absoluto), classificado
             automaticamente pelos próprios dados — idade, rating e sexo.</>
           )}
         </p>
@@ -545,7 +545,7 @@ function Setup({
           onToggle={toggleRatingOn}
         >
           <p className="text-xs text-amber-600 dark:text-amber-400">
-            Rating não é pedido na inscrição pública — preencha em Participantes pra cada jogador que precisar.
+            Rating não é pedido na inscrição pública — preencha em Participantes pra cada enxadrista que precisar.
           </p>
           <div className="flex flex-wrap gap-1.5">
             {RATING_PRESETS.map((p) => (
@@ -593,7 +593,7 @@ function Setup({
             onToggle={toggleAbsolute}
             hint={
               <>
-                O absoluto é o ranking que atravessa todas as faixas — todo jogador aparece nele.
+                O absoluto é o ranking que atravessa todas as faixas — todo enxadrista aparece nele.
                 Respondendo &quot;não&quot;, a classificação pública mostra só as faixas.
               </>
             }
@@ -638,7 +638,7 @@ function Setup({
             </div>
             {unmatchedCount !== null && unmatchedCount > 0 && (
               <p className="text-xs text-amber-600 dark:text-amber-400">
-                {unmatchedCount} jogador{unmatchedCount !== 1 ? 'es' : ''} sem classificação — falta ano de
+                {unmatchedCount} enxadrista{unmatchedCount !== 1 ? 's' : ''} sem classificação — falta ano de
                 nascimento{ratingOn ? ' ou rating' : ''}. Corrija em Participantes.
               </p>
             )}
@@ -743,7 +743,7 @@ function CustomMapping({
   const [newRounds, setNewRounds] = useState('');
 
   // useDeleteGroup é um DELETE cru — as FKs são ON DELETE SET NULL, então
-  // apagar um grupo com rodada já em andamento/encerrada orfanaria jogadores
+  // apagar um grupo com rodada já em andamento/encerrada orfanaria enxadristas
   // e rodadas (pairing_group_id = null), quebrando enforce_native_pairing_group
   // na próxima escrita. Recusar aqui em vez de deixar quebrar depois.
   function groupHasLockedRound(groupId: string): boolean {
@@ -752,7 +752,7 @@ function CustomMapping({
 
   function handleDeleteGroup(g: PairingGroup) {
     if (groupHasLockedRound(g.id)) {
-      onError(`"${g.name}" já tem rodada publicada ou encerrada — não dá pra excluir sem orfanar jogadores/rodadas.`);
+      onError(`"${g.name}" já tem rodada publicada ou encerrada — não dá pra excluir sem orfanar enxadristas/rodadas.`);
       return;
     }
     deleteGroup.mutateAsync(g.id).catch((er) => onError(er.message));

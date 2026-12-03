@@ -32,7 +32,7 @@ const image = () => new File(['image'], 'photo.jpg', { type: 'image/jpeg' });
 const patch = (body: unknown, headers: Record<string, string> = {}) =>
   new NextRequest(`https://example.test/api/me/players/${id}/photo`, { method: 'PATCH', body: JSON.stringify(body), headers });
 
-/** players (Dev) e user_player_links (jogador) usam a mesma cadeia: select().eq()...maybeSingle(). */
+/** players (Dev) e user_player_links (enxadrista) usam a mesma cadeia: select().eq()...maybeSingle(). */
 function adminClient() {
   const chain: { eq: () => typeof chain; maybeSingle: () => Promise<{ data: { id: string } | null; error: Error | null }> } = {
     eq: () => chain,

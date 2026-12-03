@@ -134,7 +134,7 @@ export default function HistoryPage() {
                     </p>
                   )}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.players_count} jogadores</Badge>
+                    <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.players_count} enxadristas</Badge>
                     <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.games_count} partidas</Badge>
                     <Badge className={cn(t.pgn_count > 0 ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300' : 'bg-gray-50 text-gray-400 dark:bg-gray-900 dark:text-gray-500')}>
                       {t.pgn_count > 0 ? `♟ ${t.pgn_count} com lances` : 'sem lances'}

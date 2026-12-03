@@ -17,7 +17,7 @@ interface Props {
   tournamentId: string;
   tournamentSlug: string;
   isOngoing: boolean;
-  /** Torneio internacional: mostra bandeira/federação de todos os jogadores. */
+  /** Torneio internacional: mostra bandeira/federação de todos os enxadristas. */
   international?: boolean;
 }
 
@@ -98,7 +98,7 @@ export function RoundDetailClient({ roundId, tournamentId, tournamentSlug, isOng
       )}
       {filteredPairings.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          {query ? 'Nenhum jogador encontrado com esse nome.' : 'Nenhuma partida com esse filtro.'}
+          {query ? 'Nenhum enxadrista encontrado com esse nome.' : 'Nenhuma partida com esse filtro.'}
         </p>
       ) : (
         <PairingsList pairings={filteredPairings} tournamentSlug={tournamentSlug} followedTpIds={followed?.tpIds} pgnIds={pgnIds} international={international} />

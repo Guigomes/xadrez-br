@@ -80,11 +80,11 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'buscar_jogador',
     description:
-      'Procura um jogador pelo nome em TODOS os torneios de uma vez e diz em quais ele está, com a pontuação em cada um. Use quando a pessoa perguntar por alguém sem dizer o torneio — "em que torneios o Fulano está?", "algum torneio tem o Fulano?", "onde o Fulano está jogando?".',
+      'Procura um enxadrista pelo nome em TODOS os torneios de uma vez e diz em quais ele está, com a pontuação em cada um. Use quando a pessoa perguntar por alguém sem dizer o torneio — "em que torneios o Fulano está?", "algum torneio tem o Fulano?", "onde o Fulano está jogando?".',
     parameters: {
       type: 'object',
       properties: {
-        nome: { type: 'string', description: 'Nome (ou parte) do jogador procurado.' },
+        nome: { type: 'string', description: 'Nome (ou parte) do enxadrista procurado.' },
       },
       required: ['nome'],
     },
@@ -92,7 +92,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'estado_do_torneio',
     description:
-      'Situação geral de UM torneio: status, quantas rodadas já foram (finalizadas) de quantas previstas, qual a rodada atual, o status de CADA rodada (campo "rodadas"), quantos participantes, quais os grupos de emparceiramento. Torneio com mais de um grupo pode ter uma rodada "ongoing" no meio (só alguns grupos terminaram) ao mesmo tempo que a próxima já existe pro grupo mais adiantado — sempre confira o campo "rodadas" pra não pular uma rodada intermediária ao responder. Use para "quantas rodadas já foram?", "em que pé está o torneio?", "quantos jogadores tem?". NÃO traz a classificação nem pontos — para isso use classificacao_do_torneio.',
+      'Situação geral de UM torneio: status, quantas rodadas já foram (finalizadas) de quantas previstas, qual a rodada atual, o status de CADA rodada (campo "rodadas"), quantos participantes, quais os grupos de emparceiramento. Torneio com mais de um grupo pode ter uma rodada "ongoing" no meio (só alguns grupos terminaram) ao mesmo tempo que a próxima já existe pro grupo mais adiantado — sempre confira o campo "rodadas" pra não pular uma rodada intermediária ao responder. Use para "quantas rodadas já foram?", "em que pé está o torneio?", "quantos enxadristas tem?". NÃO traz a classificação nem pontos — para isso use classificacao_do_torneio.',
     parameters: {
       type: 'object',
       properties: {
@@ -112,7 +112,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       type: 'object',
       properties: {
         torneio: { type: 'string', description: 'Nome ou slug. Omita para usar o torneio da página atual.' },
-        participante: { type: 'string', description: 'Nome (ou parte) de um jogador, para ver a pontuação dele.' },
+        participante: { type: 'string', description: 'Nome (ou parte) de um enxadrista, para ver a pontuação dele.' },
         top: { type: 'integer', description: 'Quantos líderes por grupo trazer (padrão 3, máximo 10).' },
       },
     },
@@ -126,19 +126,19 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       properties: {
         torneio: { type: 'string', description: 'Nome ou slug. Omita para usar o torneio da página atual.' },
         rodada: { type: 'integer', description: 'Número da rodada. Omita para a rodada mais recente.' },
-        participante: { type: 'string', description: 'Nome (ou parte) para filtrar só a mesa desse jogador.' },
+        participante: { type: 'string', description: 'Nome (ou parte) para filtrar só a mesa desse enxadrista.' },
       },
     },
   },
   {
     name: 'historico_do_participante',
     description:
-      'Desempenho de UM jogador rodada a rodada num torneio: adversário, cor, resultado e pontos acumulados em cada rodada. Use para "como o Fulano foi até agora?", "contra quem ele já jogou?". Para só a posição/pontos atuais, use classificacao_do_torneio.',
+      'Desempenho de UM enxadrista rodada a rodada num torneio: adversário, cor, resultado e pontos acumulados em cada rodada. Use para "como o Fulano foi até agora?", "contra quem ele já jogou?". Para só a posição/pontos atuais, use classificacao_do_torneio.',
     parameters: {
       type: 'object',
       properties: {
         torneio: { type: 'string', description: 'Nome ou slug. Omita para usar o torneio da página atual.' },
-        participante: { type: 'string', description: 'Nome (ou parte) do jogador. Obrigatório.' },
+        participante: { type: 'string', description: 'Nome (ou parte) do enxadrista. Obrigatório.' },
       },
       required: ['participante'],
     },
@@ -257,7 +257,7 @@ async function toolListarTorneios(args: Record<string, unknown>, ctx: ToolContex
 }
 
 /**
- * Busca transversal: nome do jogador -> em que torneios ele está.
+ * Busca transversal: nome do enxadrista -> em que torneios ele está.
  *
  * É a única ferramenta que NÃO passa por resolveTournament — justamente
  * porque a pergunta é "onde ele está?", sem torneio conhecido. Duas consultas
@@ -300,7 +300,7 @@ async function toolBuscarJogador(args: Record<string, unknown>, ctx: ToolContext
       aproximado = true;
     }
   }
-  if (!players?.length) return { encontrados: [], mensagem: 'Nenhum jogador com esse nome no sistema.' };
+  if (!players?.length) return { encontrados: [], mensagem: 'Nenhum enxadrista com esse nome no sistema.' };
 
   const { data: entries, error: tpErr } = await ctx.supabase
     .from('tournament_players')
@@ -384,7 +384,7 @@ async function toolEstadoDoTorneio(args: Record<string, unknown>, ctx: ToolConte
  * (import-standings.ts), nunca esses quatro campos, que ficam travados no
  * default. `points` bate porque vem direto da planilha do chess-results;
  * "jogos"/"vitórias" não. Mesmo contorno já usado na tela pública do
- * jogador (`players/[tpId]/page.tsx`, "Derive from history instead of
+ * enxadrista (`players/[tpId]/page.tsx`, "Derive from history instead of
  * stale recalculation data"): recalcula na hora, direto de `pairings`, em
  * vez de confiar no campo.
  */
@@ -455,7 +455,7 @@ async function toolClassificacaoDoTorneio(args: Record<string, unknown>, ctx: To
     const { rows: matches, exact } = matchPlayerNames(rows, participante, 6);
     if (matches.length === 0) return { torneio: t.name, encontrados: [], mensagem: 'Nenhum participante com esse nome.' };
     if (matches.length > 5) {
-      return { torneio: t.name, mensagem: 'Muitos jogadores com esse nome — peça o nome completo.' };
+      return { torneio: t.name, mensagem: 'Muitos enxadristas com esse nome — peça o nome completo.' };
     }
     return {
       torneio: t.name,
@@ -530,7 +530,7 @@ async function toolPareamentosDaRodada(args: Record<string, unknown>, ctx: ToolC
   let partidas = pairings;
   let aproximado = false;
   if (participante) {
-    // Filtra as mesas em que o jogador aparece de qualquer lado (tolerante a acento/caixa).
+    // Filtra as mesas em que o enxadrista aparece de qualquer lado (tolerante a acento/caixa).
     const q = normalizeName(participante);
     partidas = pairings.filter(
       (p) => normalizeName(p.white_name).includes(q) || normalizeName(p.black_name).includes(q),
@@ -569,7 +569,7 @@ async function toolPareamentosDaRodada(args: Record<string, unknown>, ctx: ToolC
 }
 
 /**
- * Vitória/derrota relativa ao jogador — não deixa a IA deduzir sozinha a
+ * Vitória/derrota relativa ao enxadrista — não deixa a IA deduzir sozinha a
  * partir de result ('1-0'/'0-1') + cor. Testado ao vivo (30 perguntas):
  * Claude Haiku errava toda vez que a cor era "pretas" e o resultado "1-0"
  * — lia "1-0" como "ganhei" sem checar de qual lado jogava. Confirmado
@@ -604,7 +604,7 @@ async function toolHistoricoDoParticipante(args: Record<string, unknown>, ctx: T
   if (matches.length > 1) {
     return {
       torneio: t.name,
-      mensagem: 'Mais de um jogador com esse nome — peça o nome completo.',
+      mensagem: 'Mais de um enxadrista com esse nome — peça o nome completo.',
       candidatos: matches.map((r) => r.full_name),
     };
   }
@@ -633,7 +633,7 @@ async function toolHistoricoDoParticipante(args: Record<string, unknown>, ctx: T
       rodada: h.round_number,
       cor: h.color === 'white' ? 'brancas' : 'pretas',
       adversario: h.is_bye ? null : h.opponent_name,
-      // Já calculado relativo ao jogador — não deduza vitória/derrota a
+      // Já calculado relativo ao enxadrista — não deduza vitória/derrota a
       // partir de "resultado" (esse é o placar cru, ex. "1-0", que só faz
       // sentido junto com "cor"). Use "desfecho" direto.
       desfecho: desfechoParaJogador(h),

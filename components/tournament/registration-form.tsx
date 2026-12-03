@@ -44,7 +44,7 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-/** Campos do jogador no formulário a partir da ficha da conta (vazio = outra pessoa). */
+/** Campos do enxadrista no formulário a partir da ficha da conta (vazio = outra pessoa). */
 function playerFormValues(p: AccountPlayer | null) {
   return {
     full_name: p?.full_name ?? '',
@@ -81,13 +81,13 @@ interface Props {
   hasAbsoluteClassification?: boolean;
   /** Há sessão: oferece salvar "outra pessoa" na conta. */
   signedIn?: boolean;
-  /** Jogadores da conta (Meus jogadores): escolher um preenche o formulário. */
+  /** Enxadristas da conta (Meus enxadristas): escolher um preenche o formulário. */
   accountPlayers?: AccountPlayer[];
   /** E-mail da conta, sugerido no contato. */
   accountEmail?: string | null;
   /** Telefone da conta (user_profiles.phone): preenche o contato; a inscrição salva o que for enviado. */
   accountPhone?: string | null;
-  /** Jogadores da conta já inscritos neste torneio (não rejeitados): marcados e fora da pré-seleção. */
+  /** Enxadristas da conta já inscritos neste torneio (não rejeitados): marcados e fora da pré-seleção. */
   registeredAccountPlayerIds?: string[];
   maxParticipants?: number | null;
   reservedParticipants?: number;
@@ -114,7 +114,7 @@ export function RegistrationForm({
   // pré-seleção derivada de ano de nascimento/sexo. Depois que ele escolhe,
   // paramos de sobrescrever — é uma sugestão, não uma trava.
   const [categoryTouched, setCategoryTouched] = useState(false);
-  // Jogador da conta escolhido ('other' = outra pessoa, digitada à mão).
+  // Enxadrista da conta escolhido ('other' = outra pessoa, digitada à mão).
   // Inscritos agora, antes de a página recarregar a lista do servidor.
   const [justRegistered, setJustRegistered] = useState<string[]>([]);
   const registered = new Set([...registeredAccountPlayerIds, ...justRegistered]);
@@ -148,10 +148,10 @@ export function RegistrationForm({
   const watchedBirthYear = watch('birth_year');
   const watchedCategoryId = watch('category_id');
   // Digitou o ID CBX: busca primeiro no nosso cadastro e, se não houver, na CBX, e
-  // preenche os dados do jogador com o que vier.
+  // preenche os dados do enxadrista com o que vier.
   const cbxLookup = useCbxLookup(watch('cbx_id'), (found) => {
     // Substitui tudo (vazio quando a fonte não sabe): trocar de ID não pode deixar
-    // FIDE/sexo/escola do jogador consultado antes.
+    // FIDE/sexo/escola do enxadrista consultado antes.
     const opts = { shouldValidate: true, shouldDirty: true };
     setValue('full_name', found.full_name, opts);
     setValue('birth_year', found.birth_year ?? undefined, opts);
@@ -377,7 +377,7 @@ export function RegistrationForm({
       {(accountPlayers.length > 0 || signedIn) && (
         <div className="card p-5 space-y-3">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Quem você vai inscrever?</h2>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Jogador">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Enxadrista">
             {accountPlayers.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={chosen === p.id} onClick={() => choose(p.id)}
                 className={'min-h-11 rounded-lg border px-3 py-2 text-left text-sm ' + (chosen === p.id
@@ -398,7 +398,7 @@ export function RegistrationForm({
           {chosenPlayer ? (
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Dados preenchidos com a ficha de {chosenPlayer.full_name}. Mudanças aqui valem só para esta inscrição — para corrigir a ficha, use{' '}
-              <Link href="/minha-area/jogadores" className="text-brand-600 hover:underline dark:text-brand-400">Meus jogadores</Link>.
+              <Link href="/minha-area/jogadores" className="text-brand-600 hover:underline dark:text-brand-400">Meus enxadristas</Link>.
             </p>
           ) : signedIn ? (
             <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -406,7 +406,7 @@ export function RegistrationForm({
               <span>
                 Guardar este enxadrista na minha conta para inscrever de novo
                 <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                  Deixe desmarcado se for uma inscrição só desta vez, como a de um amigo. Dá para remover depois em Meus jogadores.
+                  Deixe desmarcado se for uma inscrição só desta vez, como a de um amigo. Dá para remover depois em Meus enxadristas.
                 </span>
               </span>
             </label>
@@ -432,7 +432,7 @@ export function RegistrationForm({
       </div>
 
       <div className="card p-5 space-y-4">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Dados do jogador</h2>
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Dados do enxadrista</h2>
         <Input label="Nome completo *" placeholder="Como consta na CBX/FIDE" {...register('full_name')} error={errors.full_name?.message} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Ano de nascimento" type="number" inputMode="numeric" placeholder="2010" {...register('birth_year', { valueAsNumber: true })} error={errors.birth_year?.message} />

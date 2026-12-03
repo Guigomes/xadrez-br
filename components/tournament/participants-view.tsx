@@ -26,7 +26,7 @@ interface Props {
  *  gargalo real da aba (não a consulta, que roda em ~700ms). */
 const PAGE_SIZE = 50;
 
-/** Ordenações da lista de jogadores de um país (aba "Por país"). A 1ª é a padrão. */
+/** Ordenações da lista de enxadristas de um país (aba "Por país"). A 1ª é a padrão. */
 const COUNTRY_SORTS = [
   { key: 'colocacao', label: 'Colocação' },
   { key: 'pontos', label: 'Pontos' },
@@ -62,7 +62,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
 
   const supabase = await createClient();
 
-  // Página de jogadores e lista de grupos são independentes — rodam juntas.
+  // Página de enxadristas e lista de grupos são independentes — rodam juntas.
   // O filtro por grupo voltou a ser feito em SQL (era em JS): com paginação
   // ele PRECISA entrar antes do range, senão a página 2 de um grupo traria
   // as linhas erradas. Se o id vier inválido de uma URL velha, o resultado
@@ -86,7 +86,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
   if (selectedCountry) playersQuery = playersQuery.eq('player.federation', selectedCountry);
 
   // A busca fica no banco, mas em duas etapas para não depender de filtros
-  // PostgREST em relações aninhadas: encontra os jogadores e depois restringe
+  // PostgREST em relações aninhadas: encontra os enxadristas e depois restringe
   // as inscrições deste torneio aos ids encontrados.
   if (searchQuery) {
     const term = searchQuery.replace(/[,%_()."'\\]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -265,8 +265,8 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
       {countryCode && (
         <div className="mb-5">
           <Link href={`/torneios/${slug}/paises?pais=${selectedCountry}#selecao`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 dark:text-brand-400">← Voltar ao desempenho por país</Link>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Jogadores · {federationName(selectedCountry!)}</h2>
-          <p className="mt-1 text-sm text-gray-500">Busque um jogador ou filtre por grupo. Toque no nome para abrir a ficha e as partidas.</p>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Enxadristas · {federationName(selectedCountry!)}</h2>
+          <p className="mt-1 text-sm text-gray-500">Busque um enxadrista ou filtre por grupo. Toque no nome para abrir a ficha e as partidas.</p>
         </div>
       )}
       <form action={base} className="card mb-5 grid gap-3 p-3 sm:grid-cols-2 sm:items-end lg:flex lg:flex-wrap">
@@ -363,7 +363,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
               <thead className="hidden sm:table-header-group">
                 <tr className="border-b border-gray-200 dark:border-gray-800">
                   <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">{activeGroup ? 'Inicial' : '#'}</th>
-                  <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Jogador</th>
+                  <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Enxadrista</th>
                   {showGroupColumn && (
                     <th className="py-3 px-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Grupo</th>
                   )}
@@ -416,7 +416,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                   return (
                     <tr
                       key={tp.id}
-                      // Linha inteira leva ao jogador: o link do nome se estica sobre a linha (after:inset-0);
+                      // Linha inteira leva ao enxadrista: o link do nome se estica sobre a linha (after:inset-0);
                       // os outros links (grupo, CBX/FIDE) ficam por cima com relative z-10.
                       className="relative cursor-pointer border-b border-gray-100 dark:border-gray-800/60 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
                     >

@@ -19,7 +19,7 @@ import { formatScore, formatTiebreak, resultBadgeColor, resultLabel, TIEBREAK_IN
 import { getTournamentStartLabel } from '@/lib/utils/date';
 import type { PlayerHistoryRow } from '@/types/database';
 
-/** Ficha do jogador no torneio. `tpId` já vem resolvido pela página (slug ou UUID). */
+/** Ficha do enxadrista no torneio. `tpId` já vem resolvido pela página (slug ou UUID). */
 export function TournamentPlayerView({ slug, tpId }: { slug: string; tpId: string }) {
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -209,7 +209,7 @@ export function TournamentPlayerView({ slug, tpId }: { slug: string; tpId: strin
             (r) => r.result !== '*' && !r.is_bye,
           ) ?? [];
           // W.O. entra na conta (vale ponto no torneio): o adversário faltou = vitória; o próprio
-          // jogador faltou, ou os dois, = derrota.
+          // enxadrista faltou, ou os dois, = derrota.
           const wins   = finishedGames.filter((r) =>
             (r.result === '1-0' && r.color === 'white') ||
             (r.result === '0-1' && r.color === 'black') ||

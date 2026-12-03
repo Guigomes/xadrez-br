@@ -113,9 +113,9 @@ export function usePlayerTournaments(playerId: string) {
 }
 
 /**
- * Cadastra um jogador — ou reaproveita, se o ID CBX informado já existir.
+ * Cadastra um enxadrista — ou reaproveita, se o ID CBX informado já existir.
  * O ID CBX é a chave de deduplicação: sem essa checagem, cadastrar o mesmo
- * jogador em dois torneios criaria dois registros de players duplicados
+ * enxadrista em dois torneios criaria dois registros de players duplicados
  * (players/page.tsx não pede mais pra buscar por nome antes de cadastrar).
  */
 export function useCreatePlayer() {
@@ -142,7 +142,7 @@ export function useCreatePlayer() {
   });
 }
 
-/** Id do jogador que já usa esse ID CBX (mesmo critério de /api/players/cbx-lookup), se houver. */
+/** Id do enxadrista que já usa esse ID CBX (mesmo critério de /api/players/cbx-lookup), se houver. */
 export async function findPlayerIdByCbx(cbxId: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('players').select('id').eq('cbx_id', cbxId).eq('is_test', false)
@@ -151,7 +151,7 @@ export async function findPlayerIdByCbx(cbxId: string): Promise<string | null> {
   return data?.id ?? null;
 }
 
-/** Edita os dados cadastrais de um jogador já existente (nome, nascimento, IDs...). */
+/** Edita os dados cadastrais de um enxadrista já existente (nome, nascimento, IDs...). */
 export function useUpdatePlayer(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -179,7 +179,7 @@ export interface CbxRatingResult {
 }
 
 /**
- * Consulta o rating do jogador na CBX pelo ID CBX cadastrado — a rota faz o
+ * Consulta o rating do enxadrista na CBX pelo ID CBX cadastrado — a rota faz o
  * scraping e o cache de 30 dias (app/api/admin/players/[playerId]/cbx-rating).
  * `tournamentId` só serve pra saber qual lista de participantes invalidar
  * depois — use-player.ts não tem esse contexto sozinho.

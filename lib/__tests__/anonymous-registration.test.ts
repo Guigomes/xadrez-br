@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/supabase/server', () => ({
-  // Sem sessão: a rota pergunta quem é o usuário (jogador da conta) e recebe ninguém.
+  // Sem sessão: a rota pergunta quem é o usuário (enxadrista da conta) e recebe ninguém.
   createClient: async () => ({ from: mocks.publicFrom, auth: { getUser: async () => ({ data: { user: mocks.auth.user } }) } }),
   createAdminClient: () => ({ from: mocks.adminFrom }),
 }));
@@ -24,7 +24,7 @@ import { POST } from '../../app/api/registrations/route';
 
 const payload = {
   tournament_id: '24fa4edc-64f4-4091-9672-96d7e38acc24',
-  full_name: 'Jogador de Teste',
+  full_name: 'Enxadrista de Teste',
   federation: 'BRA',
 };
 const request = (body: unknown) => new NextRequest('http://localhost/api/registrations', {
@@ -50,7 +50,7 @@ describe('anonymous tournament registration', () => {
     const inserted = mocks.insert.mock.calls[0][0];
     expect(inserted).toMatchObject(payload);
     expect(inserted.id).toMatch(/^[0-9a-f-]{36}$/);
-    // Anônimo: nenhuma ficha de conta nem escolha de jogador (a aprovação não vincula conta).
+    // Anônimo: nenhuma ficha de conta nem escolha de enxadrista (a aprovação não vincula conta).
     expect(inserted).toMatchObject({ account_player_id: null, registrant_choice: null });
     expect(mocks.select).toHaveBeenCalledExactlyOnceWith('id, payment_status, is_waitlisted');
     expect(mocks.eq).toHaveBeenCalledWith('id', inserted.id);

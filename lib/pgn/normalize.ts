@@ -5,7 +5,7 @@ export type PgnCheck = { ok: true; pgn: string } | { ok: false; error: string };
 
 /**
  * PGN anexado pelo organizador/árbitro numa mesa de torneio nativo. O dono pediu que o PGN seja
- * aceito como veio, então não se confere jogadores nem resultado contra a mesa: só tira o BOM, uniformiza
+ * aceito como veio, então não se confere enxadristas nem resultado contra a mesa: só tira o BOM, uniformiza
  * as quebras de linha e recusa o que claramente não é uma partida (vazio, grande demais, sem nenhum lance
  * nem cabeçalho).
  */

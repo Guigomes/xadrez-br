@@ -16,7 +16,7 @@ import {
   type HGame,
 } from '@/lib/player-history/types';
 
-// Histórico completo do jogador (todos os torneios e partidas). Mesma tela validada no
+// Histórico completo do enxadrista (todos os torneios e partidas). Mesma tela validada no
 // Minhas Partidas: números clicáveis, adversários com "ver jogos", partidas por torneio.
 
 type Detail = 'tournaments' | 'win' | 'draw' | 'loss' | 'pgn';

@@ -92,7 +92,7 @@ export default async function StatsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Torneios', value: totalTournaments ?? 0, icon: '🏆' },
-          { label: 'Jogadores', value: totalPlayers ?? 0, icon: '♟️' },
+          { label: 'Enxadristas', value: totalPlayers ?? 0, icon: '♟️' },
           { label: 'Seguidores', value: totalFollows ?? 0, icon: '⭐' },
           { label: 'Notificações ativas', value: totalSubscriptions ?? 0, icon: '🔔' },
         ].map((stat) => (
@@ -145,7 +145,7 @@ export default async function StatsPage() {
       {topPlayers.length > 0 && (
         <div className="card">
           <div className="p-4 border-b border-gray-100 dark:border-gray-800">
-            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Jogadores mais acompanhados</h2>
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Enxadristas mais acompanhados</h2>
           </div>
           <div className="divide-y divide-gray-100 dark:divide-gray-800/60">
             {topPlayers.map((p, i) => (

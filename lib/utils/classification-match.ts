@@ -57,7 +57,7 @@ function matches(c: ClassificationCriteria, player: PlayerForMatch, age: number 
 }
 
 /**
- * Entre as classificações candidatas, acha a mais específica que o jogador
+ * Entre as classificações candidatas, acha a mais específica que o enxadrista
  * satisfaz. `candidates` já deve vir filtrado pro escopo certo (torneio,
  * grupo de emparceiramento) — esta função só aplica o critério idade/rating/sexo
  * e o desempate por especificidade (mulher Sub-17 cai em "Sub-17 Feminino", não

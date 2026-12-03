@@ -40,7 +40,7 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
     games: number | null; players: number | null;
   };
 
-  // Partidas jogadas e jogadores de cada etapa ao vivo (contagens só de cabeçalho, sem baixar linhas).
+  // Partidas jogadas e enxadristas de cada etapa ao vivo (contagens só de cabeçalho, sem baixar linhas).
   const liveCounts = new Map<string, { games: number | null; players: number | null }>();
   await Promise.all((stages ?? []).filter((s: any) => s.tournament?.id).map(async (s: any) => {
     const [games, players] = await Promise.all([
@@ -104,7 +104,7 @@ export default async function SeriesOverview({ params }: { params: Promise<{ slu
                     )}
                     {!!s.players && (
                       <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                        {s.players.toLocaleString('pt-BR')} jogador{s.players === 1 ? '' : 'es'}
+                        {s.players.toLocaleString('pt-BR')} enxadrista{s.players === 1 ? '' : 's'}
                       </span>
                     )}
                     {/* Etapa do arquivo histórico é sempre de torneio já encerrado. */}

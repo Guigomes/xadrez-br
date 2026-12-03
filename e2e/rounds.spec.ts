@@ -25,7 +25,7 @@ test.describe('rodadas, resultados e classificação', () => {
     await adminClient().from('players').delete().in('full_name', names);
   });
 
-  test('2 rodadas com 4 jogadores, do pareamento à classificação final', async ({ page }) => {
+  test('2 rodadas com 4 enxadristas, do pareamento à classificação final', async ({ page }) => {
     test.setTimeout(420_000);
     org = await createTestOrganizer();
     await dismissTour(page);

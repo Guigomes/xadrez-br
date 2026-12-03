@@ -73,9 +73,9 @@ describe('organizer checkout', () => {
     expect((await POST(request({ planCode: 'pro' }))).status).toBe(404);
     expect(m.from).not.toHaveBeenCalled();
   });
-  it('sells Jogador+ for R$ 4.99/month only when the history rollout is enabled', async () => {
+  it('sells Enxadrista+ for R$ 4.99/month only when the history rollout is enabled', async () => {
     m.flags.mockResolvedValue({ globalBilling: false, organizerBilling: false, playerHistoryBilling: true });
-    m.plan = { id: 'plan-player', code: 'player', name: 'Jogador+', price_cents: 499, billing_interval: 'month' };
+    m.plan = { id: 'plan-player', code: 'player', name: 'Enxadrista+', price_cents: 499, billing_interval: 'month' };
     expect((await POST(request({ planCode: 'player' }))).status).toBe(200);
     expect(m.subscription).toHaveBeenCalledWith(expect.objectContaining({ value: 4.99, cycle: 'MONTHLY' }));
     expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({ plan_id: 'plan-player', status: 'pending' }));

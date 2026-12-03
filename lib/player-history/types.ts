@@ -1,4 +1,4 @@
-// Histórico do jogador: linhas de get_player_history (torneios ao vivo/importados + arquivo)
+// Histórico do enxadrista: linhas de get_player_history (torneios ao vivo/importados + arquivo)
 // convertidas para o formato da tela validada no Minhas Partidas.
 
 export type HistoryResult = '1-0' | '0-1' | '1/2-1/2' | 'forfeit_white' | 'forfeit_black' | 'double_forfeit';
@@ -24,11 +24,11 @@ export interface HistoryRow {
   result: HistoryResult | string;
   points: number | null;
   has_pgn: boolean;
-  /** Rating do jogador na partida (arquivo: da época; ao vivo: o atual do cadastro). */
+  /** Rating do enxadrista na partida (arquivo: da época; ao vivo: o atual do cadastro). */
   my_rating?: number | null;
 }
 
-// Resultado do ponto de vista do jogador da página.
+// Resultado do ponto de vista do enxadrista da página.
 export type Outcome = 'win' | 'loss' | 'draw' | 'forfeit_win' | 'forfeit_loss' | 'double_forfeit';
 
 export interface HGame {
@@ -50,7 +50,7 @@ export interface HGame {
   /** resultado como está no banco (1-0, 0-1, 1/2-1/2, forfeit_*) */
   result: string;
   hasPgn: boolean;
-  /** Rating do próprio jogador nessa partida, quando conhecido. */
+  /** Rating do próprio enxadrista nessa partida, quando conhecido. */
   myRating: number | null;
   opp: { key: string; id: string | null; name: string; cbxId: string | null; rating: number | null; title: string | null };
 }
@@ -88,7 +88,7 @@ export function wasPlayed(g: HGame): boolean {
 
 export function toGames(rows: HistoryRow[], myName: string): HGame[] {
   return rows
-    // bye, não emparceirado e mesa sem resultado não são partidas do jogador
+    // bye, não emparceirado e mesa sem resultado não são partidas do enxadrista
     .filter((r) => ['1-0', '0-1', '1/2-1/2', 'forfeit_white', 'forfeit_black', 'double_forfeit'].includes(r.result))
     .map((r) => ({
       id: `${r.source}:${r.game_id}`,

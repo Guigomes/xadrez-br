@@ -45,18 +45,18 @@ function DevPanel() {
     if (!tournamentId || !groupId) { setError('Selecione o torneio e o grupo.'); return; }
     try {
       const n = await generate.mutateAsync({ tournamentId, groupId, count });
-      setMessage(`✅ ${n} jogadores de teste criados.`);
+      setMessage(`✅ ${n} enxadristas de teste criados.`);
     } catch (e: any) {
-      setError(e.message ?? 'Erro ao gerar jogadores.');
+      setError(e.message ?? 'Erro ao gerar enxadristas.');
     }
   }
 
   async function handleCleanup() {
-    if (!window.confirm('Remover TODOS os jogadores de teste de TODOS os torneios? Esta ação apaga também as mesas/rodadas onde jogaram.')) return;
+    if (!window.confirm('Remover TODOS os enxadristas de teste de TODOS os torneios? Esta ação apaga também as mesas/rodadas onde jogaram.')) return;
     setError(''); setMessage('');
     try {
       const n = await cleanup.mutateAsync();
-      setMessage(`🧹 ${n} jogadores de teste removidos.`);
+      setMessage(`🧹 ${n} enxadristas de teste removidos.`);
     } catch (e: any) {
       setError(e.message ?? 'Erro ao limpar.');
     }
@@ -109,14 +109,14 @@ function DevPanel() {
         )}
 
         <Input
-          label="Quantidade de jogadores"
+          label="Quantidade de enxadristas"
           type="number" min={1} max={300}
           value={count}
           onChange={(e) => setCount(Number(e.target.value))}
         />
 
         <Button loading={generate.isPending} onClick={handleGenerate} disabled={!tournamentId || !groupId}>
-          Gerar {count} jogadores de teste
+          Gerar {count} enxadristas de teste
         </Button>
 
         {selectedTournament && (
@@ -130,9 +130,9 @@ function DevPanel() {
       </div>
 
       <div className="card p-5 space-y-2 mb-4">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Fotos dos jogadores</h2>
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Fotos dos enxadristas</h2>
         <Link href="/admin/dev/fotos-jogadores" className="inline-block text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline">
-          → Consultar se um jogador tem foto (o envio é feito pelo próprio jogador)
+          → Consultar se um enxadrista tem foto (o envio é feito pelo próprio enxadrista)
         </Link>
       </div>
 
@@ -238,10 +238,10 @@ function DevPanel() {
       <div className="card p-5 space-y-3">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Limpeza</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          {testCount ?? 0} jogador(es) de teste no banco (em todos os torneios).
+          {testCount ?? 0} enxadrista(s) de teste no banco (em todos os torneios).
         </p>
         <Button variant="danger" loading={cleanup.isPending} onClick={handleCleanup} disabled={!testCount}>
-          🧹 Limpar todos os jogadores de teste
+          🧹 Limpar todos os enxadristas de teste
         </Button>
       </div>
     </div>

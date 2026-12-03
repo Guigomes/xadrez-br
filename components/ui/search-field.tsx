@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * Campo de busca por nome de jogador — classificação e rodadas. O filtro só
+ * Campo de busca por nome de enxadrista — classificação e rodadas. O filtro só
  * entra em ação a partir de 3 caracteres (lib/utils/text.ts,
  * matchesPlayerSearch); este componente é só o input, quem filtra é o
  * chamador (cada tela sabe a lista que está mostrando).
  */
 export function SearchField({
-  value, onChange, placeholder = 'Buscar jogador…', className = '',
+  value, onChange, placeholder = 'Buscar enxadrista…', className = '',
 }: {
   value: string;
   onChange: (v: string) => void;

@@ -72,10 +72,10 @@ const winRate = (c: Pick<CountryStats, 'wins' | 'draws' | 'losses'>) => {
 /**
  * Aba "Por país" — habilitada pela configuração internacional do torneio.
  * Agrega a classificação de todas as seções por federação e dá destaque ao Brasil. O painel
- * do topo mostra um país (padrão: Brasil, quando presente). Os jogadores abrem
+ * do topo mostra um país (padrão: Brasil, quando presente). Os enxadristas abrem
  * numa página própria, com busca e acesso à ficha completa.
  * Ordem do ranking: pódios atuais (top 3 da seção), depois top 10, depois pontos por
- * jogador — o "quadro de medalhas" parcial, que é como os países acompanham o Mundial.
+ * enxadrista — o "quadro de medalhas" parcial, que é como os países acompanham o Mundial.
  */
 export default async function CountriesPage({ params, searchParams }: Props) {
   const { slug } = await params;
@@ -124,7 +124,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
   const rated = rows.filter((r) => (r.rating_tempo ?? 0) > 0);
   const avgRating = rated.length ? Math.round(rated.reduce((a, r) => a + (r.rating_tempo ?? 0), 0) / rated.length) : null;
 
-  // Links antigos continuam abrindo a ficha completa do jogador.
+  // Links antigos continuam abrindo a ficha completa do enxadrista.
   if (sp.jogador && rows.some((row) => row.tp_id === sp.jogador)) {
     redirect({ href: `/torneios/${slug}/jogadores/${sp.jogador}`, locale });
   }
@@ -165,7 +165,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
   const countryKey: Record<string, (c: CountryStats) => number | string> = {
     posicao: (c) => officialPos.get(c.code) ?? 0,
     pais: (c) => federationName(c.code),
-    jogadores: (c) => c.players,
+    enxadristas: (c) => c.players,
     podio: (c) => c.podiums,
     top10: (c) => c.top10,
     pontos: (c) => c.points,
@@ -204,11 +204,11 @@ export default async function CountriesPage({ params, searchParams }: Props) {
   const countrySortOptions = [
     { key: 'posicao', label: 'Posição oficial', href: sortHref('posicao', 'asc') },
     { key: 'pais', label: 'Nome do país', href: sortHref('pais', 'asc') },
-    { key: 'jogadores', label: 'Número de jogadores', href: sortHref('jogadores', 'desc') },
-    { key: 'podio', label: 'Jogadores no pódio', href: sortHref('podio', 'desc') },
-    { key: 'top10', label: 'Jogadores no top 10', href: sortHref('top10', 'desc') },
+    { key: 'enxadristas', label: 'Número de enxadristas', href: sortHref('enxadristas', 'desc') },
+    { key: 'podio', label: 'Enxadristas no pódio', href: sortHref('podio', 'desc') },
+    { key: 'top10', label: 'Enxadristas no top 10', href: sortHref('top10', 'desc') },
     { key: 'pontos', label: 'Pontos totais', href: sortHref('pontos', 'desc') },
-    { key: 'ptsjog', label: 'Pontos por jogador', href: sortHref('ptsjog', 'desc') },
+    { key: 'ptsjog', label: 'Pontos por enxadrista', href: sortHref('ptsjog', 'desc') },
     { key: 'aproveit', label: 'Aproveitamento', href: sortHref('aproveit', 'desc') },
     { key: 'melhor', label: 'Melhor colocação', href: sortHref('melhor', 'asc') },
   ];
@@ -219,7 +219,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
         <h2 className="mb-3 text-base font-bold text-gray-900 sm:text-lg dark:text-gray-100">O torneio em números</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
           {[
-            ['Jogadores', String(rows.length)],
+            ['Enxadristas', String(rows.length)],
             ['Países', String(byCountry.size)],
             ['Seções', String(groupOrder.length)],
             ['Rodada', `${currentRoundNumber ?? '–'} de ${tournament.rounds_count}`],
@@ -236,7 +236,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
           const biggest = [...ranking].sort((a, b) => b.players - a.players)[0];
           return (
             <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
-              Maior delegação: <FederationBadge federation={biggest.code} /> {federationName(biggest.code)} ({biggest.players} jogadores)
+              Maior delegação: <FederationBadge federation={biggest.code} /> {federationName(biggest.code)} ({biggest.players} enxadristas)
             </p>
           );
         })()}
@@ -278,8 +278,8 @@ export default async function CountriesPage({ params, searchParams }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-px bg-emerald-100 sm:grid-cols-4 dark:bg-emerald-900/50">
             {([
-              ['Jogadores', String(home.players)],
-              ['Pontos', formatScore(home.points), `${(home.points / home.players).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por jogador`],
+              ['Enxadristas', String(home.players)],
+              ['Pontos', formatScore(home.points), `${(home.points / home.players).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por enxadrista`],
               ['Aproveitamento', pctText(winRate(home))],
               ['V / E / D', `${home.wins} / ${home.draws} / ${home.losses}`],
               ['Melhor colocação', home.best ? `${home.best.rank}º de ${home.best.size}` : '–', home.best ? `${playerDisplayName(home.best.player.full_name, home.best.player.fide_name, locale)} · ${home.best.group}` : undefined],
@@ -295,13 +295,13 @@ export default async function CountriesPage({ params, searchParams }: Props) {
             ))}
           </div>
           <Link href={selectHref(sel)} className="flex min-h-12 items-center justify-between border-t border-emerald-200 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:px-5 dark:border-emerald-900 dark:text-brand-300 dark:hover:bg-brand-950/30">
-            <span>Ver {home.players} {home.players === 1 ? 'jogador' : 'jogadores'} · {federationName(sel)}</span>
+            <span>Ver {home.players} {home.players === 1 ? 'enxadrista' : 'enxadristas'} · {federationName(sel)}</span>
             <span aria-hidden="true">→</span>
           </Link>
         </section>
       ) : (
         <p className="rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-gray-800">
-          Nenhum jogador do Brasil neste torneio.
+          Nenhum enxadrista do Brasil neste torneio.
         </p>
       )}
 
@@ -309,11 +309,11 @@ export default async function CountriesPage({ params, searchParams }: Props) {
         <div className="mb-3">
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Desempenho por país</h2>
           <p className="mt-1 hidden text-xs text-gray-500 md:block dark:text-gray-400">
-            Posição (#): jogadores no pódio da seção, depois no top 10, depois pontos por jogador. Clique no título de uma coluna para ordenar e no nome de um país para ver os números e os jogadores dele. Classificação parcial enquanto o torneio estiver em andamento.
+            Posição (#): enxadristas no pódio da seção, depois no top 10, depois pontos por enxadrista. Clique no título de uma coluna para ordenar e no nome de um país para ver os números e os enxadristas dele. Classificação parcial enquanto o torneio estiver em andamento.
           </p>
           <details className="mt-1 text-xs text-gray-500 md:hidden dark:text-gray-400">
             <summary className="cursor-pointer font-medium text-brand-600 dark:text-brand-400">Como funciona a posição?</summary>
-            <p className="mt-1">Primeiro conta quem está no pódio da seção, depois no top 10 e, por fim, os pontos por jogador.</p>
+            <p className="mt-1">Primeiro conta quem está no pódio da seção, depois no top 10 e, por fim, os pontos por enxadrista.</p>
           </details>
         </div>
         <form action={`/torneios/${slug}/paises#ranking`} className="mb-3 flex flex-col gap-2 sm:flex-row">
@@ -351,11 +351,11 @@ export default async function CountriesPage({ params, searchParams }: Props) {
                       {federationName(c.code)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-medium text-brand-600 dark:text-brand-400">Ver jogadores</span>
+                  <span className="shrink-0 text-xs font-medium text-brand-600 dark:text-brand-400">Ver enxadristas</span>
                 </div>
                 <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
                   {[
-                    ['Jogadores', String(c.players)],
+                    ['Enxadristas', String(c.players)],
                     ['Pódio', String(c.podiums || '–')],
                     ['Top 10', String(c.top10 || '–')],
                     ['Pts/jog.', (c.points / c.players).toFixed(2).replace('.', ',')],
@@ -376,11 +376,11 @@ export default async function CountriesPage({ params, searchParams }: Props) {
               <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
                 <SortTh label="#" sortKey="posicao" current={ord} dir={ordDir} defaultDir="asc" href={sortHref} className="px-3 py-2 font-semibold" />
                 <SortTh label="País" sortKey="pais" current={ord} dir={ordDir} defaultDir="asc" href={sortHref} className="px-3 py-2 font-semibold" />
-                <SortTh label="Jogadores" sortKey="jogadores" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
+                <SortTh label="Enxadristas" sortKey="enxadristas" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                 <SortTh label="Pódio" sortKey="podio" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                 <SortTh label="Top 10" sortKey="top10" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                 <SortTh label="Pontos" sortKey="pontos" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="hidden px-3 py-2 text-center font-semibold sm:table-cell" />
-                <SortTh label="Pts/jogador" sortKey="ptsjog" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
+                <SortTh label="Pts/enxadrista" sortKey="ptsjog" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="px-3 py-2 text-center font-semibold" />
                 <SortTh label="Aproveitamento" sortKey="aproveit" current={ord} dir={ordDir} defaultDir="desc" href={sortHref} className="hidden px-3 py-2 text-center font-semibold sm:table-cell" />
                 <SortTh label="Melhor colocação" sortKey="melhor" current={ord} dir={ordDir} defaultDir="asc" href={sortHref} className="hidden px-3 py-2 font-semibold md:table-cell" />
               </tr>
@@ -401,7 +401,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
                         <FederationBadge federation={c.code} />
                         <Link
                           href={selectHref(c.code)}
-                          title="Ver os jogadores deste país"
+                          title="Ver os enxadristas deste país"
                           className={(isHome ? 'text-emerald-800 dark:text-emerald-300' : 'text-gray-800 dark:text-gray-200') + ' hover:text-brand-600 hover:underline dark:hover:text-brand-400' + (c.code === sel ? ' underline' : '')}
                         >
                           {federationName(c.code)}
@@ -424,7 +424,7 @@ export default async function CountriesPage({ params, searchParams }: Props) {
           </table>
         </div>
         <p className="mt-2 text-xs text-gray-400">
-          Aproveitamento: pontos nas partidas disputadas (vitória 1, empate ½), sem contar byes. Pódio e top 10 são a posição atual de cada jogador na classificação da própria seção.
+          Aproveitamento: pontos nas partidas disputadas (vitória 1, empate ½), sem contar byes. Pódio e top 10 são a posição atual de cada enxadrista na classificação da própria seção.
         </p>
       </section>
     </div>

@@ -10,7 +10,7 @@ function row(
 ): SchoolTournamentStatisticInput {
   return {
     participantId,
-    playerName: `Jogador ${participantId}`,
+    playerName: `Enxadrista ${participantId}`,
     playerTitle: null,
     rating: 1700 + Number(participantId),
     state,
@@ -82,7 +82,7 @@ describe('estatísticas do torneio escolar', () => {
       { label: 'GO', total: 1 },
       { label: 'MS', total: 0 },
     ]);
-    expect(stats.states[1].athletes[0]).toMatchObject({ playerName: 'Jogador 1', points: 1.5 });
+    expect(stats.states[1].athletes[0]).toMatchObject({ playerName: 'Enxadrista 1', points: 1.5 });
   });
 
   it('ordena o desempenho individual por posição e depois por categoria', () => {

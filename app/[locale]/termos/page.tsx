@@ -19,7 +19,7 @@ export default function TermsPage() {
       <h2>1. O que é o serviço</h2>
       <p>
         Plataforma para acompanhar e organizar torneios de xadrez: agenda, inscrições, rodadas, classificação,
-        histórico de jogadores e notícias. Parte dos dados de torneios é importada de fontes públicas de
+        histórico de enxadristas e notícias. Parte dos dados de torneios é importada de fontes públicas de
         resultados (como chess-results.com e info64.org) e pode ter atraso ou diferenças em relação à fonte.
       </p>
 
@@ -64,7 +64,7 @@ export default function TermsPage() {
       <h2>6. Conteúdo e propriedade</h2>
       <p>
         A marca, o layout e o código do Gambito Torneios pertencem aos seus responsáveis. Nomes, partidas e
-        resultados de jogadores pertencem aos respectivos titulares e fontes. Ao publicar conteúdo no serviço,
+        resultados de enxadristas pertencem aos respectivos titulares e fontes. Ao publicar conteúdo no serviço,
         você declara ter o direito de fazê-lo.
       </p>
 

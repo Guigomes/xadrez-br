@@ -23,7 +23,7 @@ export const TOURNAMENT_TAB_LABELS: Record<TournamentTabKey, string> = {
   standings: 'Classificação',
   live: 'Acompanhe ao Vivo',
   countries: 'Por país',
-  player: 'Ficha do jogador',
+  player: 'Ficha do enxadrista',
   register: 'Inscrição',
   statistics: 'Estatísticas',
   tv: 'Painel para TV',

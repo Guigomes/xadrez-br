@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 const DISMISS_KEY = 'gambito:who-plays-dismissed';
 
 /**
- * Boas-vindas de quem ainda não cadastrou nenhum jogador na conta: pergunta se vai
+ * Boas-vindas de quem ainda não cadastrou nenhum enxadrista na conta: pergunta se vai
  * cadastrar a si mesmo ou outras pessoas. "Agora não" esconde neste navegador.
  */
 export function WhoPlaysCard() {
@@ -25,7 +25,7 @@ export function WhoPlaysCard() {
     <section className="card mb-6 border-brand-200 bg-brand-50/60 p-5 dark:border-brand-900 dark:bg-brand-950/20">
       <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Quem vai jogar?</h2>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-        Cadastre os jogadores da sua conta uma vez só e use nas inscrições. Pode ser você, seus filhos ou alunos — quantos quiser.
+        Cadastre os enxadristas da sua conta uma vez só e use nas inscrições. Pode ser você, seus filhos ou alunos — quantos quiser.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/minha-area/jogadores?novo=eu" className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">

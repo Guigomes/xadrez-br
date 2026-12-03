@@ -52,7 +52,7 @@ export function MyStudentsView({ slug, tournamentId, live }: { slug: string; tou
       <EmptyState
         icon="🎓"
         title="Nenhum aluno seu neste torneio"
-        description="Os alunos aparecem aqui pelo cadastro do jogador. Confira em Área do professor se a ficha do aluno tem ID CBX/FIDE ou já teve inscrição aprovada."
+        description="Os alunos aparecem aqui pelo cadastro do enxadrista. Confira em Área do professor se a ficha do aluno tem ID CBX/FIDE ou já teve inscrição aprovada."
       />
     );
   }

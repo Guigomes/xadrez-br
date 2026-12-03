@@ -13,7 +13,7 @@ export interface BatchRegistrationResult {
   message?: string;
 }
 
-/** Chave estável do aluno na tela: a ficha quando existe, senão o jogador do cadastro. */
+/** Chave estável do aluno na tela: a ficha quando existe, senão o enxadrista do cadastro. */
 export const studentKey = (s: Pick<TournamentStudent, 'account_player_id' | 'player_id'>) =>
   s.account_player_id ?? `p:${s.player_id}`;
 

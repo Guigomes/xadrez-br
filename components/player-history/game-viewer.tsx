@@ -38,7 +38,7 @@ export const RESULT_TEXT: Record<string, string> = {
 };
 
 // Botão "ver lances" que abre o tabuleiro navegável de uma partida com PGN.
-// `orientation`: lado que fica embaixo (o do jogador da página, quando há um).
+// `orientation`: lado que fica embaixo (o do enxadrista da página, quando há um).
 // Os lances só são buscados ao abrir e só quem está logado consegue lê-los: para quem não
 // entrou, o botão abre um convite para entrar com o Google, que volta para esta mesma página.
 export function GameViewerButton({

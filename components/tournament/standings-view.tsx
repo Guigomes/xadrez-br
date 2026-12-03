@@ -150,8 +150,8 @@ export function StandingsView({
     && rowsInGroup.every((r) => r.category_id === categories[0].id);
   const showAbsolute = (tournament?.has_absolute_classification !== false || !hasCategories) && !groupIsSingleCategory;
 
-  // Recorte "Feminino": transversal como o Absoluto (uma jogadora U14 aparece na U14 e aqui),
-  // ligado por torneio. Só aparece se houver ao menos uma jogadora identificada no grupo.
+  // Recorte "Feminino": transversal como o Absoluto (uma enxadrista U14 aparece na U14 e aqui),
+  // ligado por torneio. Só aparece se houver ao menos uma enxadrista identificada no grupo.
   const femaleRows = rowsInGroup.filter((r) => r.sex === 'w');
   const showFemale = !!tournament?.has_female_classification && femaleRows.length > 0;
 
@@ -255,7 +255,7 @@ export function StandingsView({
                 <h2 className="font-semibold text-gray-900 dark:text-gray-100">
                   {heading}
                   {' · '}
-                  {displayed.length} jogador{displayed.length !== 1 ? 'es' : ''}
+                  {displayed.length} enxadrista{displayed.length !== 1 ? 's' : ''}
                 </h2>
                 {!isInitialRanking && latestRound && (() => {
                   const s = roundStatusLabel[latestRound.status] ?? roundStatusLabel.pending;
@@ -366,7 +366,7 @@ export function StandingsView({
 
         {filteredDisplayed.length === 0 ? (
           <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            Nenhum jogador encontrado com esse nome.
+            Nenhum enxadrista encontrado com esse nome.
           </p>
         ) : (
           <StandingsTable

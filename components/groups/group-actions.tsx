@@ -64,7 +64,7 @@ const ADD_MODES: [AddMode, string][] = [['mine', 'Meus alunos'], ['new', 'Novo a
 
 /**
  * Incluir no grupo: um aluno já cadastrado na conta (ficha), um aluno novo (vira ficha
- * de aluno) ou um jogador do cadastro do site.
+ * de aluno) ou um enxadrista do cadastro do site.
  */
 export function AddMember({ groupId, memberIds, memberAccountIds, students }: {
   groupId: string; memberIds: string[]; memberAccountIds: string[]; students: AccountPlayer[];
@@ -166,12 +166,12 @@ function AddFromSearch({ groupId, memberIds }: { groupId: string; memberIds: str
   return (
     <div className="space-y-2">
       <input className={`${field} w-full`} value={query} onChange={(e) => setQuery(e.target.value)}
-        placeholder="Buscar jogador por nome, ID CBX ou FIDE" aria-label="Buscar jogador" />
+        placeholder="Buscar enxadrista por nome, ID CBX ou FIDE" aria-label="Buscar enxadrista" />
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {query.trim().length >= 2 && (
         <ul className="max-h-64 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-200 dark:border-gray-800">
           {isFetching && !results?.length && <li className="px-3 py-2 text-sm text-gray-500">Buscando…</li>}
-          {!isFetching && !results?.length && <li className="px-3 py-2 text-sm text-gray-500">Nenhum jogador encontrado.</li>}
+          {!isFetching && !results?.length && <li className="px-3 py-2 text-sm text-gray-500">Nenhum enxadrista encontrado.</li>}
           {(results ?? []).map((p) => {
             const already = memberIds.includes(p.id);
             return (
@@ -221,7 +221,7 @@ export function MemberNote({ groupId, memberId, note }: { groupId: string; membe
   return (
     <div className="space-y-1">
       <textarea className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2 text-sm" rows={3}
-        value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} aria-label="Anotação privada sobre o jogador" />
+        value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} aria-label="Anotação privada sobre o enxadrista" />
       <div className="flex gap-2">
         <Button size="sm" loading={busy} onClick={save}>Salvar</Button>
         <Button size="sm" variant="ghost" onClick={() => { setOpen(false); setText(note ?? ''); }}>Cancelar</Button>

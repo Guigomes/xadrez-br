@@ -6,8 +6,8 @@ import { serializeForPairing, serializeForExport, type TrfState, type TrfExportS
 import { runDutchPairing } from '../engine';
 import { parseEngineOutput } from '../trf/parse-output';
 
-// Cenário espelhando dutch_2025_C5.input: 6 jogadores, 3 rodadas,
-// 2 jogadas; jogador 4 excluído da rodada 3 (Z).
+// Cenário espelhando dutch_2025_C5.input: 6 enxadristas, 3 rodadas,
+// 2 jogadas; enxadrista 4 excluído da rodada 3 (Z).
 // R1: 1(w)×4 1-0 · 5(b)×2 0-1... — reconstruído a partir das células do fixture:
 //   p1: R1 "4 w 1"  R2 "2 b 1"     p2: R1 "5 b 1"  R2 "1 w 0"
 //   p3: R1 "6 w 1"  R2 "4 b 1"     p4: R1 "1 b 0"  R2 "3 w 0"  R3 Z

@@ -145,7 +145,7 @@ export default function AdminImportsPage({ params }: Props) {
         </h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
           Cole a URL da página de classificação no chess-results (.aspx). O cron diário fará o parse
-          automático dos jogadores, emparceiramentos e classificação. Para torneios com múltiplos
+          automático dos enxadristas, emparceiramentos e classificação. Para torneios com múltiplos
           grupos, cadastre uma URL por grupo (uma com cada SNode).
         </p>
         <form onSubmit={handleCreate} className="space-y-2">

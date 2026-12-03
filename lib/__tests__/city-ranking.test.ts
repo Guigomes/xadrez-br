@@ -14,14 +14,14 @@ describe('resolveCity', () => {
     expect(resolveCity('Uni3 Objetivo', 'MS')).toBeNull();
     expect(resolveCity('', 'MS')).toBeNull();
   });
-  it('homônimo: UF do jogador, depois a do torneio', () => {
+  it('homônimo: UF do enxadrista, depois a do torneio', () => {
     expect(resolveCity('Campo Grande', 'AL')?.uf).toBe('AL');
     expect(resolveCity('Campo Grande', null, 'MS')?.uf).toBe('MS');
   });
 });
 
 describe('buildCityRanking', () => {
-  it('soma por cidade e ordena por pódio, top 10 e pontos por jogador', () => {
+  it('soma por cidade e ordena por pódio, top 10 e pontos por enxadrista', () => {
     const rows = [row('a', 1, 6), row('b', 12, 3), row('c', 2, 5), row('d', 4, 4), row('e', 5, 4)];
     const places = new Map([
       ['a', { city: 'Dourados', state: 'MS' }], ['b', { city: 'Dourados', state: 'MS' }],

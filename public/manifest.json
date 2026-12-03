@@ -83,9 +83,9 @@
       "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
     },
     {
-      "name": "Buscar jogador",
-      "short_name": "Jogadores",
-      "description": "Buscar jogador por nome",
+      "name": "Buscar enxadrista",
+      "short_name": "Enxadristas",
+      "description": "Buscar enxadrista por nome",
       "url": "/jogadores",
       "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
     }

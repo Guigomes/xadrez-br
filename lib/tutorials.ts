@@ -20,7 +20,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
   {
     file: 'ep2-inscricoes.mp4',
     title: '2. Inscrições',
-    summary: 'Abrir inscrições, link para os jogadores, aprovar ou rejeitar, cadastro manual e encerramento.',
+    summary: 'Abrir inscrições, link para os enxadristas, aprovar ou rejeitar, cadastro manual e encerramento.',
   },
   {
     file: 'ep3-rodadas-resultados.mp4',

@@ -5,7 +5,7 @@ import { getBearerUser, liteError } from '@/lib/lite/server';
 /**
  * Aparelho do app Gambito Torneios recebe avisos: guarda o token FCM e, se a pessoa entrou com a
  * conta (Bearer), liga o aparelho ao usuário (avisos de organizador e árbitro). Sem conta também
- * vale — acompanhar torneio e jogador não exige login. Sair da conta manda de novo sem Bearer.
+ * vale — acompanhar torneio e enxadrista não exige login. Sair da conta manda de novo sem Bearer.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { token?: unknown } | null;

@@ -24,7 +24,7 @@ export function FederationBadge({ federation, className }: { federation: string 
 }
 
 /**
- * De onde o jogador é. Torneio internacional: o país (federação FIDE) de todos.
+ * De onde o enxadrista é. Torneio internacional: o país (federação FIDE) de todos.
  * Torneio no Brasil: a UF, como sempre, e o país só para quem é de fora (a UF de
  * um estrangeiro não existe, e antes ele ficava sem identificação nenhuma).
  */

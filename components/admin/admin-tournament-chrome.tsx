@@ -293,7 +293,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
               <button
                 onClick={handleForceSync}
                 disabled={syncing}
-                title="Atualiza jogadores, rodadas e classificação a partir do chess-results."
+                title="Atualiza enxadristas, rodadas e classificação a partir do chess-results."
                 className="flex min-h-11 w-full items-center rounded-md px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 {syncing && <Spinner className="mr-2 h-4 w-4" />} Sincronizar dados importados

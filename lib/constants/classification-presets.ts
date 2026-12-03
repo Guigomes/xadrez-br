@@ -8,7 +8,7 @@ export interface AgePreset {
   maxAge: number | null;
 }
 
-// Sub-N é cumulativo (maxAge só, sem minAge) de propósito: um jogador de 6
+// Sub-N é cumulativo (maxAge só, sem minAge) de propósito: um enxadrista de 6
 // anos bate com Sub-6, Sub-7, ..., Sub-19 ao mesmo tempo. A ordem do array
 // vira sort_order, e o desempate por sort_order (derive_player_category)
 // escolhe a MENOR faixa que ele satisfaz — é isso que classifica cada um na

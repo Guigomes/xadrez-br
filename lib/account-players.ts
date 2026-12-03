@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Jogadores da conta (migration 20261130120000): a conta cadastra ela mesma ("self",
+ * Enxadristas da conta (migration 20261130120000): a conta cadastra ela mesma ("self",
  * no máximo um) e outras pessoas, filhos ou alunos ("other"). A ficha é privada da conta
  * e preenche a inscrição. `player_id` aponta para o cadastro global quando o CBX/FIDE já
  * existe nele (histórico) ou depois da primeira inscrição aprovada.
  *
  * "student" (migration 20261201230000) é aluno do professor: fica na área do professor
- * (/grupos) e a inscrição aprovada não cria vínculo da conta com o jogador.
+ * (/grupos) e a inscrição aprovada não cria vínculo da conta com o enxadrista.
  */
 
 export type AccountPlayerRelation = 'self' | 'other' | 'student';
@@ -61,9 +61,9 @@ export type AccountPlayerInput = z.infer<typeof accountPlayerSchema>;
 /** Mensagem para o usuário a partir do erro do banco (índices únicos da tabela). */
 export function accountPlayerErrorMessage(error: { code?: string; message?: string } | null): string {
   const msg = error?.message ?? '';
-  if (error?.code === '23505' && msg.includes('one_self')) return 'Você já tem um jogador marcado como "eu". Marque este como outra pessoa.';
-  if (error?.code === '23505' && msg.includes('user_player')) return 'Esse jogador já está cadastrado na sua conta.';
-  return 'Não foi possível salvar o jogador. Tente de novo.';
+  if (error?.code === '23505' && msg.includes('one_self')) return 'Você já tem um enxadrista marcado como "eu". Marque este como outra pessoa.';
+  if (error?.code === '23505' && msg.includes('user_player')) return 'Esse enxadrista já está cadastrado na sua conta.';
+  return 'Não foi possível salvar o enxadrista. Tente de novo.';
 }
 
 export const relationLabel = (r: AccountPlayerRelation) => (r === 'self' ? 'Eu' : r === 'student' ? 'Aluno' : 'Outra pessoa');

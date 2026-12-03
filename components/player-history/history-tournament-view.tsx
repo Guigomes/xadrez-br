@@ -85,7 +85,7 @@ export function HistoryTournamentView({ slug }: { slug: string }) {
           </p>
         )}
         <div className="flex flex-wrap gap-2 mt-3">
-          <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.players_count} jogadores</Badge>
+          <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.players_count} enxadristas</Badge>
           <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{t.games_count} partidas</Badge>
           <Badge className={t.pgn_count > 0 ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300' : 'bg-gray-50 text-gray-400 dark:bg-gray-900 dark:text-gray-500'}>
             {t.pgn_count > 0 ? `♟ ${t.pgn_count} de ${t.games_count} com lances` : 'sem lances (PGN) publicados'}
@@ -97,7 +97,7 @@ export function HistoryTournamentView({ slug }: { slug: string }) {
           </a>
         )}
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 max-w-2xl">
-          Torneio do arquivo histórico: só as partidas jogadas. Rodadas com bye ou jogador sem par não aparecem, então os
+          Torneio do arquivo histórico: só as partidas jogadas. Rodadas com bye ou enxadrista sem par não aparecem, então os
           pontos abaixo podem ficar abaixo da classificação oficial.
         </p>
       </div>
@@ -112,14 +112,14 @@ export function HistoryTournamentView({ slug }: { slug: string }) {
       )}
 
       <section className="card p-4 sm:p-6">
-        <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400">Jogadores ({shownPlayers.length})</h2>
+        <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400">Enxadristas ({shownPlayers.length})</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">Pontos nas partidas jogadas</p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
                 <th className="py-2 pr-3 font-medium">#</th>
-                <th className="py-2 pr-3 font-medium">Jogador</th>
+                <th className="py-2 pr-3 font-medium">Enxadrista</th>
                 {groups.length > 1 && !group && <th className="py-2 pr-3 font-medium">Categoria</th>}
                 <th className="py-2 pr-3 font-medium text-right">Pts</th>
                 <th className="py-2 pr-3 font-medium text-right" title="Partidas">P</th>
