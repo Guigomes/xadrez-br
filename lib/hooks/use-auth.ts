@@ -196,9 +196,37 @@ export function useSignOut() {
   });
 }
 
+/**
+ * Enxadristas acompanhados automaticamente pela conta: as fichas de "Meus enxadristas"
+ * já ligadas ao cadastro global e os vínculos verificados. Mesma regra dos avisos de
+ * partida (`getTrackedUserIds` em lib/push.ts), sem precisar clicar em Seguir.
+ */
+export function useAccountPlayerIds() {
+  const { user, loading } = useUser();
+  const enabled = !loading && !!user && !user.is_anonymous;
+  return useQuery({
+    queryKey: ['account-player-ids', user?.id],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const client = getClient();
+      const [accountPlayers, links] = await Promise.all([
+        client.from('account_players').select('player_id').eq('user_id', user!.id).not('player_id', 'is', null),
+        client.from('user_player_links').select('player_id').eq('user_id', user!.id).eq('status', 'verified'),
+      ]);
+      return new Set<string>([
+        ...(accountPlayers.data ?? []).map((row) => row.player_id as string),
+        ...(links.data ?? []).map((row) => row.player_id as string),
+      ]);
+    },
+  });
+}
+
 export function useFollowedInTournament(tournamentId: string) {
   const { user, loading } = useUser();
   const qc = useQueryClient();
+  const { data: accountPlayerIds, isLoading: loadingAccountPlayers } = useAccountPlayerIds();
+  const accountKey = accountPlayerIds ? [...accountPlayerIds].sort().join(',') : '';
 
   useEffect(() => {
     if (user) return;
@@ -209,8 +237,8 @@ export function useFollowedInTournament(tournamentId: string) {
   }, [user, tournamentId, qc]);
 
   return useQuery({
-    queryKey: ['followed-in-tournament', user?.id ?? 'local', tournamentId],
-    enabled: !loading && !!tournamentId,
+    queryKey: ['followed-in-tournament', user?.id ?? 'local', tournamentId, accountKey],
+    enabled: !loading && !!tournamentId && !(user && loadingAccountPlayers),
     staleTime: 30_000,
     queryFn: async () => {
       let playerIds: Set<string>;
@@ -221,7 +249,10 @@ export function useFollowedInTournament(tournamentId: string) {
           .select('player_id')
           .eq('user_id', user.id)
           .eq('tournament_id', tournamentId);
-        playerIds = new Set<string>((follows ?? []).map((f) => f.player_id));
+        playerIds = new Set<string>([
+          ...(follows ?? []).map((f) => f.player_id),
+          ...(accountPlayerIds ?? []),
+        ]);
       } else {
         playerIds = getLocalFollowedPlayerIds(tournamentId);
       }
@@ -299,5 +330,9 @@ export function usePlayerFollow(playerId: string, tournamentId?: string) {
     },
   });
 
-  return { isFollowing, toggleFollow, user };
+  // Enxadrista da conta: acompanhado sempre, o botão de seguir não se aplica.
+  const { data: accountPlayerIds } = useAccountPlayerIds();
+  const isAccountPlayer = !!user && !!playerId && !!accountPlayerIds?.has(playerId);
+
+  return { isFollowing, toggleFollow, user, isAccountPlayer };
 }

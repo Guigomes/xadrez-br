@@ -46,7 +46,7 @@ export function TournamentPlayerView({ slug, tpId }: { slug: string; tpId: strin
 
   const playerId = playerRow?.player_id ?? (tpBasic?.player_id as string | undefined);
   const { data: history, isLoading: loadingHistory } = usePlayerHistory(tournament?.id ?? '', tpId);
-  const { isFollowing, toggleFollow } = usePlayerFollow(playerId ?? '', tournament?.id);
+  const { isFollowing, toggleFollow, isAccountPlayer } = usePlayerFollow(playerId ?? '', tournament?.id);
 
   // Block only until we have a name to show. Stats section handles its own skeleton.
   if (!tournament || loadingTpBasic) return <PageSpinner />;
@@ -252,14 +252,23 @@ export function TournamentPlayerView({ slug, tpId }: { slug: string; tpId: strin
 
         {/* Actions */}
         <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-100 dark:border-gray-800 mt-3">
-          <Button
-            variant={isFollowing ? 'secondary' : 'primary'}
-            size="sm"
-            onClick={() => toggleFollow.mutate()}
-            loading={toggleFollow.isPending}
-          >
-            {isFollowing ? '★ Seguindo' : '☆ Acompanhar'}
-          </Button>
+          {isAccountPlayer ? (
+            <span
+              className="inline-flex min-h-9 items-center rounded-lg bg-brand-50 px-3 text-sm font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
+              title="Enxadrista da sua conta: acompanhado automaticamente"
+            >
+              ★ Acompanhando (sua conta)
+            </span>
+          ) : (
+            <Button
+              variant={isFollowing ? 'secondary' : 'primary'}
+              size="sm"
+              onClick={() => toggleFollow.mutate()}
+              loading={toggleFollow.isPending}
+            >
+              {isFollowing ? '★ Seguindo' : '☆ Acompanhar'}
+            </Button>
+          )}
           <ShareButton title={`${displayName} – ${tournament.name}`} withoutQuery />
           {tournament.status === 'finished' && (
             <a href={`/api/certificates/${tpId}`} className="inline-flex min-h-9 items-center rounded-lg border border-gray-200 px-3 text-sm font-semibold text-brand-600 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
