@@ -326,6 +326,8 @@ export function usePlayerFollow(playerId: string, tournamentId?: string) {
     onSuccess: () => {
       if (user) {
         qc.invalidateQueries({ queryKey: ['follow', user?.id, playerId, tournamentId] });
+        // A aba "Meus favoritos" e os destaques do torneio leem a lista de seguidos.
+        qc.invalidateQueries({ queryKey: ['followed-in-tournament', user.id] });
       }
     },
   });

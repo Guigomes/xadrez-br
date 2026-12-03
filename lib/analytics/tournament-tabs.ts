@@ -8,6 +8,7 @@ export type TournamentTabKey =
   | 'participants'
   | 'rounds'
   | 'standings'
+  | 'favorites'
   | 'live'
   | 'countries'
   | 'player'
@@ -21,6 +22,7 @@ export const TOURNAMENT_TAB_LABELS: Record<TournamentTabKey, string> = {
   participants: 'Participantes',
   rounds: 'Rodadas',
   standings: 'Classificação',
+  favorites: 'Meus favoritos',
   live: 'Acompanhe ao Vivo',
   countries: 'Por país',
   player: 'Ficha do enxadrista',
@@ -32,7 +34,7 @@ export const TOURNAMENT_TAB_LABELS: Record<TournamentTabKey, string> = {
 
 /** Ordem de exibição (a mesma das abas na página do torneio). */
 export const TOURNAMENT_TAB_ORDER: TournamentTabKey[] = [
-  'overview', 'participants', 'rounds', 'standings', 'live', 'countries', 'player', 'register', 'statistics', 'tv', 'other',
+  'overview', 'participants', 'rounds', 'standings', 'favorites', 'live', 'countries', 'player', 'register', 'statistics', 'tv', 'other',
 ];
 
 /**
@@ -57,6 +59,7 @@ export function classifyTournamentPath(path: string): { slug: string; tab: Tourn
     : section === 'participantes' || section === 'participants' ? 'participants'
     : section === 'rodadas' || section === 'rounds' ? 'rounds'
     : section === 'classificacao' || section === 'standings' ? 'standings'
+    : section === 'favoritos' ? 'favorites'
     : section === 'ao-vivo' ? 'live'
     : section === 'paises' ? 'countries'
     : section === 'jogadores' || section === 'players' ? 'player'
