@@ -48,6 +48,8 @@ export function TournamentTabs({ slug, roundsCount, currentRoundNumber, showStat
       icon: 'rounds' as TournamentTabIconName,
     },
     { href: `${base}/classificacao`, activePath: `${base}/classificacao`, label: 'Classificação', icon: 'standings' as TournamentTabIconName },
+    // Só os enxadristas que a pessoa segue, com classificação e a mesa da rodada atual de cada grupo.
+    { href: `${base}/favoritos`, activePath: `${base}/favoritos`, label: 'Meus favoritos', icon: 'favorites' as TournamentTabIconName, carryContext: false },
     // Linha inteira no celular (grade de 2 colunas): é a aba que mais se procura durante
     // a rodada e não pode ficar espremida ao lado de outra.
     ...(hasLiveBroadcast ? [{
