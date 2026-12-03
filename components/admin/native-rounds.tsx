@@ -214,7 +214,7 @@ function GroupPanel({
 
   // Grupo vazio e grupo sem seed são bloqueios diferentes com conselhos
   // diferentes. Mandar "gere o ranking inicial" para um grupo sem ninguém é um
-  // beco sem saída: generate_initial_ranking não valida jogadores, roda com
+  // beco sem saída: generate_initial_ranking não valida enxadristas, roda com
   // sucesso, não muda nada, e o botão de parear continua desabilitado.
   const semParticipantes = (
     <>
@@ -233,7 +233,7 @@ function GroupPanel({
       {/* O seed (ranking inicial) é gerado sozinho — ao iniciar o torneio, ou na hora de
           gerar a 1ª rodada se ninguém tiver clicado "Iniciar Torneio" antes; ver
           generateRoundDraft em lib/pairing/service.ts. Sem botão nem aviso aqui: a contagem
-          de jogadores já está na aba Participantes. */}
+          de enxadristas já está na aba Participantes. */}
 
       {/* Rodadas — navegação por chips, não acordeão: um clique troca qual
           rodada está visível, sempre uma só por vez (mesma linguagem visual
@@ -332,7 +332,7 @@ function GroupPanel({
 
           {isRoundRobin && (
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Rodízio (todos contra todos): o pareamento de cada rodada é fixo (tabela de Berger), definido pelo ranking inicial. Com número ímpar de jogadores, um folga por rodada (sem ponto).
+              Rodízio (todos contra todos): o pareamento de cada rodada é fixo (tabela de Berger), definido pelo ranking inicial. Com número ímpar de enxadristas, um folga por rodada (sem ponto).
             </p>
           )}
 
@@ -586,7 +586,7 @@ function RoundPanel({
         <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
           <p className="font-semibold">O emparceiramento precisa ser atualizado.</p>
           <p className="mt-1">Os participantes ou as ausências mudaram. Atualize o emparceiramento antes de publicar esta rodada.</p>
-          <p className="mt-1 text-xs">As trocas manuais de jogadores serão substituídas pelo novo cálculo.</p>
+          <p className="mt-1 text-xs">As trocas manuais de enxadristas serão substituídas pelo novo cálculo.</p>
           <Button type="button" size="sm" variant="secondary" className="mt-3 min-h-11" loading={regenerating} onClick={onRegenerate}>
             Atualizar emparceiramento
           </Button>
@@ -724,7 +724,7 @@ function RoundPanel({
         >
           <div className="space-y-4">
             <p className="rounded-lg bg-amber-50 px-3 py-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-              Esta rodada já foi publicada. Os jogadores podem já ter visto o pareamento e se dirigido às mesas.
+              Esta rodada já foi publicada. Os enxadristas podem já ter visto o pareamento e se dirigido às mesas.
               Avise os participantes sobre a mudança antes de publicar novamente.
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -864,7 +864,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
             ? 'bg-brand-600 text-white'
             : 'text-gray-900 dark:text-gray-100 hover:bg-brand-100 dark:hover:bg-brand-900/40'
         }`}
-        title="Clique em dois assentos para trocar os jogadores"
+        title="Clique em dois assentos para trocar os enxadristas"
       >
         {name}
       </button>
@@ -895,7 +895,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
       )}
       {canSwap && (
         <div className="rounded-lg bg-purple-50 dark:bg-purple-950/30 px-3 py-2 text-xs text-purple-700 dark:text-purple-300 flex items-center justify-between gap-2 flex-wrap">
-          <span>Clique em dois jogadores para trocá-los. A alteração exige justificativa.</span>
+          <span>Clique em dois enxadristas para trocá-los. A alteração exige justificativa.</span>
           <button onClick={cancelEditing} className="font-medium underline">Cancelar</button>
         </div>
       )}
@@ -910,7 +910,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
       {filteredPairings.map((p: any) => {
         const whiteWon = !p.is_bye && winnerSide(p.result, 'white') === 'winner';
         const blackWon = !p.is_bye && winnerSide(p.result, 'black') === 'winner';
-        // No celular cada jogador ocupa a própria linha (grid de 1 coluna) —
+        // No celular cada enxadrista ocupa a própria linha (grid de 1 coluna) —
         // antes era um flex-wrap que quebrava no meio do confronto, deixando
         // os dois nomes emendados. De sm: pra cima volta a ser lado a lado.
         return (
@@ -1015,7 +1015,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
               rows={3}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
-              placeholder="Ex: correção de rating incorreto do jogador X"
+              placeholder="Ex: correção de rating incorreto do enxadrista X"
               className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             />
             {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>}

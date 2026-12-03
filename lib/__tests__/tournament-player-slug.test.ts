@@ -43,7 +43,7 @@ const open = (key: string, query: Record<string, string> = {}) => PlayerTourname
   searchParams: Promise.resolve(query),
 });
 
-describe('link do jogador no torneio', () => {
+describe('link do enxadrista no torneio', () => {
   it('usa o slug quando a tela o tem, senão o UUID', () => {
     expect(tournamentPlayerHref('final-2026', { id: tpId, slug: 'vitor-gabriel-felix-vilela' })).toBe('/torneios/final-2026/jogadores/vitor-gabriel-felix-vilela');
     expect(tournamentPlayerHref('final-2026', { id: tpId }, 'grupo')).toBe(`/torneios/final-2026/jogadores/${tpId}?group=grupo`);
@@ -52,7 +52,7 @@ describe('link do jogador no torneio', () => {
   });
 });
 
-describe('página do jogador no torneio', () => {
+describe('página do enxadrista no torneio', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.tournament = { id: 'event' }; mocks.row = null; mocks.filters = [];

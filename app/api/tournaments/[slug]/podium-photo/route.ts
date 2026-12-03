@@ -39,7 +39,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   // Privileged storage access follows verified Dev authorization and event/winner checks.
   const admin = createAdminClient();
-  // Só aparece no pódio se a conta vinculada ao jogador autorizou.
+  // Só aparece no pódio se a conta vinculada ao enxadrista autorizou.
   const { data: permission, error: permissionError } = await admin.from('player_photo_permissions')
     .select('show_on_podium').eq('player_id', player.toLowerCase()).maybeSingle();
   if (permissionError || !permission?.show_on_podium) return missing();

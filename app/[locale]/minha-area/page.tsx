@@ -52,7 +52,7 @@ export default async function PlayerHubPage() {
   if (!user) return redirectToLogin('/minha-area');
   const admin = createAdminClient();
 
-  // Jogadores da conta: os verificados (inscrição aprovada) e os da ficha que já apontam
+  // Enxadristas da conta: os verificados (inscrição aprovada) e os da ficha que já apontam
   // para um cadastro com histórico (CBX/FIDE conhecido, migration 20261130120000). Check-in
   // e foto continuam só para os verificados.
   const [{ data: links }, { data: accountPlayers }] = await Promise.all([
@@ -96,16 +96,16 @@ export default async function PlayerHubPage() {
     <div className="container-app py-8">
       <PlayerAreaTabs />
       <div className="relative mb-8 overflow-hidden rounded-2xl bg-brand-50 p-5 pr-28 dark:bg-brand-950/30 sm:pr-44">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Minha área de jogador</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Minha área de enxadrista</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Partidas, colocações, inscrições e presença em um só lugar.</p>
         <Gambito pose="classificacao" alt="" className="absolute -bottom-8 right-2 w-32 sm:right-8 sm:w-44" />
       </div>
 
       {(accountPlayers ?? []).length === 0 ? <WhoPlaysCard /> : playerIds.length === 0 && (
         <div className="card mb-6 p-5">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus jogadores</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um jogador da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
-          <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Meus jogadores →</Link>
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus enxadristas</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um enxadrista da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
+          <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Meus enxadristas →</Link>
         </div>
       )}
 
@@ -141,15 +141,15 @@ export default async function PlayerHubPage() {
 
       {(linkedPlayers ?? []).length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-1 text-lg font-bold">Foto do jogador</h2>
-          <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">Só esta conta, vinculada ao jogador, pode enviar ou trocar a foto dele.</p>
+          <h2 className="mb-1 text-lg font-bold">Foto do enxadrista</h2>
+          <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">Só esta conta, vinculada ao enxadrista, pode enviar ou trocar a foto dele.</p>
           <div className="grid gap-4 lg:grid-cols-2">
             {(linkedPlayers ?? []).map((p) => <MyPlayerPhoto key={p.id} playerId={p.id} playerName={p.full_name} />)}
           </div>
         </section>
       )}
 
-      {past.length > 0 && <section><h2 className="mb-3 text-lg font-bold">Histórico</h2><div className="grid gap-3 sm:grid-cols-2">{past.map((entry) => <div key={entry.id} className="card p-4"><p className="font-semibold">{entry.tournaments?.name}</p><p className="mt-1 text-sm text-gray-500">{entry.current_score} pontos · {entry.current_rank ? `${entry.current_rank}º lugar` : 'sem posição'}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={tournamentPlayerHref(entry.tournaments?.slug ?? '', entry)} className="text-sm text-brand-600 hover:underline">Desempenho</Link><a href={`/api/certificates/${entry.id}`} className="text-sm text-brand-600 hover:underline">Certificado</a><ShareResultButton tournamentPlayerId={entry.id} playerName={entry.players?.full_name ?? 'Jogador'} /></div></div>)}</div></section>}
+      {past.length > 0 && <section><h2 className="mb-3 text-lg font-bold">Histórico</h2><div className="grid gap-3 sm:grid-cols-2">{past.map((entry) => <div key={entry.id} className="card p-4"><p className="font-semibold">{entry.tournaments?.name}</p><p className="mt-1 text-sm text-gray-500">{entry.current_score} pontos · {entry.current_rank ? `${entry.current_rank}º lugar` : 'sem posição'}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={tournamentPlayerHref(entry.tournaments?.slug ?? '', entry)} className="text-sm text-brand-600 hover:underline">Desempenho</Link><a href={`/api/certificates/${entry.id}`} className="text-sm text-brand-600 hover:underline">Certificado</a><ShareResultButton tournamentPlayerId={entry.id} playerName={entry.players?.full_name ?? 'Enxadrista'} /></div></div>)}</div></section>}
     </div>
   );
 }

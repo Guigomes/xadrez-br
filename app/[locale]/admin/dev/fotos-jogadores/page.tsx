@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 export default function PlayerPhotosPage() {
   const { data: profile, isLoading } = useProfile();
   if (isLoading) return <PageSpinner />;
-  if (profile?.role !== 'admin') return <EmptyState icon="🔒" title="Acesso restrito" description="Somente o Dev pode consultar as fotos dos jogadores." />;
+  if (profile?.role !== 'admin') return <EmptyState icon="🔒" title="Acesso restrito" description="Somente o Dev pode consultar as fotos dos enxadristas." />;
   return <PhotoManager />;
 }
 
@@ -39,15 +39,15 @@ function PhotoManager() {
     <div className="max-w-2xl space-y-5">
       <Link href="/admin/dev" className="text-sm text-brand-600 hover:underline dark:text-brand-400">← Painel Dev</Link>
       <div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Fotos dos jogadores</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">A foto é enviada só pela conta vinculada ao jogador, em Minha área. Aqui dá para consultar se um jogador já tem foto. As fotos ficam privadas.</p>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Fotos dos enxadristas</h1>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">A foto é enviada só pela conta vinculada ao enxadrista, em Minha área. Aqui dá para consultar se um enxadrista já tem foto. As fotos ficam privadas.</p>
       </div>
       <div className="card space-y-3 p-4 sm:p-5">
-        <Input label="Buscar jogador" placeholder="Nome, ID CBX ou ID FIDE" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input label="Buscar enxadrista" placeholder="Nome, ID CBX ou ID FIDE" value={search} onChange={(event) => setSearch(event.target.value)} />
         {query.length < 2 ? <p className="text-sm text-gray-500">Digite pelo menos 2 caracteres.</p>
-          : players.isFetching ? <p role="status" className="text-sm text-gray-500">Buscando jogadores…</p>
-          : players.isError ? <p role="alert" className="text-sm text-red-600">Não foi possível buscar jogadores. Tente novamente.</p>
-          : !players.data?.length ? <p className="text-sm text-gray-500">Nenhum jogador encontrado.</p>
+          : players.isFetching ? <p role="status" className="text-sm text-gray-500">Buscando enxadristas…</p>
+          : players.isError ? <p role="alert" className="text-sm text-red-600">Não foi possível buscar enxadristas. Tente novamente.</p>
+          : !players.data?.length ? <p className="text-sm text-gray-500">Nenhum enxadrista encontrado.</p>
           : <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
             {players.data.map((player) => (
               <li key={player.id}>
@@ -68,7 +68,7 @@ function PhotoManager() {
           </div>
           {status.isPending ? <p role="status" className="text-sm text-gray-500">Consultando foto cadastrada…</p>
             : status.isError ? <div role="alert" className="space-y-2 text-sm text-red-600"><p>{status.error.message}</p><Button type="button" variant="secondary" onClick={() => status.refetch()}>Tentar novamente</Button></div>
-            : <p className="text-sm text-gray-600 dark:text-gray-300">{status.data.hasPhoto ? 'Este jogador já tem foto, enviada pela conta vinculada a ele.' : 'Este jogador ainda não tem foto.'}</p>}
+            : <p className="text-sm text-gray-600 dark:text-gray-300">{status.data.hasPhoto ? 'Este enxadrista já tem foto, enviada pela conta vinculada a ele.' : 'Este enxadrista ainda não tem foto.'}</p>}
         </div>
       )}
     </div>

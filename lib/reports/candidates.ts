@@ -1,5 +1,5 @@
 // Torneios em que um relatório pode ser pedido: precisa haver ao menos uma
-// partida do jogador com lances (PGN). Sem lances não há o que analisar.
+// partida do enxadrista com lances (PGN). Sem lances não há o que analisar.
 // Só servidor (recebe o client service_role).
 
 import type { createAdminClient } from '@/lib/supabase/server';
@@ -30,7 +30,7 @@ export async function loadReportCandidates(admin: AdminClient, playerIds: string
     out.set(key, cur);
   };
 
-  // Ao vivo: inscrições do jogador -> mesas jogadas (sem bye) -> PGN da mesa.
+  // Ao vivo: inscrições do enxadrista -> mesas jogadas (sem bye) -> PGN da mesa.
   const { data: tps } = await admin
     .from('tournament_players').select('id, player_id, tournaments(id, name, start_date)').in('player_id', playerIds);
   const tpById = new Map(

@@ -84,7 +84,7 @@ function PgnModal({
       <div className="space-y-3">
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Cole o PGN da partida ou escolha o arquivo <code>.pgn</code>. Os lances aparecem para quem está logado,
-          na lista da rodada e na ficha dos jogadores.
+          na lista da rodada e na ficha dos enxadristas.
         </p>
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
         <textarea

@@ -5,11 +5,11 @@ import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { AccountPlayersManager } from '@/components/player-hub/account-players-manager';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
 
-export const metadata: Metadata = { title: 'Meus jogadores' };
+export const metadata: Metadata = { title: 'Meus enxadristas' };
 
 /**
- * Jogadores da conta: ela mesma e outras pessoas (filhos, alunos). A inscrição em
- * torneio oferece estes jogadores para preencher o formulário.
+ * Enxadristas da conta: ela mesma e outras pessoas (filhos, alunos). A inscrição em
+ * torneio oferece estes enxadristas para preencher o formulário.
  */
 export default async function AccountPlayersPage({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
   const user = await getSessionUser();
@@ -21,9 +21,9 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
   return (
     <div className="container-app max-w-3xl py-8">
       <PlayerAreaTabs />
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus jogadores</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus enxadristas</h1>
       <p className="mb-6 mt-1 text-sm text-gray-600 dark:text-gray-400">
-        Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o jogador.
+        Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o enxadrista.
       </p>
       <AccountPlayersManager
         initialPlayers={(data ?? []) as AccountPlayer[]}

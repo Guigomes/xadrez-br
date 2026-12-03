@@ -10,7 +10,7 @@ type Context = { params: Promise<{ playerId: string }> };
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Foto do jogador enviada pela própria conta vinculada a ele (vínculo
+ * Foto do enxadrista enviada pela própria conta vinculada a ele (vínculo
  * VERIFICADO em user_player_links — nunca por nome). Ninguém mais envia,
  * nem o Dev. O arquivo continua privado (bucket player-photos); onde ele
  * aparece (pódio, perfil público) é escolha da conta, em player_photo_permissions.
@@ -19,12 +19,12 @@ async function requireLinkedPlayer(playerId: string) {
   const gate = await requireUser();
   if (!gate.ok) return { error: gate.response };
   const path = playerPhotoPath(playerId);
-  if (!path) return { error: photoJson({ error: 'Jogador inválido.' }, 400) };
+  if (!path) return { error: photoJson({ error: 'Enxadrista inválido.' }, 400) };
   const admin = createAdminClient();
   const { data: link, error } = await admin.from('user_player_links').select('id')
     .eq('user_id', gate.user.id).eq('player_id', playerId).eq('status', 'verified').maybeSingle();
-  if (error) return { error: photoJson({ error: 'Não foi possível verificar o vínculo com o jogador.' }, 503) };
-  if (!link) return { error: photoJson({ error: 'Só a conta vinculada a este jogador pode cuidar da foto dele.' }, 403) };
+  if (error) return { error: photoJson({ error: 'Não foi possível verificar o vínculo com o enxadrista.' }, 503) };
+  if (!link) return { error: photoJson({ error: 'Só a conta vinculada a este enxadrista pode cuidar da foto dele.' }, 403) };
   return { admin, path, userId: gate.user.id };
 }
 

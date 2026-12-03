@@ -17,7 +17,7 @@ export default function PlayersPage() {
   return (
     <div className="container-app py-8 max-w-2xl">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">Buscar jogador</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">Buscar enxadrista</h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm">
           Busque pelo nome ou pelo ID CBX / FIDE para ver o perfil e o histórico de torneios.
         </p>
@@ -41,8 +41,8 @@ export default function PlayersPage() {
       {!isLoading && query.length >= 2 && (players?.length ?? 0) === 0 && (
         <EmptyState
           icon="🔍"
-          title="Nenhum jogador encontrado"
-          description={`Nenhum jogador com "${query}" no nome.`}
+          title="Nenhum enxadrista encontrado"
+          description={`Nenhum enxadrista com "${query}" no nome.`}
         />
       )}
 
@@ -80,7 +80,7 @@ export default function PlayersPage() {
         <div className="mt-10 p-5 rounded-xl bg-brand-50 dark:bg-brand-950/30 text-center">
           <p className="text-2xl mb-2">♟</p>
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Acompanhe qualquer jogador no torneio
+            Acompanhe qualquer enxadrista no torneio
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Digite o nome para ver classificação, emparceiramentos e resultados.

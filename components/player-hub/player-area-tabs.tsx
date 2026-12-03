@@ -4,13 +4,13 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 
-/** Abas da área logada: Minha área · Jogadores · Mensagens (com selo de não lidas) · Alertas · Relatórios · Professor (grupos). Mesmo desenho das abas do torneio. */
+/** Abas da área logada: Minha área · Enxadristas · Mensagens (com selo de não lidas) · Alertas · Relatórios · Professor (grupos). Mesmo desenho das abas do torneio. */
 export function PlayerAreaTabs() {
   const pathname = usePathname();
   const { data: unread = 0 } = useUnreadChatCount(true);
   const tabs = [
     { href: '/minha-area', label: 'Minha área', active: pathname === '/minha-area' },
-    { href: '/minha-area/jogadores', label: 'Jogadores', active: pathname.startsWith('/minha-area/jogadores') },
+    { href: '/minha-area/jogadores', label: 'Enxadristas', active: pathname.startsWith('/minha-area/jogadores') },
     { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
     { href: '/alertas', label: 'Alertas', active: pathname.startsWith('/alertas') },
     { href: '/relatorios', label: 'Relatórios', active: pathname.startsWith('/relatorios') },

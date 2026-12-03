@@ -27,7 +27,7 @@ export function resultLabel(result: GameResult, forWhite: boolean): string {
     case '0-1':       return forWhite ? 'Derrota' : 'Vitória';
     case '1/2-1/2':  return 'Empate';
     case 'bye':       return 'BYE';
-    // Diferente de BYE: jogador ficou sem adversário por decisão/ausência,
+    // Diferente de BYE: enxadrista ficou sem adversário por decisão/ausência,
     // não pela sobra ímpar do sistema suíço — ver import-pairings.ts.
     case 'not_paired': return 'NÃO EMPARC.';
     case 'forfeit_white': return forWhite ? 'WO' : 'WO adversário';
@@ -171,7 +171,7 @@ export const TIEBREAK_INFO = {
     label: 'Confronto Direto',
     short: 'CD',
     description:
-      'Resultado do confronto direto entre os jogadores empatados em pontos.',
+      'Resultado do confronto direto entre os enxadristas empatados em pontos.',
   },
   performance_rating: {
     label: 'Desempenho',
@@ -186,7 +186,7 @@ export const TIEBREAK_INFO = {
 // ============================================================
 
 /**
- * Rating do jogador no ritmo do torneio: nativo usa `rating_kind` (o mesmo do ranking
+ * Rating do enxadrista no ritmo do torneio: nativo usa `rating_kind` (o mesmo do ranking
  * inicial e do pareamento); importado e app gravam o rating da fonte em `rating_std`,
  * qualquer que seja o ritmo. Mesma regra do banco (`rating_tempo`, migration 20261028190000)
  * — use esta nas telas que leem `players` direto, sem passar por get_tournament_standings.

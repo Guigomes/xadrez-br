@@ -34,7 +34,7 @@ describe('plano Professor', () => {
       expect(text).toContain('alunos');
       expect(text).not.toContain('Premium');
     }
-    expect(trialReminderMessage('d7', 'Jogador+', endsAt, 'player').paragraphs.join(' ')).not.toContain('Premium');
+    expect(trialReminderMessage('d7', 'Enxadrista+', endsAt, 'player').paragraphs.join(' ')).not.toContain('Premium');
     expect(trialReminderMessage('d7', 'Organizador', endsAt).paragraphs.join(' ')).toContain('continuam Premium');
   });
 });

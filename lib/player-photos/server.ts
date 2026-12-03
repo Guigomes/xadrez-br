@@ -19,8 +19,8 @@ export async function photoStatusResponse(admin: AdminClient, path: string) {
 }
 
 /**
- * Valida, normaliza (WebP, sem EXIF/GPS) e grava a foto no caminho do jogador.
- * Quem chama já conferiu a permissão sobre esse jogador. `afterSave` recebe o
+ * Valida, normaliza (WebP, sem EXIF/GPS) e grava a foto no caminho do enxadrista.
+ * Quem chama já conferiu a permissão sobre esse enxadrista. `afterSave` recebe o
  * formulário depois da gravação e devolve campos extras da resposta, ou null em falha.
  */
 export async function photoUploadResponse(

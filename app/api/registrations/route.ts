@@ -20,9 +20,9 @@ const schema = z.object({
   phone: optionalText,
   cpf_cnpj: z.string().regex(/^\d*$/).nullable().optional(),
   payment_receipt_path: optionalText,
-  // Jogador da conta escolhido no formulário (o banco confere que é da conta que envia).
+  // Enxadrista da conta escolhido no formulário (o banco confere que é da conta que envia).
   account_player_id: z.string().uuid().nullable().optional(),
-  // "Outra pessoa" digitada à mão: salvar como jogador da conta para as próximas inscrições.
+  // "Outra pessoa" digitada à mão: salvar como enxadrista da conta para as próximas inscrições.
   save_to_account: z.boolean().optional(),
 }).strict();
 
@@ -37,8 +37,8 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const signedIn = !!user && !user.is_anonymous;
 
-  // "Outra pessoa" com "salvar na conta": vira jogador da conta antes da inscrição, para a
-  // aprovação ligar o jogador a esta conta (migration 20261130120000).
+  // "Outra pessoa" com "salvar na conta": vira enxadrista da conta antes da inscrição, para a
+  // aprovação ligar o enxadrista a esta conta (migration 20261130120000).
   let createdAccountPlayer: string | null = null;
   if (signedIn && saveToAccount && !fields.account_player_id) {
     const { data: created } = await supabase.from('account_players').insert({
@@ -68,8 +68,8 @@ export async function POST(request: NextRequest) {
       ...fields,
       id,
       account_player_id: accountPlayerId,
-      // Logado sem jogador da conta = inscrição de outra pessoa: a aprovação não liga
-      // esta conta ao jogador. Anônimo não tem conta para ligar.
+      // Logado sem enxadrista da conta = inscrição de outra pessoa: a aprovação não liga
+      // esta conta ao enxadrista. Anônimo não tem conta para ligar.
       registrant_choice: accountPlayerId ? 'account_player' : signedIn ? 'other' : null,
     });
   // Do not chain .select(): anonymous participants may create registrations,
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   if (error) {
     if (createdAccountPlayer) await supabase.from('account_players').delete().eq('id', createdAccountPlayer);
     if (error.message.includes('ACCOUNT_PLAYER_NOT_OWNED')) {
-      return NextResponse.json({ error: 'Jogador não encontrado na sua conta.' }, { status: 403 });
+      return NextResponse.json({ error: 'Enxadrista não encontrado na sua conta.' }, { status: 403 });
     }
     return NextResponse.json({ error: error.message }, {
       status: error.code === '42501' ? 403 : 400,

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
   // Inscrição global (sem torneio, ex.: /alertas) num aparelho que já acompanha
   // um torneio: só vincula a conta e renova as chaves. Não pode apagar o
-  // torneio nem os jogadores seguidos — os avisos por conta (sendUserNotification)
+  // torneio nem os enxadristas seguidos — os avisos por conta (sendUserNotification)
   // já chegam a qualquer inscrição do usuário.
   if (!tournamentId) {
     const { data: existing } = await admin

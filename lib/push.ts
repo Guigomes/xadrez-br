@@ -206,8 +206,8 @@ async function getTrackedUserIds(
     linkedPlayerIds = [...new Set((tournamentPlayers ?? []).map((tp) => tp.player_id))];
   }
 
-  // Contas ligadas ao jogador: vínculo verificado ou o jogador na ficha da conta
-  // ("Meus jogadores" — pais e professores acompanham filhos e alunos).
+  // Contas ligadas ao enxadrista: vínculo verificado ou o enxadrista na ficha da conta
+  // ("Meus enxadristas" — pais e professores acompanham filhos e alunos).
   const [followsResult, linksResult, accountPlayersResult] = await Promise.all([
     followsQuery,
     linkedPlayerIds.length
@@ -251,7 +251,7 @@ export async function sendTournamentNotification(tournamentId: string, payload: 
 }
 
 // Envia o resumo global apenas para quem acompanha o torneio, mas nao um
-// jogador dele. Assinaturas anonimas entram naturalmente neste grupo.
+// enxadrista dele. Assinaturas anonimas entram naturalmente neste grupo.
 export async function sendTournamentNotificationToNonFollowers(
   tournamentId: string,
   payload: PushPayload,
@@ -273,7 +273,7 @@ export async function sendTournamentNotificationToNonFollowers(
       trackedUserIds,
     ),
   );
-  console.log(`[push] tournament ${tournamentId}, sem jogador seguido: ${recipients.length} subs`);
+  console.log(`[push] tournament ${tournamentId}, sem enxadrista seguido: ${recipients.length} subs`);
   await sendToSubscriptions(admin, recipients, payload);
 
   const appRecipients = (await getAppFollows(admin, tournamentId)).filter((f) => !subscriptionTracksPlayers(f, trackedUserIds));
@@ -282,7 +282,7 @@ export async function sendTournamentNotificationToNonFollowers(
 }
 
 // Um unico push por dispositivo, mesmo quando o usuario segue os dois
-// jogadores da partida ou mais de um jogador da mesma categoria.
+// enxadristas da partida ou mais de um enxadrista da mesma categoria.
 export async function sendPlayerFollowersNotification(
   tournamentId: string,
   playerIds: string[],
@@ -293,7 +293,7 @@ export async function sendPlayerFollowersNotification(
 
   initVapid();
   const admin = createAdminClient();
-  // Sem retorno antecipado quando nenhuma conta segue o jogador: quem segue sem login
+  // Sem retorno antecipado quando nenhuma conta segue o enxadrista: quem segue sem login
   // (followed_player_ids no navegador, ou no app) também precisa receber.
   const trackedUserIds = await getTrackedUserIds(admin, tournamentId, uniquePlayerIds);
 
@@ -316,7 +316,7 @@ export async function sendPlayerFollowersNotification(
     subscriptionTracksPlayers(f, trackedUserIds, relevantPlayerIds),
   );
   await sendAppFcm(admin, appRecipients.map((f) => f.token), payload, { type: 'player', slug: slugFromUrl(payload.url), name: payload.title })
-    .catch((e) => console.error('[fcm-app] jogadores:', e));
+    .catch((e) => console.error('[fcm-app] enxadristas:', e));
 }
 
 export async function sendUserNotification(

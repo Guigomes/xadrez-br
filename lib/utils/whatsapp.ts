@@ -6,7 +6,7 @@ import { formatScore } from './chess';
  * organizador escolhe o grupo e só envia. É o único jeito de "compartilhar no
  * zap" sem integração: nenhuma API, nenhum número gravado.
  *
- * O texto é uma lista simples ("N. Nome — pts", uma linha por jogador), não
+ * O texto é uma lista simples ("N. Nome — pts", uma linha por enxadrista), não
  * colunas: WhatsApp usa fonte proporcional e não respeita alinhamento por
  * espaço, então tabela viraria bagunça em muitos aparelhos.
  */

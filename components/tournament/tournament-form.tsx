@@ -547,7 +547,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
             />
             <span>
               <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Check-in digital</span>
-              <span className="block text-sm text-gray-500 dark:text-gray-400">Jogadores vinculados à conta poderão confirmar presença.</span>
+              <span className="block text-sm text-gray-500 dark:text-gray-400">Enxadristas vinculados à conta poderão confirmar presença.</span>
             </span>
           </label>
           {checkinEnabled && (
@@ -680,14 +680,14 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
           <input type="checkbox" className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500" {...register('is_international')} />
           <span>
             <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Torneio internacional</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra o país dos jogadores, o filtro por país e a aba de desempenho por país.</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra o país dos enxadristas, o filtro por país e a aba de desempenho por país.</span>
           </span>
         </label>
         <label className="mt-4 flex cursor-pointer items-start gap-3">
           <input type="checkbox" className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500" {...register('show_city_ranking')} />
           <span>
             <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Desempenho por cidade</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra a aba &quot;Por cidade&quot;, que soma os resultados pela cidade de cada jogador. Útil em festivais e circuitos regionais.</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra a aba &quot;Por cidade&quot;, que soma os resultados pela cidade de cada enxadrista. Útil em festivais e circuitos regionais.</span>
           </span>
         </label>
       </div>

@@ -3,7 +3,7 @@ import type { StandingRow } from '@/types/database';
 
 /**
  * Aba "Por cidade" (tournaments.show_city_ranking): agrega a classificação pela cidade
- * dos jogadores (players.city). O campo cidade vem de fontes misturadas (no chess-results,
+ * dos enxadristas (players.city). O campo cidade vem de fontes misturadas (no chess-results,
  * "Clube/Cidade" traz escola tanto quanto cidade), então só conta como cidade o texto que
  * bate com um município do IBGE (lista em lib/data/municipios-br.json); o resto vai para
  * "sem cidade informada".
@@ -33,7 +33,7 @@ export function cityKey(name: string, uf: string): string {
 }
 
 /**
- * Município do texto de cidade. UF do jogador desempata homônimos; sem ela, vale o
+ * Município do texto de cidade. UF do enxadrista desempata homônimos; sem ela, vale o
  * município da UF do torneio; senão, só se o nome existir numa UF só.
  */
 export function resolveCity(raw: string | null | undefined, playerUf?: string | null, tournamentUf?: string | null): CityRef | null {
@@ -72,14 +72,14 @@ export interface CityRanking {
 }
 
 /**
- * Posição de cada jogador na PRÓPRIA classificação, como na aba Classificação: dentro do
+ * Posição de cada enxadrista na PRÓPRIA classificação, como na aba Classificação: dentro do
  * grupo, quem tem categoria é renumerado só entre os da mesma categoria (1, 2, 3...), na
  * ordem que a RPC devolve (grupo, posição). Sem categoria, vale a posição no grupo.
  * Pedido do dono: o pódio do festival é por classificação (Sub-07 Masc etc.), não do
  * grupo inteiro (que na 1ª etapa juntava Sub-07/09/11).
  */
 /**
- * Nome da classificação do jogador: a categoria; sem categoria, o grupo. Quando a
+ * Nome da classificação do enxadrista: a categoria; sem categoria, o grupo. Quando a
  * categoria não traz o gênero e o grupo traz (1ª etapa do Festival: categoria "U15" no
  * grupo "Sub-13/15/17 Fem"), junta os dois: "U15 Fem".
  */
@@ -109,8 +109,8 @@ export function classificationPlaces(rows: StandingRow[]): Map<string, { rank: n
 }
 
 /**
- * Ordem oficial: jogadores no pódio da própria classificação, depois no top 10, depois
- * pontos por jogador — a régua da aba "Por país", com a posição por classificação.
+ * Ordem oficial: enxadristas no pódio da própria classificação, depois no top 10, depois
+ * pontos por enxadrista — a régua da aba "Por país", com a posição por classificação.
  */
 export function buildCityRanking(
   rows: StandingRow[],

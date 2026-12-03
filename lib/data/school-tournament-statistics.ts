@@ -66,7 +66,7 @@ export async function getSchoolTournamentStatistics(tournamentId: string) {
     const standing = standingByParticipant.get(participant.id);
     return {
       participantId: participant.id,
-      playerName: participant.player?.full_name ?? 'Jogador sem nome',
+      playerName: participant.player?.full_name ?? 'Enxadrista sem nome',
       playerTitle: participant.player?.title ?? null,
       rating: tournamentRating(tournament, participant.player),
       state: participant.player?.state ?? null,

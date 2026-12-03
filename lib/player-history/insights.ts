@@ -1,4 +1,4 @@
-// Estatísticas avançadas do perfil do jogador (premium) — funções puras sobre o
+// Estatísticas avançadas do perfil do enxadrista (premium) — funções puras sobre o
 // histórico já carregado. W.O. fica fora (não é partida jogada).
 
 import { wasPlayed, type HGame } from './types';
@@ -87,7 +87,7 @@ export interface TournamentPerformance {
   avgOpponent: number | null;
   /** Performance: média dos adversários + delta do aproveitamento contra eles. */
   performance: number | null;
-  /** Rating do jogador no torneio, quando conhecido. */
+  /** Rating do enxadrista no torneio, quando conhecido. */
   myRating: number | null;
 }
 

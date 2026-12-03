@@ -11,9 +11,9 @@ import { AccountPushToggle } from '@/components/notifications/account-push-toggl
 import { TeacherToggle } from '@/components/groups/teacher-actions';
 
 /**
- * Minha conta: só o nome da conta e os avisos. Dados de jogador ficam em "Meus
- * jogadores" (account_players, migration 20261130120000): a conta cadastra ela mesma
- * e outras pessoas, e escolhe o jogador na inscrição.
+ * Minha conta: só o nome da conta e os avisos. Dados de enxadrista ficam em "Meus
+ * enxadristas" (account_players, migration 20261130120000): a conta cadastra ela mesma
+ * e outras pessoas, e escolhe o enxadrista na inscrição.
  */
 export default function AccountPage() {
   const router = useRouter();
@@ -94,12 +94,12 @@ export default function AccountPage() {
       </div>
 
       <div className="card mt-4 p-5">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Meus jogadores</h2>
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Meus enxadristas</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o jogador.
+          Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o enxadrista.
         </p>
         <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
-          Gerenciar jogadores →
+          Gerenciar enxadristas →
         </Link>
       </div>
 

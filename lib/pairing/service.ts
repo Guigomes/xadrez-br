@@ -46,7 +46,7 @@ export async function generateRoundDraft(
     .from('tournament_players')
     .select('id, initial_ranking, status, joined_at_round, players(full_name, sex, fide_id, birth_year, federation, rating_std, rating_rpd, rating_blz)')
     .eq('pairing_group_id', groupId);
-  if (!tps?.length) throw new GenerateError('NO_PLAYERS', 'Grupo sem jogadores');
+  if (!tps?.length) throw new GenerateError('NO_PLAYERS', 'Grupo sem enxadristas');
 
   const players: TrfPlayer[] = tps.map((tp: any) => ({
     tpId: tp.id,
@@ -75,7 +75,7 @@ export async function generateRoundDraft(
     }
   }
   if (players.some((p) => !p.startno)) {
-    throw new GenerateError('NO_RANKING', 'Jogadores sem ranking inicial — gere o seed do grupo antes de parear.');
+    throw new GenerateError('NO_RANKING', 'Enxadristas sem ranking inicial — gere o seed do grupo antes de parear.');
   }
 
   let boards: GenerateResult['boards'];
@@ -117,7 +117,7 @@ export async function generateRoundDraft(
 /**
  * Ausência marcada numa rodada já vem marcada na seguinte (o organizador
  * desmarca quem voltou). Roda a cada geração do rascunho da rodada `target` e
- * substitui a marcação de `target + 1` dos jogadores do grupo: a rodada
+ * substitui a marcação de `target + 1` dos enxadristas do grupo: a rodada
  * seguinte só é preparada depois de esta terminar, então nada marcado à mão
  * nela é sobrescrito. Melhor esforço — falha aqui não desfaz o rascunho.
  */
@@ -151,7 +151,7 @@ function bergerBoards(players: TrfPlayer[], target: number): GenerateResult['boa
     throw new GenerateError('RR_COMPLETE',
       `Rodízio completo: são apenas ${total} rodada(s) — todos já se enfrentam uma vez.`);
   }
-  // slot 1..n → jogador por ordem de seed; slot nEven (ímpar) = fantasma → folga
+  // slot 1..n → enxadrista por ordem de seed; slot nEven (ímpar) = fantasma → folga
   const tpOf = (slot: number): string | null =>
     slot >= 1 && slot <= n ? sorted[slot - 1].tpId : null;
 
@@ -275,7 +275,7 @@ export async function exportGroupTrf(
     .from('tournament_players')
     .select('id, initial_ranking, status, joined_at_round, players(full_name, sex, fide_id, birth_year, federation, rating_std, rating_rpd, rating_blz)')
     .eq('pairing_group_id', groupId);
-  if (!tps?.length) throw new GenerateError('NO_PLAYERS', 'Grupo sem jogadores');
+  if (!tps?.length) throw new GenerateError('NO_PLAYERS', 'Grupo sem enxadristas');
 
   const { data: standings } = await supabase
     .from('standings').select('tournament_player_id, rank').eq('tournament_id', t.id);
@@ -295,7 +295,7 @@ export async function exportGroupTrf(
     rank: rankByTp.get(tp.id) ?? null,
   }));
   if (players.some((p) => !p.startno)) {
-    throw new GenerateError('NO_RANKING', 'Jogadores sem ranking inicial — gere o seed do grupo.');
+    throw new GenerateError('NO_RANKING', 'Enxadristas sem ranking inicial — gere o seed do grupo.');
   }
 
   let games: TrfGame[] = [];

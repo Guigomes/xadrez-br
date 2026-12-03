@@ -192,7 +192,7 @@ export function SeriesForm({
           <div>
             <h2 className="font-semibold text-gray-900 dark:text-gray-100">Desempate do festival</h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Aplicado quando dois jogadores somam a mesma pontuação de festival. Não confundir
+              Aplicado quando dois enxadristas somam a mesma pontuação de festival. Não confundir
               com o desempate de xadrez de cada torneio (Buchholz e companhia), que decide a
               colocação dentro da etapa.
             </p>

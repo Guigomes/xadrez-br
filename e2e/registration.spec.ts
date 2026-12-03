@@ -6,16 +6,16 @@ import { dismissTour, loginByEmail, deleteUserByEmail } from './utils/auth';
 import { adminClient } from './utils/admin';
 
 /**
- * Inscrição e aprovação de jogadores pela tela.
+ * Inscrição e aprovação de enxadristas pela tela.
  *
  * Organizador cria e abre o torneio; três inscrições chegam pelo link público:
- * duas sem conta (uma será rejeitada) e uma de jogador logado. O organizador
+ * duas sem conta (uma será rejeitada) e uma de enxadrista logado. O organizador
  * aprova duas e rejeita uma com motivo. Confere no banco: participantes
  * criados no grupo, status das inscrições, motivo da rejeição e o vínculo
- * VERIFICADO entre a conta do jogador logado e o cadastro dele (é o que libera
+ * VERIFICADO entre a conta do enxadrista logado e o cadastro dele (é o que libera
  * a Minha área e a foto). Tudo criado aqui é apagado no fim.
  */
-test.describe('inscrição e aprovação de jogadores', () => {
+test.describe('inscrição e aprovação de enxadristas', () => {
   let org: TestOrganizer;
   const run = Date.now();
   const anon = `E2E Inscrito Anônimo ${run}`;

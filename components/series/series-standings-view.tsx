@@ -64,14 +64,14 @@ export function SeriesStandingsView({ slug, showRecalculate }: Props) {
       {loadingRows ? (
         <PageSpinner />
       ) : !rows?.length ? (
-        <EmptyState icon="📊" title="Nenhum jogador neste ranking" />
+        <EmptyState icon="📊" title="Nenhum enxadrista neste ranking" />
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
                 <th className="px-3 py-2 text-right">#</th>
-                <th className="px-3 py-2">Jogador</th>
+                <th className="px-3 py-2">Enxadrista</th>
                 <th className="px-3 py-2 text-right">Pontos</th>
                 <th className="px-3 py-2 text-right">Etapas</th>
                 <th className="px-3 py-2 text-right hidden sm:table-cell">Melhor</th>
@@ -97,7 +97,7 @@ export function SeriesStandingsView({ slug, showRecalculate }: Props) {
       )}
 
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        Clique num jogador para ver quanto ele fez em cada etapa. &quot;Xadrez&quot; é a soma dos
+        Clique num enxadrista para ver quanto ele fez em cada etapa. &quot;Xadrez&quot; é a soma dos
         pontos ganhos no tabuleiro, usada só como desempate.
       </p>
     </div>
@@ -141,7 +141,7 @@ function PlayerRow({
   onToggle: () => void;
 }) {
   // Só busca o detalhamento da linha aberta — a tabela pode ter centenas de
-  // jogadores e uma consulta por linha seria absurda.
+  // enxadristas e uma consulta por linha seria absurda.
   const { data: breakdown } = useSeriesBreakdown(
     open ? seriesId : undefined,
     open ? row.identity_key : undefined,

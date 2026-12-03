@@ -81,7 +81,7 @@ export function useApproveRegistration(tournamentId: string) {
       });
       if (error) throw new Error(`Erro ao aprovar inscrição: ${error.message}`);
 
-      // Consulta automática do rating CBX assim que o jogador entra no
+      // Consulta automática do rating CBX assim que o enxadrista entra no
       // torneio — pedido do usuário: tira o botão manual da lista de
       // participantes (players/page.tsx), a consulta acontece sozinha aqui
       // e no cadastro manual. approve_registration (RPC, migration 020) cria

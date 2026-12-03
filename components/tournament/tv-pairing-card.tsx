@@ -70,7 +70,7 @@ function PlayerName({ side, title, name, rating, fideRating, score, winner }: {
       <div className="min-w-0">
         <p data-tv-name className={`break-words text-lg leading-tight sm:text-xl xl:text-[1.375rem] ${winner ? 'font-bold' : 'font-medium'}`}>
           {title && <span className="mr-1 text-sm font-semibold text-amber-600 sm:text-base">{title}</span>}
-          {name || 'Jogador não informado'}
+          {name || 'Enxadrista não informado'}
           {winner && <span data-tv-trophy aria-label="Vencedor" className="ml-2 inline-block origin-bottom text-[1.2em] leading-none text-amber-600">🏆</span>}
         </p>
         <PlayerScoreSummary rating={rating} fideRating={fideRating} score={score} className="text-xs leading-4 font-medium text-gray-500 sm:text-sm sm:leading-4" />

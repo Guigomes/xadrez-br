@@ -52,7 +52,7 @@ export default async function RegisterPage({ params }: Props) {
   if (!pageData) notFound();
   const { tournament } = pageData;
 
-  // Categorias e jogadores da conta (preenchem o formulário) são independentes entre si.
+  // Categorias e enxadristas da conta (preenchem o formulário) são independentes entre si.
   const [{ data: categoryRows }, { data: accountPlayerRows }, { count: pendingCount }, { count: playerCount }, { data: accountProfile }, { data: myRegistrations }] = await Promise.all([
     supabase
       .from('tournament_categories')

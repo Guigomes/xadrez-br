@@ -59,7 +59,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Informações básicas',
     body:
       'Nome, cidade e local aparecem na página pública do torneio — é por eles que os ' +
-      'jogadores vão te encontrar. A descrição aceita texto livre: regulamento, premiação, o que quiser.',
+      'enxadristas vão te encontrar. A descrição aceita texto livre: regulamento, premiação, o que quiser.',
   },
   {
     id: 'organizacao',
@@ -87,7 +87,7 @@ export const TOUR_STEPS: TourStep[] = [
     body:
       'Responda "Não" se cobrar inscrição — aparecem os campos de valor e se o comprovante de ' +
       'pagamento é obrigatório pra aprovar. Sem comprovante, você aprova só de olho no que o ' +
-      'jogador declarou.',
+      'enxadrista declarou.',
   },
   {
     id: 'gerenciamento',
@@ -96,7 +96,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Ranking e desempate',
     body:
       'O rating escolhido aqui ordena o ranking inicial, que é o que gera os pareamentos. ' +
-      'A ordem de desempate decide quem fica na frente quando dois jogadores terminam com os ' +
+      'A ordem de desempate decide quem fica na frente quando dois enxadristas terminam com os ' +
       'mesmos pontos — na dúvida, deixe o padrão. Clique em "Dúvidas sobre o desempate?" pra ' +
       'entender cada critério.',
   },
@@ -151,7 +151,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'pergunta-feminina',
     title: 'Classificação feminina?',
     body:
-      'Ela se combina com as outras. Marcando idade e feminina, uma jogadora de 15 anos entra ' +
+      'Ela se combina com as outras. Marcando idade e feminina, uma enxadrista de 15 anos entra ' +
       'em "Sub-17 Feminino" — só nela, mais o geral. Cada pessoa fica em exatamente uma ' +
       'classificação.',
   },
@@ -194,7 +194,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'link-inscricao',
     title: 'Agora falta gente',
     body:
-      'Copie este link e mande para os jogadores — eles se inscrevem sozinhos e a inscrição ' +
+      'Copie este link e mande para os enxadristas — eles se inscrevem sozinhos e a inscrição ' +
       'aparece aqui embaixo pra você aprovar.',
   },
   {

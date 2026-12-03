@@ -29,14 +29,14 @@ export interface Medalist {
   tpId: string;
 }
 
-/** Atleta da cidade no festival (para a lista "Ver jogadores"). */
+/** Atleta da cidade no festival (para a lista "Ver enxadristas"). */
 export interface CityAthlete {
   id: string;
   name: string;
   /** Categoria na última etapa disputada. */
   section: string;
   stages: number;
-  /** Última participação, para o link da página do jogador. */
+  /** Última participação, para o link da página do enxadrista. */
   last: { stageSlug: string; tpId: string } | null;
   /** Colocação na categoria em cada etapa, na ordem das etapas (null = não jogou). */
   places: (number | null)[];

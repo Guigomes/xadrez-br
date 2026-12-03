@@ -17,10 +17,10 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 const localPlayer = {
-  full_name: 'Jogador do Gambito', birth_year: null, sex: null, state: null, city: null,
+  full_name: 'Enxadrista do Gambito', birth_year: null, sex: null, state: null, city: null,
   federation: 'BRA', fide_id: null, club_or_school: null,
 };
-const cbxPlayer = { playerName: 'Jogador da CBX', birthYear: 2011, state: 'MS', fideId: '12345' };
+const cbxPlayer = { playerName: 'Enxadrista da CBX', birthYear: 2011, state: 'MS', fideId: '12345' };
 
 const get = (params = 'id=789&fallbackOnly=1') =>
   GET(new NextRequest(`https://example.test/api/players/cbx-lookup?${params}`));

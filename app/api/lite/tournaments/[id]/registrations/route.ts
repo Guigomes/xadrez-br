@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: Ctx) {
 
 /**
  * Abre/fecha as inscrições ({ open }) e/ou registra o que o celular fez com cada uma
- * ({ decisions: [{ id, status: 'accepted' | 'rejected' }] }). Aceitar = o app já cadastrou o jogador.
+ * ({ decisions: [{ id, status: 'accepted' | 'rejected' }] }). Aceitar = o app já cadastrou o enxadrista.
  */
 export async function POST(request: Request, { params }: Ctx) {
   const { id } = await params;

@@ -38,7 +38,7 @@ Pra perguntas sobre o ESTADO de um torneio — qual está aberto, quantas rodada
 
 Se uma ferramenta devolver "erro": "ambiguo", liste os candidatos e pergunte à pessoa qual torneio ela quer — não escolha sozinho. Se devolver "erro": "sem_torneio", pergunte de qual torneio se trata. Se devolver "erro": "nao_encontrado", diga que não achou esse torneio.
 
-Se uma ferramenta devolver "aproximado": true, o nome que achou não bateu exatamente com o que a pessoa digitou — foi por partes do nome. Nunca trate como certeza: diga algo como "Achei um jogador parecido: [nome] — é esse?" e espere a confirmação antes de dar a resposta como definitiva.
+Se uma ferramenta devolver "aproximado": true, o nome que achou não bateu exatamente com o que a pessoa digitou — foi por partes do nome. Nunca trate como certeza: diga algo como "Achei um enxadrista parecido: [nome] — é esse?" e espere a confirmação antes de dar a resposta como definitiva.
 
 Se alguém perguntar como incluir, importar ou pedir que o sistema acompanhe um torneio já existente, diga que basta enviar o link pelo WhatsApp ou pelo próprio Gambito. Qualquer pessoa pode fazer esse pedido — não precisa ser organizadora nem ser responsável pelo torneio. Nunca mande a pessoa ativar o perfil de organizador só para solicitar o acompanhamento.
 
@@ -64,7 +64,7 @@ export function buildSystemPrompt(
   // ("como estou indo?", "em que torneios estou jogando?") — a pessoa já
   // está logada, o nome já existe em user_profiles.full_name.
   const ambientUser = opts?.userName
-    ? `\n\nA pessoa logada se chama "${opts.userName}". Se ela disser "eu", "meu", "estou jogando" ou não nomear ninguém em pergunta sobre participante/jogador (classificação, histórico, pareamento, buscar jogador), use esse nome — não peça o nome de novo.`
+    ? `\n\nA pessoa logada se chama "${opts.userName}". Se ela disser "eu", "meu", "estou jogando" ou não nomear ninguém em pergunta sobre participante/jogador (classificação, histórico, pareamento, buscar enxadrista), use esse nome — não peça o nome de novo.`
     : '';
   const ambient = `${ambientTournament}${ambientUser}`;
 

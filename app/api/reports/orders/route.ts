@@ -8,11 +8,11 @@ import { loadReportCandidates } from '@/lib/reports/candidates';
 
 // Pedido de relatório de desempenho (plano de monetização, frente 1).
 // Regras que esta rota garante, e que o cliente não pode contornar:
-//  - só usuário logado, e só de jogador com vínculo VERIFICADO na conta
+//  - só usuário logado, e só de enxadrista com vínculo VERIFICADO na conta
 //    (user_player_links) — nunca por nome;
-//  - o jogador precisa ter de fato jogado o torneio pedido, com ao menos uma
+//  - o enxadrista precisa ter de fato jogado o torneio pedido, com ao menos uma
 //    partida com lances (PGN) — sem lances não há relatório;
-//  - aceite do responsável é obrigatório (muitos jogadores são menores);
+//  - aceite do responsável é obrigatório (muitos enxadristas são menores);
 //  - preço e cobrança vêm do servidor (app_settings + billing_enabled), nunca
 //    do corpo da requisição.
 
@@ -28,11 +28,11 @@ export async function POST(request: NextRequest) {
   };
 
   if (!playerId || (!tournamentId && !historyTournamentId) || (tournamentId && historyTournamentId)) {
-    return NextResponse.json({ error: 'Informe o jogador e um torneio.' }, { status: 400 });
+    return NextResponse.json({ error: 'Informe o enxadrista e um torneio.' }, { status: 400 });
   }
   if (guardianConsent !== true) {
     return NextResponse.json(
-      { error: 'É preciso confirmar que o jogador, ou o responsável legal, autoriza o relatório.' },
+      { error: 'É preciso confirmar que o enxadrista, ou o responsável legal, autoriza o relatório.' },
       { status: 400 }
     );
   }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     .from('user_player_links').select('player_id')
     .eq('user_id', user.id).eq('player_id', playerId).eq('status', 'verified').maybeSingle();
   if (!link) {
-    return NextResponse.json({ error: 'Este jogador não está vinculado à sua conta.' }, { status: 403 });
+    return NextResponse.json({ error: 'Este enxadrista não está vinculado à sua conta.' }, { status: 403 });
   }
 
   const kind = tournamentId ? 'live' : 'history';
@@ -51,11 +51,11 @@ export async function POST(request: NextRequest) {
   const candidate = (await loadReportCandidates(admin, [playerId]))
     .find((c) => c.kind === kind && c.tournamentId === wanted);
   if (!candidate) {
-    return NextResponse.json({ error: 'Este jogador não participou do torneio escolhido.' }, { status: 422 });
+    return NextResponse.json({ error: 'Este enxadrista não participou do torneio escolhido.' }, { status: 422 });
   }
   if (!candidate.pgnGames) {
     return NextResponse.json(
-      { error: 'Nenhuma partida deste jogador no torneio tem os lances registrados, então não há o que analisar.' },
+      { error: 'Nenhuma partida deste enxadrista no torneio tem os lances registrados, então não há o que analisar.' },
       { status: 422 }
     );
   }
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     .single();
   if (insertError || !order) {
     if ((insertError as { code?: string } | null)?.code === '23505') {
-      return NextResponse.json({ error: 'Você já tem um pedido ativo para este jogador e torneio.' }, { status: 409 });
+      return NextResponse.json({ error: 'Você já tem um pedido ativo para este enxadrista e torneio.' }, { status: 409 });
     }
     console.error('[reports/orders] insert falhou:', insertError);
     return NextResponse.json({ error: 'Não foi possível registrar o pedido.' }, { status: 500 });

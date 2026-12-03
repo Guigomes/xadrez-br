@@ -11,7 +11,7 @@ import {
 } from 'chess-viewer-cron-import/lib';
 
 // Torneio com muitos grupos leva perto de 1 a 2 minutos (cada grupo baixa
-// jogadores, rodadas e classificação do chess-results).
+// enxadristas, rodadas e classificação do chess-results).
 export const maxDuration = 300;
 
 const CONCURRENCY = 3;

@@ -17,7 +17,7 @@ beforeEach(() => vi.stubGlobal('React', React));
 afterEach(() => vi.unstubAllGlobals());
 const options: PodiumOption[] = [{
   id: 'group:all', label: 'Absoluto', players: [1, 2, 3].map((position) => ({
-    position, playerId: `player-${position}`, name: `Jogador Nome Completo ${position}`, fideName: null,
+    position, playerId: `player-${position}`, name: `Enxadrista Nome Completo ${position}`, fideName: null,
     title: null, points: 4 - position / 2,
   })),
 }, { id: 'group:category:sub10', label: 'Sub-10', players: [] }];
@@ -31,13 +31,13 @@ describe('podium presentation UI', () => {
     expect($('label[for="podium-category"]').text()).toBe('Pódio de');
     expect($('#podium-category option').map((_, option) => $(option).text()).get()).toEqual(['Absoluto', 'Sub-10']);
     expect($('button').map((_, button) => $(button).text()).get()).toEqual(['Iniciar apresentação', 'Mostrar pódio completo']);
-    expect($('div[aria-hidden="true"]').filter((_, el) => $(el).text().includes('Jogador Nome Completo'))).toHaveLength(3);
+    expect($('div[aria-hidden="true"]').filter((_, el) => $(el).text().includes('Enxadrista Nome Completo'))).toHaveLength(3);
     expect($('[role="status"]').text()).toContain('3º lugar');
   });
   it('places silver left, gold in the center and bronze right; preserves full names', () => {
     const $ = render();
     expect($('[role="group"] [aria-label$="lugar"]').map((_, element) => $(element).attr('aria-label')).get()).toEqual(['2º lugar', '1º lugar', '3º lugar']);
-    expect($('[role="group"]').text()).toContain('Jogador Nome Completo 1');
+    expect($('[role="group"]').text()).toContain('Enxadrista Nome Completo 1');
     expect($('.truncate')).toHaveLength(0);
   });
   it('uses the existing pawn and scoped image endpoint, never a direct private bucket URL', () => {

@@ -80,9 +80,9 @@ export function ReportOrderForm({ players, tournaments, priceLabel, requiresPaym
   if (!players.length) {
     return (
       <p className="rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-        Para pedir um relatório, o jogador precisa estar confirmado na sua conta: isso acontece
-        quando a organização aprova uma inscrição dele feita pela sua conta, escolhendo o jogador
-        em Meus jogadores.
+        Para pedir um relatório, o enxadrista precisa estar confirmado na sua conta: isso acontece
+        quando a organização aprova uma inscrição dele feita pela sua conta, escolhendo o enxadrista
+        em Meus enxadristas.
       </p>
     );
   }
@@ -90,16 +90,16 @@ export function ReportOrderForm({ players, tournaments, priceLabel, requiresPaym
   return (
     <form onSubmit={submit} className="space-y-4">
       {players.length > 1 && (
-        <Select label="Jogador" value={playerId} onChange={(e) => { setPlayerId(e.target.value); setTournamentKey(''); }}>
+        <Select label="Enxadrista" value={playerId} onChange={(e) => { setPlayerId(e.target.value); setTournamentKey(''); }}>
           {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
       )}
       {players.length === 1 && (
-        <p className="text-sm text-gray-700 dark:text-gray-300">Jogador: <strong>{players[0].name}</strong></p>
+        <p className="text-sm text-gray-700 dark:text-gray-300">Enxadrista: <strong>{players[0].name}</strong></p>
       )}
 
       <Select label="Torneio" value={tournamentKey} onChange={(e) => setTournamentKey(e.target.value)} required>
-        <option value="">{options.length ? 'Escolha o torneio…' : 'Nenhum torneio encontrado para este jogador'}</option>
+        <option value="">{options.length ? 'Escolha o torneio…' : 'Nenhum torneio encontrado para este enxadrista'}</option>
         {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
       </Select>
 
@@ -111,7 +111,7 @@ export function ReportOrderForm({ players, tournaments, priceLabel, requiresPaym
       <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
         <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
         <span>
-          Autorizo a produção deste relatório com as partidas do jogador. Se o jogador for menor de idade,
+          Autorizo a produção deste relatório com as partidas do enxadrista. Se o enxadrista for menor de idade,
           declaro ser o responsável legal e concordar com o uso dos dados da partida para esse fim.
         </span>
       </label>

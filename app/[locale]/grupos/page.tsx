@@ -16,7 +16,7 @@ type GroupRow = { id: string; name: string; kind: GroupKind; school_id: string |
 
 /**
  * Área do professor (docs/plano-perfil-professor.md): escolas, grupos (escola, turma ou
- * particulares) e alunos. O aluno é uma ficha da conta ou um jogador do cadastro; pode
+ * particulares) e alunos. O aluno é uma ficha da conta ou um enxadrista do cadastro; pode
  * estar em vários grupos e com outros professores.
  */
 export default async function GruposPage() {

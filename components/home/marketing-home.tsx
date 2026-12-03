@@ -17,7 +17,7 @@ import { todayInBrazil } from '@/lib/utils/date';
  * e a home refletia isso, mas o núcleo hoje é criar e rodar torneios nativos —
  * quem chega aqui precisa entender em 5 segundos que dá pra montar um torneio,
  * não só assistir a um. Acompanhar continua existindo (é o que traz o público
- * jogador), só que como caminho secundário.
+ * enxadrista), só que como caminho secundário.
  *
  * É a home de TODO MUNDO agora — anônimo, logado-não-organizador e organizador.
  * O organizador não tem mais home separada: recebe o próprio dashboard pelo slot
@@ -35,12 +35,12 @@ const STEPS = [
   {
     n: 2,
     title: 'Defina as classificações',
-    body: 'Sub-12, feminino, faixa de rating — marque o que usar e cada jogador cai na categoria certa sozinho.',
+    body: 'Sub-12, feminino, faixa de rating — marque o que usar e cada enxadrista cai na categoria certa sozinho.',
   },
   {
     n: 3,
     title: 'Abra as inscrições',
-    body: 'Compartilhe o link. Os jogadores se inscrevem sozinhos e você aprova com um clique.',
+    body: 'Compartilhe o link. Os enxadristas se inscrevem sozinhos e você aprova com um clique.',
   },
   {
     n: 4,
@@ -58,7 +58,7 @@ const FEATURES = [
   {
     icon: '🔗',
     title: 'Link de inscrição',
-    body: 'Os jogadores preenchem os próprios dados. Você só aprova.',
+    body: 'Os enxadristas preenchem os próprios dados. Você só aprova.',
   },
   {
     icon: '🏷️',
@@ -68,7 +68,7 @@ const FEATURES = [
   {
     icon: '📱',
     title: 'Página pública ao vivo',
-    body: 'Jogadores e família acompanham mesa e resultado pelo celular.',
+    body: 'Enxadristas e família acompanham mesa e resultado pelo celular.',
   },
   {
     icon: '🔄',
@@ -414,7 +414,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
               href="/jogadores"
               className="text-sm font-medium text-gray-600 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
             >
-              Sou jogador, quero buscar meu histórico →
+              Sou enxadrista, quero buscar meu histórico →
             </Link>
           </div>
         </div>

@@ -19,7 +19,7 @@ const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().rep
 export function parseRegistration(raw: unknown, now = new Date()): RegistrationInput | { error: string } {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const name = clean(b.name, 120);
-  if (name.length < 3 || !/\p{L}/u.test(name)) return { error: 'Informe o nome completo do jogador.' };
+  if (name.length < 3 || !/\p{L}/u.test(name)) return { error: 'Informe o nome completo do enxadrista.' };
 
   const year = now.getFullYear();
   const birthYear = b.birthYear === '' || b.birthYear == null ? null : Number(b.birthYear);

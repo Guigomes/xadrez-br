@@ -8,7 +8,7 @@ export function normalizeSearchText(s: string): string {
 }
 
 /**
- * Busca de jogador por nome, usada nos campos de busca da classificação e
+ * Busca de enxadrista por nome, usada nos campos de busca da classificação e
  * das rodadas. Com menos de 3 caracteres digitados o filtro fica inerte
  * (retorna true pra qualquer nome) — pedido explícito: 1-2 letras casam
  * gente demais numa lista grande pra servir de filtro.

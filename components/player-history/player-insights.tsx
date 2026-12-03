@@ -27,7 +27,7 @@ export function PlayerInsights({ games }: { games: HGame[] }) {
         <p className="font-medium text-gray-900 dark:text-gray-100">Estatísticas avançadas</p>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Aproveitamento por cor, ritmo e força do adversário, performance por torneio e evolução do rating
-          fazem parte da assinatura Jogador+.
+          fazem parte da assinatura Enxadrista+.
         </p>
       </div>
     );
@@ -64,7 +64,7 @@ export function PlayerInsights({ games }: { games: HGame[] }) {
       {perf.some((p) => p.performance !== null) && (
         <Block
           title="Performance por torneio"
-          note="Performance = média dos adversários com rating + diferença pelo aproveitamento contra eles (fórmula do Elo, limitada a ±800). Rating do jogador: o da época no arquivo histórico; nos torneios do site, o atual do cadastro."
+          note="Performance = média dos adversários com rating + diferença pelo aproveitamento contra eles (fórmula do Elo, limitada a ±800). Rating do enxadrista: o da época no arquivo histórico; nos torneios do site, o atual do cadastro."
         >
           <PerformanceChart perf={perf.filter((p) => p.performance !== null)} />
           <div className="overflow-x-auto">
@@ -133,7 +133,7 @@ function Bar({ label, t }: { label: string; t: Tally }) {
   );
 }
 
-/** Linha: rating do jogador; pontos: performance em cada torneio (ordem cronológica). */
+/** Linha: rating do enxadrista; pontos: performance em cada torneio (ordem cronológica). */
 function PerformanceChart({ perf }: { perf: TournamentPerformance[] }) {
   if (perf.length < 2) return null;
   const W = 640, H = 180, PAD = 28;
@@ -146,7 +146,7 @@ function PerformanceChart({ perf }: { perf: TournamentPerformance[] }) {
   return (
     <figure className="mb-3">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto text-brand-600 dark:text-brand-400" role="img"
-        aria-label="Gráfico de performance por torneio e rating do jogador ao longo do tempo">
+        aria-label="Gráfico de performance por torneio e rating do enxadrista ao longo do tempo">
         {[min, (min + max) / 2, max].map((v) => (
           <g key={v}>
             <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} className="stroke-gray-200 dark:stroke-gray-800" strokeWidth={1} />
@@ -168,7 +168,7 @@ function PerformanceChart({ perf }: { perf: TournamentPerformance[] }) {
       </svg>
       <figcaption className="flex gap-4 text-xs text-gray-500 dark:text-gray-400">
         <span><span className="inline-block h-2 w-2 rounded-full bg-brand-500 align-middle" /> performance no torneio</span>
-        <span><span className="inline-block w-4 border-t-2 border-dashed border-gray-400 align-middle" /> rating do jogador</span>
+        <span><span className="inline-block w-4 border-t-2 border-dashed border-gray-400 align-middle" /> rating do enxadrista</span>
       </figcaption>
     </figure>
   );

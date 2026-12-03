@@ -4,9 +4,9 @@ import { ongoingResultPairingIds, previewRoundResults, type ResultSubmission } f
 
 const board = (id: string, result: RoundPairingRow['result'] = '*', isBye = false): RoundPairingRow => ({
   pairing_id: id, result, is_bye: isBye, board_number: isBye ? null : 1,
-  white_tp_id: `${id}-w`, white_name: 'Jogador de brancas', white_rating: null,
+  white_tp_id: `${id}-w`, white_name: 'Enxadrista de brancas', white_rating: null,
   white_rank: null, white_score: 0, white_title: null, white_points: null,
-  black_tp_id: isBye ? null : `${id}-b`, black_name: isBye ? 'BYE' : 'Jogador de pretas',
+  black_tp_id: isBye ? null : `${id}-b`, black_name: isBye ? 'BYE' : 'Enxadrista de pretas',
   black_rating: null, black_rank: null, black_score: 0, black_title: null,
   black_points: null, manual_override: false,
 });

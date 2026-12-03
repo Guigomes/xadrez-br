@@ -48,8 +48,8 @@ interface Props {
 }
 
 /**
- * Formulário da ficha de um jogador da conta (Meus jogadores). Digitar o ID CBX busca o
- * jogador e preenche o resto, como na inscrição.
+ * Formulário da ficha de um enxadrista da conta (Meus enxadristas). Digitar o ID CBX busca o
+ * enxadrista e preenche o resto, como na inscrição.
  */
 export function AccountPlayerForm({ player = null, defaultRelation = 'other', selfTaken = false, endpoint, onSaved, onCancel }: Props) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, selfTaken ? 'other' : defaultRelation));
@@ -74,7 +74,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (draft.full_name.trim().length < 2) { setError('Informe o nome do jogador.'); return; }
+    if (draft.full_name.trim().length < 2) { setError('Informe o nome do enxadrista.'); return; }
     const year = draft.birth_year ? Number(draft.birth_year) : null;
     if (year !== null && (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear())) {
       setError('Ano de nascimento inválido.');
@@ -100,10 +100,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
         body: JSON.stringify(endpoint && !player ? { student: body } : body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o jogador.');
+      if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o enxadrista.');
       onSaved(json.player as AccountPlayer);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar o jogador.');
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar o enxadrista.');
     } finally {
       setSaving(false);
     }
@@ -130,7 +130,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
             );
           })}
         </div>
-        {selfTaken && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sua conta já tem um jogador marcado como “eu”.</p>}
+        {selfTaken && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sua conta já tem um enxadrista marcado como “eu”.</p>}
       </fieldset>}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -163,10 +163,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
       <p className="text-xs text-gray-500 dark:text-gray-400">
         {draft.relation === 'student'
           ? 'Os dados do aluno ficam só na sua conta. Com o ID CBX ou FIDE, as partidas dele aparecem no painel do grupo.'
-          : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do jogador aparece na sua área.'}
+          : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do enxadrista aparece na sua área.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar jogador'}</Button>
+        <Button type="submit" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar enxadrista'}</Button>
         {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>}
       </div>
     </form>

@@ -61,9 +61,9 @@ export function NotifyButton({ tournamentId, activeLabel, idleLabel }: Props) {
             followedPlayerIds: [...getLocalFollowedPlayerIds(tournamentId)],
           }),
         });
-        if (!response.ok) console.error('[NotifyButton] falha ao sincronizar jogadores seguidos');
+        if (!response.ok) console.error('[NotifyButton] falha ao sincronizar enxadristas seguidos');
       } catch (error) {
-        console.error('[NotifyButton] falha ao sincronizar jogadores seguidos:', error);
+        console.error('[NotifyButton] falha ao sincronizar enxadristas seguidos:', error);
       }
     };
 

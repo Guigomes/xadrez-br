@@ -11,7 +11,7 @@ export const GROUP_KIND_LABEL: Record<GroupKind, string> = {
 
 export interface GroupMemberRow {
   member_id: string;
-  /** Ficha de aluno da conta; null quando o membro é um jogador do cadastro. */
+  /** Ficha de aluno da conta; null quando o membro é um enxadrista do cadastro. */
   account_player_id: string | null;
   /** Cadastro global (direto ou pela ficha); null em ficha ainda sem cadastro. */
   player_id: string | null;

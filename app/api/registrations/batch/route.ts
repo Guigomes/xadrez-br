@@ -98,8 +98,8 @@ export async function POST(request: NextRequest) {
       payment_receipt_path: item.payment_receipt_path ?? null,
       email,
       phone,
-      // Ficha da conta: o banco marca 'student' e a aprovação liga só a ficha. Jogador do
-      // cadastro sem ficha: inscrição de outra pessoa, que não liga a conta ao jogador.
+      // Ficha da conta: o banco marca 'student' e a aprovação liga só a ficha. Enxadrista do
+      // cadastro sem ficha: inscrição de outra pessoa, que não liga a conta ao enxadrista.
       account_player_id: student.account_player_id,
       registrant_choice: student.account_player_id ? 'student' : 'other',
     });

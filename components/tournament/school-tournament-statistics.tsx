@@ -30,7 +30,7 @@ function formatPerformanceGroup(label: string) {
 }
 
 function formatPlayerCount(value: number) {
-  return `${value} ${value === 1 ? 'jogador' : 'jogadores'}`;
+  return `${value} ${value === 1 ? 'enxadrista' : 'enxadristas'}`;
 }
 
 function ParticipationChart({
@@ -214,7 +214,7 @@ function StateDetail({ state, slug }: { state: StateStatistic; slug: string }) {
             <span>
               <span className="block font-bold text-gray-900 dark:text-gray-100">Presença por categoria</span>
               <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                Número de jogadores e média de pontos em cada categoria.
+                Número de enxadristas e média de pontos em cada categoria.
               </span>
             </span>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">

@@ -95,7 +95,7 @@ describe('player details on round lists', () => {
     mocks.byes.add('white');
     const $ = load(renderToStaticMarkup(native()));
     expect($('[role="alert"]').text()).toContain('O emparceiramento precisa ser atualizado.');
-    expect($.text()).toContain('As trocas manuais de jogadores serão substituídas');
+    expect($.text()).toContain('As trocas manuais de enxadristas serão substituídas');
     expect($('button').filter((_, el) => $(el).text() === 'Atualizar emparceiramento')).toHaveLength(1);
     expect($('button').filter((_, el) => $(el).text() === 'Publicar rodada').attr('disabled')).toBeDefined();
     expect(mocks.generate).not.toHaveBeenCalled();

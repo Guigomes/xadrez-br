@@ -155,7 +155,7 @@ export default function NewTournamentPage() {
         <div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Classificação</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Ranking de premiação: cada jogador cai numa faixa (ou só no Absoluto),
+            Ranking de premiação: cada enxadrista cai numa faixa (ou só no Absoluto),
             classificado automaticamente pelos próprios dados — idade, rating e sexo.
           </p>
         </div>
@@ -191,7 +191,7 @@ export default function NewTournamentPage() {
             onToggle={() => { setRatingOn((v) => !v); if (ratingOn) setRatingBands([]); }}
           >
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              Rating não é pedido na inscrição pública — preencha em Participantes pra cada jogador que precisar.
+              Rating não é pedido na inscrição pública — preencha em Participantes pra cada enxadrista que precisar.
             </p>
             <div className="flex flex-wrap gap-1.5">
               {RATING_PRESETS.map((p) => (
@@ -232,7 +232,7 @@ export default function NewTournamentPage() {
               onToggle={() => setAbsoluteOn((v) => !v)}
               hint={
                 <>
-                  O absoluto é o ranking que atravessa todas as faixas — todo jogador aparece nele.
+                  O absoluto é o ranking que atravessa todas as faixas — todo enxadrista aparece nele.
                   Respondendo &quot;não&quot;, a classificação mostra só as faixas acima.
                 </>
               }

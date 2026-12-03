@@ -6,7 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * O que o aparelho acompanha (lista completa, substitui a anterior): torneios do site e, em cada
- * um, os jogadores seguidos. Identificado só pelo token (o token já foi registrado em
+ * um, os enxadristas seguidos. Identificado só pelo token (o token já foi registrado em
  * /api/lite/push/register); acompanhar não exige conta.
  */
 export async function PUT(request: Request) {

@@ -35,7 +35,7 @@ const STATUS_COLOR: Record<ReportOrderStatus, string> = {
 const INCLUDES = [
   'Precisão (estilo Lichess) e gráfico de vantagem de cada partida, analisadas com Stockfish.',
   'Momentos-chave com tabuleiros: onde a partida virou.',
-  'Versão técnica para o treinador e resumo em linguagem simples para o jogador.',
+  'Versão técnica para o treinador e resumo em linguagem simples para o enxadrista.',
   'Plano de melhoria e puzzles com respostas.',
 ];
 
@@ -62,7 +62,7 @@ export default async function RelatoriosPage() {
       .map((l: { players: { id: string; full_name: string } }) => ({ id: l.players.id, name: l.players.full_name }));
     const playerIds = players.map((p) => p.id);
 
-    // Só torneios com ao menos uma partida do jogador com lances: sem PGN não há o que analisar.
+    // Só torneios com ao menos uma partida do enxadrista com lances: sem PGN não há o que analisar.
     const candidates = await loadReportCandidates(admin, playerIds);
     for (const c of candidates) {
       if (!c.pgnGames) continue;
@@ -87,7 +87,7 @@ export default async function RelatoriosPage() {
       <header>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Relatório de desempenho</h1>
         <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Uma análise completa das partidas do jogador em um torneio, feita para ajudar a evoluir.
+          Uma análise completa das partidas do enxadrista em um torneio, feita para ajudar a evoluir.
         </p>
         <ul className="mt-4 list-disc pl-5 space-y-1 text-sm text-gray-700 dark:text-gray-300">
           {INCLUDES.map((item) => <li key={item}>{item}</li>)}
@@ -102,7 +102,7 @@ export default async function RelatoriosPage() {
       {!user ? (
         <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            Entre na sua conta para pedir um relatório do jogador vinculado a você.
+            Entre na sua conta para pedir um relatório do enxadrista vinculado a você.
           </p>
           <Link href="/entrar?next=/relatorios" className="mt-3 inline-block text-sm font-medium text-brand-600 dark:text-brand-400 underline">
             Entrar

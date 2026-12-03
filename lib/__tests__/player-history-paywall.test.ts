@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithChildren<{ href: string }>) => React.createElement('a', props, children) }));
 vi.mock('@/lib/hooks/use-player', () => ({
-  usePlayer: () => ({ data: { full_name: 'Jogador', rating_rpd: 1700, cbx_id: '123' } }),
+  usePlayer: () => ({ data: { full_name: 'Enxadrista', rating_rpd: 1700, cbx_id: '123' } }),
   usePlayerProfilePhoto: () => ({ data: null }),
   usePlayerTournaments: () => ({ data: [{ id: 'participant', current_rank: 1, current_score: 2, tournament: { name: 'Torneio público', slug: 'publico', status: 'finished', start_date: '2026-11-01' } }] }),
 }));
@@ -50,7 +50,7 @@ describe('full history paywall', () => {
   const render = () => load(renderToStaticMarkup(React.createElement(PlayerProfileView, { id: 'player' })));
   it('keeps the basic profile/public tournament links but never renders cached subscriber history to free accounts', () => {
     const $ = render();
-    expect($.text()).toContain('Jogador'); expect($.text()).toContain('1700');
+    expect($.text()).toContain('Enxadrista'); expect($.text()).toContain('1700');
     expect($('a[href="/torneios/publico/jogadores/participant"]')).toHaveLength(1);
     expect($.text()).toMatch(/R\$\s*4,99\/mês/);
     expect($('a[href="/planos"]')).toHaveLength(1);

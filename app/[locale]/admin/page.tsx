@@ -46,7 +46,7 @@ export default async function AdminDashboard({
       // ir pro topo.
       .order('start_date', { ascending: false })
       .order('created_at', { ascending: false }),
-    // Conta sem nenhum jogador cadastrado: boas-vindas "Quem vai jogar?".
+    // Conta sem nenhum enxadrista cadastrado: boas-vindas "Quem vai jogar?".
     supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user!.id),
   ]);
 

@@ -223,7 +223,7 @@ export default function AdminPlayersPage({ params }: Props) {
 
       {unclassified.length > 0 && (
         <p className="mb-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-          ⚠ {unclassified.length} jogador{unclassified.length !== 1 ? 'es' : ''} sem classificação —
+          ⚠ {unclassified.length} enxadrista{unclassified.length !== 1 ? 's' : ''} sem classificação —
           falta ano de nascimento{classificationDims.includes('rating') ? ', rating' : ''}
           {classificationDims.includes('sex') ? ' ou sexo' : ''}. Corrija na lista abaixo.
         </p>

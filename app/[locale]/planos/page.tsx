@@ -34,9 +34,9 @@ export default function PlanosPage() {
     <div className="container-app py-8 max-w-4xl">
       <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Planos</h1>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-        Escolha entre organizar torneios, consultar o histórico completo dos jogadores
+        Escolha entre organizar torneios, consultar o histórico completo dos enxadristas
         {plans.some((p) => p.code === 'teacher') ? ' ou acompanhar seus alunos' : ''}.
-        {organizerOnSale && ' Até 20 jogadores sem assinatura; acima disso, a conta responsável pelo torneio precisa de uma assinatura ativa de Organizador.'}
+        {organizerOnSale && ' Até 20 enxadristas sem assinatura; acima disso, a conta responsável pelo torneio precisa de uma assinatura ativa de Organizador.'}
       </p>
       {paid.some((p) => !p.onSale) && (
         <p role="status" className="mb-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
@@ -52,7 +52,7 @@ export default function PlanosPage() {
             <div>
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">{plan.name}</h2>
               {plan.description && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{!catalog?.globalBilling && plan.code === 'free' ? 'Organize torneios com até 20 jogadores, sem assinatura.' : plan.description}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{!catalog?.globalBilling && plan.code === 'free' ? 'Organize torneios com até 20 enxadristas, sem assinatura.' : plan.description}</p>
               )}
             </div>
             <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatPlanPrice(plan)}</p>
@@ -88,7 +88,7 @@ export default function PlanosPage() {
                 </Button>
               )
             ) : (
-              <span className="text-xs text-gray-500">{plan.code === 'free' ? 'Sem cobrança até 20 jogadores por torneio.' : 'Contratação disponível assim que o preço for definido.'}</span>
+              <span className="text-xs text-gray-500">{plan.code === 'free' ? 'Sem cobrança até 20 enxadristas por torneio.' : 'Contratação disponível assim que o preço for definido.'}</span>
             )}
             {plan.code === 'teacher' && plan.onSale && (
               <p className="text-xs text-gray-500 dark:text-gray-400">

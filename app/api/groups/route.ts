@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-// Grupos de jogadores da própria conta. Cliente da sessão: a policy
+// Grupos de enxadristas da própria conta. Cliente da sessão: a policy
 // player_groups_own garante que cada conta só mexe nos seus e que a escola
 // (school_id, migration 20261201230000) também é dela.
 

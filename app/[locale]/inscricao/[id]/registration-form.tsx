@@ -45,14 +45,14 @@ export function RegistrationForm({ tournamentId }: { tournamentId: string }) {
         <p className="text-sm text-gray-600 dark:text-gray-300">
           O organizador confere e confirma pelo app. Se precisar, ele fala com você pelo contato informado.
         </p>
-        <Button variant="secondary" onClick={() => setSent(null)}>Inscrever outro jogador</Button>
+        <Button variant="secondary" onClick={() => setSent(null)}>Inscrever outro enxadrista</Button>
       </div>
     );
   }
 
   return (
     <form onSubmit={submit} className="card space-y-4 p-6">
-      <Input label="Nome completo do jogador *" value={form.name} onChange={set('name')} required maxLength={120} autoComplete="off" />
+      <Input label="Nome completo do enxadrista *" value={form.name} onChange={set('name')} required maxLength={120} autoComplete="off" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Ano de nascimento" inputMode="numeric" value={form.birthYear} onChange={set('birthYear')} maxLength={4} placeholder="2015" hint="Define a categoria (Sub-10, Sub-12…)" />
         <div className="flex flex-col gap-1">
@@ -75,7 +75,7 @@ export function RegistrationForm({ tournamentId }: { tournamentId: string }) {
       <label className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
         <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
-          Sou o jogador ou o responsável por ele e concordo que estes dados sejam usados pelo organizador para a inscrição e a
+          Sou o enxadrista ou o responsável por ele e concordo que estes dados sejam usados pelo organizador para a inscrição e a
           classificação do torneio (veja a <Link href="/privacidade" className="underline">política de privacidade</Link>).
         </span>
       </label>

@@ -20,7 +20,7 @@ export function OrganizerSubscriptionNotice({ status, error, refresh, onUpgrade,
     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
       <p className="font-semibold">{status.playerCount} participantes · até {status.playerLimit} sem Premium</p>
       <p className="mt-1">
-        {status.canAddPlayer ? 'Para adicionar o 21º jogador, o torneio precisa ser Premium.' : 'Para adicionar ou aprovar mais jogadores, o torneio precisa ser Premium.'}
+        {status.canAddPlayer ? 'Para adicionar o 21º enxadrista, o torneio precisa ser Premium.' : 'Para adicionar ou aprovar mais enxadristas, o torneio precisa ser Premium.'}
         {' '}O limite vale para o torneio inteiro, somando todos os grupos. Inscrições pendentes não entram na contagem.
         {' '}Um torneio Premium não volta ao padrão.
       </p>

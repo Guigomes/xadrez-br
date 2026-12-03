@@ -49,9 +49,9 @@ const TRIAL_COPY: Record<string, { keep: string; d7: string; d3: string; ended: 
   },
   player: {
     keep: 'Nenhum dado da sua conta é apagado.',
-    d7: 'Para seguir vendo o histórico completo dos jogadores depois dessa data, assine o plano.',
-    d3: 'Assine antes do fim para não perder o histórico completo dos jogadores.',
-    ended: 'O histórico completo dos jogadores volta quando você assinar.',
+    d7: 'Para seguir vendo o histórico completo dos enxadristas depois dessa data, assine o plano.',
+    d3: 'Assine antes do fim para não perder o histórico completo dos enxadristas.',
+    ended: 'O histórico completo dos enxadristas volta quando você assinar.',
     endedSummary: 'Assine para voltar a ver o histórico completo.',
   },
   teacher: {

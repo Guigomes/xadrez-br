@@ -362,7 +362,7 @@ export async function POST(request: NextRequest) {
     tp.id,
     {
       playerId: tp.player_id,
-      name: (tp.players as unknown as { full_name?: string } | null)?.full_name ?? 'Jogador',
+      name: (tp.players as unknown as { full_name?: string } | null)?.full_name ?? 'Enxadrista',
     },
   ]));
 
@@ -427,9 +427,9 @@ export async function POST(request: NextRequest) {
     playerResults++;
     await sendPlayerFollowersNotification(tournamentId, playerIds, {
       title: tournament.name,
-      body: `${categoryName} · ${resultNotificationBody(pairing.result, white?.name ?? 'Jogador', black?.name ?? null)}`,
+      body: `${categoryName} · ${resultNotificationBody(pairing.result, white?.name ?? 'Enxadrista', black?.name ?? null)}`,
       url: roundUrl,
-    }).catch((error) => console.error('[notify-round] resultado de jogador:', error));
+    }).catch((error) => console.error('[notify-round] resultado de enxadrista:', error));
   }
 
   return NextResponse.json({

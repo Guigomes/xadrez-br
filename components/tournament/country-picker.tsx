@@ -41,7 +41,7 @@ export function CountryPicker({
         >
           {countries.map((c) => (
             <option key={c.code} value={c.code}>
-              {c.name} · {c.players} {c.players === 1 ? 'jogador' : 'jogadores'}
+              {c.name} · {c.players} {c.players === 1 ? 'enxadrista' : 'enxadristas'}
             </option>
           ))}
         </select>

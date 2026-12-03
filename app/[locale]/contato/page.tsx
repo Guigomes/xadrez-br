@@ -12,7 +12,7 @@ export default function ContactPage() {
   return (
     <LegalPage title="Contato">
       <p>
-        O Gambito Torneios é mantido por uma pessoa e uma comunidade de organizadores e jogadores de xadrez.
+        O Gambito Torneios é mantido por uma pessoa e uma comunidade de organizadores e enxadristas de xadrez.
         Fale conosco para:
       </p>
       <ul>

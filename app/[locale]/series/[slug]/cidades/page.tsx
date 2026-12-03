@@ -70,7 +70,7 @@ export default async function SeriesCitiesPage({ params }: Props) {
         <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Troféus concedidos por cidade</h2>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Pódio no festival: 1º, 2º e 3º da classificação geral de cada categoria. Troféus nas etapas: 1º, 2º e 3º de cada categoria, somando as {withData.length} etapas.
-          Ordem: pódio no festival (ouro, prata, bronze), depois troféus nas etapas. Toque em “Ver jogadores” para abrir a lista da cidade.
+          Ordem: pódio no festival (ouro, prata, bronze), depois troféus nas etapas. Toque em “Ver enxadristas” para abrir a lista da cidade.
         </p>
 
         <SeriesCityBoard

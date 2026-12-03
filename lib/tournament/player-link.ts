@@ -5,7 +5,7 @@ export function isUuid(value: string) {
 }
 
 /**
- * Link do jogador dentro do torneio. Usa o slug da participação
+ * Link do enxadrista dentro do torneio. Usa o slug da participação
  * (tournament_players.slug) quando a tela já o tem; senão o UUID, que a página
  * redireciona para o slug. `groupId` só serve ao "Voltar" para a lista filtrada.
  */

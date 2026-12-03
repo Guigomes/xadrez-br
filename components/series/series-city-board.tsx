@@ -105,14 +105,14 @@ function ToggleButton({ open, onClick, controls, players }: { open: boolean; onC
       aria-controls={controls}
       className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-950/30"
     >
-      {open ? 'Esconder jogadores' : `Ver ${players} ${players === 1 ? 'jogador' : 'jogadores'}`}
+      {open ? 'Esconder enxadristas' : `Ver ${players} ${players === 1 ? 'enxadrista' : 'enxadristas'}`}
       <span aria-hidden className={'transition-transform duration-300 ' + (open ? 'rotate-180' : '')}>▾</span>
     </button>
   );
 }
 
 /**
- * Quadro de troféus por cidade da série. "Ver jogadores" abre a lista da cidade logo
+ * Quadro de troféus por cidade da série. "Ver enxadristas" abre a lista da cidade logo
  * abaixo dela, com animação (mesma ideia da aba "Por país" do torneio).
  */
 export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: CityBoardRow[]; stageLabels: string[]; provisional: boolean }) {
@@ -171,7 +171,7 @@ export function SeriesCityBoard({ rows, stageLabels, provisional }: { rows: City
               {stageLabels.map((s) => (
                 <th key={s} className="px-2 py-2 text-center font-semibold" title={s}>{s.split(/\s+[–-]\s+/)[0]}</th>
               ))}
-              <th className="px-3 py-2"><span className="sr-only">Jogadores</span></th>
+              <th className="px-3 py-2"><span className="sr-only">Enxadristas</span></th>
             </tr>
           </thead>
           <tbody>
