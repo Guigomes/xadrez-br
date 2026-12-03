@@ -14,10 +14,10 @@ export function TournamentRow({ tournament }: { tournament: TournamentListItem }
       className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group"
     >
       <div className="min-w-0 flex-1">
-        <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate">
+        <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors break-words">
           {tournament.name}
         </h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+        <p className="text-xs text-gray-500 dark:text-gray-400 break-words">
           {tournament.city}, {tournament.state}
           <span className="md:hidden"> · {formatDateRange(tournament.start_date, tournament.end_date)}</span>
         </p>
