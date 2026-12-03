@@ -21,6 +21,7 @@ import { ShareButton } from '@/components/ui/share-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getTournamentStatusColor, getTournamentStatusLabel, formatScore } from '@/lib/utils/chess';
 import { formatDate } from '@/lib/utils/date';
+import { cbxProfileUrl, fideProfileUrl } from '@/lib/utils/player-links';
 
 export function PlayerProfileView({ id }: { id: string }) {
   const { data: player, isLoading } = usePlayer(id);
@@ -58,20 +59,21 @@ export function PlayerProfileView({ id }: { id: string }) {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <ShareButton title={player.full_name} />
             {user ? (
               <Button
                 variant={isFollowing ? 'secondary' : 'primary'}
                 size="sm"
+                className="whitespace-nowrap"
                 onClick={() => toggleFollow.mutate()}
                 loading={toggleFollow.isPending}
               >
                 {isFollowing ? '★ Seguindo' : '☆ Seguir'}
               </Button>
             ) : (
-              <Link href="/entrar">
-                <Button variant="secondary" size="sm">☆ Seguir</Button>
+              <Link href="/entrar" className="inline-flex">
+                <Button variant="secondary" size="sm" className="whitespace-nowrap">☆ Seguir</Button>
               </Link>
             )}
           </div>
@@ -86,9 +88,9 @@ export function PlayerProfileView({ id }: { id: string }) {
 
         {/* IDs */}
         {(player.fide_id || player.cbx_id) && (
-          <div className="flex gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-            {player.fide_id && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">FIDE {player.fide_id}</Badge>}
-            {player.cbx_id && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">CBX {player.cbx_id}</Badge>}
+          <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+            {player.fide_id && <IdLink href={fideProfileUrl(player.fide_id)} label={`FIDE ${player.fide_id}`} />}
+            {player.cbx_id && <IdLink href={cbxProfileUrl(player.cbx_id)} label={`CBX ${player.cbx_id}`} />}
             {player.federation && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{player.federation}</Badge>}
           </div>
         )}
@@ -114,7 +116,7 @@ export function PlayerProfileView({ id }: { id: string }) {
           <p className="text-2xl mb-1">🔒</p>
           <p className="font-medium text-gray-900 dark:text-gray-100">Histórico completo dos enxadristas</p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Entre na sua conta para conhecer o Enxadrista+ e consultar o histórico completo. O perfil básico e os resultados por torneio continuam gratuitos.
+            O histórico de partidas, adversários e desempenho é exclusivo do Enxadrista+. Entre na sua conta para consultar.
           </p>
           <Link href="/entrar" className="inline-block mt-3">
             <Button size="sm">Entrar</Button>
@@ -127,7 +129,6 @@ export function PlayerProfileView({ id }: { id: string }) {
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico completo com o Enxadrista+</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
             Consulte partidas, adversários e desempenho dos enxadristas em todos os torneios com uma assinatura ativa na sua conta.
-            {' '}O perfil básico e os resultados de cada torneio continuam gratuitos.
           </p>
           {access.data?.offer && <p className="font-bold mt-3">{formatPlanPrice(access.data.offer)}</p>}
           <div className="mt-3 flex flex-wrap justify-center gap-4">
@@ -195,6 +196,17 @@ function RatingCell({ label, value }: { label: string; value: number | null | un
       <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{value ?? '–'}</p>
       <p className="text-xs text-gray-400 mt-0.5">{label}</p>
     </div>
+  );
+}
+
+/** ID externo (FIDE/CBX) como selo que abre o perfil do enxadrista no site da federação. */
+function IdLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-600 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-brand-900/30 dark:hover:text-brand-300">
+      {label}
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+    </a>
   );
 }
 
