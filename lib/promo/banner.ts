@@ -12,6 +12,15 @@ export const PROMO_PLAY_URL =
 /** Identificação da campanha nos cliques gravados (promo_clicks.campaign) — mesma do link acima. */
 export const PROMO_CAMPAIGN = 'reino_xadrez:home_v1';
 
+/**
+ * Vídeo do canal "Miguel no Reino do Xadrez", mostrado junto com o banner do jogo.
+ * O assunto (como funciona um torneio) combina com as páginas de torneio.
+ */
+export const PROMO_VIDEO_URL = 'https://www.youtube.com/watch?v=0Jh8LoguseE';
+export const PROMO_VIDEO_TITLE = 'Como funciona um torneio de xadrez — Miguel e Pingo';
+/** Cliques no vídeo, separados dos da loja em promo_clicks.campaign. */
+export const PROMO_VIDEO_CAMPAIGN = 'reino_xadrez:video_torneio_v1';
+
 /** Chave do localStorage com o instante (ms) até quando o banner fica escondido. */
 export const PROMO_DISMISS_KEY = 'gambito_promo_reino_hidden_until';
 export const PROMO_DISMISS_DAYS = 7;

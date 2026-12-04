@@ -7,6 +7,9 @@ import {
   PROMO_COOLDOWN_KEY,
   PROMO_DISMISS_KEY,
   PROMO_PLAY_URL,
+  PROMO_VIDEO_CAMPAIGN,
+  PROMO_VIDEO_TITLE,
+  PROMO_VIDEO_URL,
   isAppleMobile,
   isExcludedPromoPath,
   isPromoSuppressed,
@@ -95,9 +98,9 @@ export function PromoBanner() {
 
   // sendBeacon sobrevive à abertura da loja em outra aba e leva o cookie de
   // sessão (a rota grava quem clicou quando há conta). Falha nunca bloqueia o link.
-  function recordClick() {
+  function recordClick(campaign: string = PROMO_CAMPAIGN) {
     try {
-      const body = new Blob([JSON.stringify({ campaign: PROMO_CAMPAIGN, path: pathname })], { type: 'application/json' });
+      const body = new Blob([JSON.stringify({ campaign, path: pathname })], { type: 'application/json' });
       if (!navigator.sendBeacon?.('/api/promo/click', body)) {
         void fetch('/api/promo/click', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
       }
@@ -124,7 +127,7 @@ export function PromoBanner() {
         <a
           ref={cardRef}
           href={PROMO_PLAY_URL}
-          onClick={recordClick}
+          onClick={() => recordClick()}
           onAuxClick={(event) => { if (event.button === 1) recordClick(); }}
           target="_blank"
           rel="noopener noreferrer"
@@ -168,6 +171,34 @@ export function PromoBanner() {
           </span>
         </button>
       </div>
+      <a
+        href={PROMO_VIDEO_URL}
+        onClick={() => recordClick(PROMO_VIDEO_CAMPAIGN)}
+        onAuxClick={(event) => { if (event.button === 1) recordClick(PROMO_VIDEO_CAMPAIGN); }}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Assistir no YouTube: ${PROMO_VIDEO_TITLE}`}
+        className="mt-2 flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-2 shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800"
+      >
+        <span className="relative block h-[45px] w-20 shrink-0 overflow-hidden rounded-md">
+          <img
+            src="/promo/reino/video-320w.webp"
+            width={320}
+            height={180}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 pl-0.5 text-[10px] text-white">▶</span>
+          </span>
+        </span>
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">Vídeo no YouTube</span>
+          <span className="block text-sm font-medium leading-tight text-gray-900 dark:text-gray-100">{PROMO_VIDEO_TITLE}</span>
+        </span>
+      </a>
     </aside>
   );
 }
