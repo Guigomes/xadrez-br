@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   PROMO_CAMPAIGN,
-  PROMO_COOLDOWN_KEY,
+  PROMO_COOLDOWN_KEYS,
   PROMO_DISMISS_KEY,
   PROMO_LAST_VARIANT_KEY,
   PROMO_PLAY_URL,
@@ -20,30 +20,37 @@ import {
   promoHiddenUntil,
 } from '@/lib/promo/banner';
 
-function isEligible(now: number): boolean {
-  try {
-    return !isPromoSuppressed(
-      window.localStorage.getItem(PROMO_DISMISS_KEY),
-      window.localStorage.getItem(PROMO_COOLDOWN_KEY),
-      now,
-    );
-  } catch {
-    // Sem armazenamento, não há como respeitar o limite entre páginas.
-    return false;
-  }
+function readStorage(key: string): string | null {
+  return window.localStorage.getItem(key);
 }
 
-function readLastVariant(): string | null {
+/** Cartão que pode aparecer agora, ou nenhum. Sem armazenamento, não há como respeitar as pausas. */
+function chooseVariant(now: number): PromoVariant | null {
   try {
-    return window.localStorage.getItem(PROMO_LAST_VARIANT_KEY);
+    return pickPromoVariant(
+      isAppleMobile(navigator.userAgent, navigator.maxTouchPoints),
+      readStorage(PROMO_LAST_VARIANT_KEY),
+      readStorage(PROMO_DISMISS_KEY),
+      { game: readStorage(PROMO_COOLDOWN_KEYS.game), video: readStorage(PROMO_COOLDOWN_KEYS.video) },
+      now,
+    );
   } catch {
     return null;
   }
 }
 
+/** O cartão já escolhido continua podendo aparecer (nada o fechou ou contou em outra aba)? */
+function isStillEligible(variant: PromoVariant, now: number): boolean {
+  try {
+    return !isPromoSuppressed(readStorage(PROMO_DISMISS_KEY), readStorage(PROMO_COOLDOWN_KEYS[variant]), now);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Banner compartilhado pela home e pelas abas do torneio. Mostra um cartão por vez:
- * o jogo ou o vídeo (alternando; no iPhone/iPad só o vídeo). Conta apenas quando
+ * o jogo ou o vídeo (alternando, cada um com sua pausa; no iPhone/iPad só o vídeo). Conta apenas quando
  * o cartão entra na tela; permanece na página atual depois de contado.
  */
 export function PromoBanner() {
@@ -54,10 +61,11 @@ export function PromoBanner() {
   const showBanner = !!pathname && eligiblePath === pathname;
 
   useEffect(() => {
-    const eligible = pathname && !isExcludedPromoPath(pathname)
-      && typeof IntersectionObserver !== 'undefined' && isEligible(Date.now());
-    if (eligible) setVariant(pickPromoVariant(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints), readLastVariant()));
-    setEligiblePath(eligible ? pathname : null);
+    const chosen = pathname && !isExcludedPromoPath(pathname) && typeof IntersectionObserver !== 'undefined'
+      ? chooseVariant(Date.now())
+      : null;
+    if (chosen) setVariant(chosen);
+    setEligiblePath(chosen ? pathname : null);
   }, [pathname]);
 
   useEffect(() => {
@@ -71,12 +79,12 @@ export function PromoBanner() {
     function recordImpression() {
       if (!inView || recorded || document.visibilityState !== 'visible') return;
       const now = Date.now();
-      if (!isEligible(now)) {
+      if (!isStillEligible(variant, now)) {
         setEligiblePath(null);
         return;
       }
       try {
-        window.localStorage.setItem(PROMO_COOLDOWN_KEY, promoCooldownUntil(now));
+        window.localStorage.setItem(PROMO_COOLDOWN_KEYS[variant], promoCooldownUntil(now));
         window.localStorage.setItem(PROMO_LAST_VARIANT_KEY, variant);
         recorded = true;
         observer.disconnect();
@@ -93,8 +101,8 @@ export function PromoBanner() {
     observer.observe(card);
 
     function onStorage(event: StorageEvent) {
-      if ((event.key === PROMO_DISMISS_KEY || (!recorded && event.key === PROMO_COOLDOWN_KEY))
-        && !isEligible(Date.now())) {
+      if ((event.key === PROMO_DISMISS_KEY || (!recorded && event.key === PROMO_COOLDOWN_KEYS[variant]))
+        && !isStillEligible(variant, Date.now())) {
         setEligiblePath(null);
       }
     }

@@ -26,19 +26,14 @@ export type PromoVariant = 'game' | 'video';
 /** Chave do localStorage com o último cartão exibido (para alternar). */
 export const PROMO_LAST_VARIANT_KEY = 'gambito_promo_reino_last_variant';
 
-/**
- * No iPhone/iPad só o vídeo (o jogo não instala lá). Nos demais, alterna a cada
- * exibição contada: depois do jogo vem o vídeo e vice-versa. Primeira vez: o jogo.
- */
-export function pickPromoVariant(appleMobile: boolean, lastShown: string | null | undefined): PromoVariant {
-  if (appleMobile) return 'video';
-  return lastShown === 'game' ? 'video' : 'game';
-}
-
 /** Chave do localStorage com o instante (ms) até quando o banner fica escondido. */
 export const PROMO_DISMISS_KEY = 'gambito_promo_reino_hidden_until';
-export const PROMO_DISMISS_DAYS = 7;
-export const PROMO_COOLDOWN_KEY = 'gambito_promo_reino_seen_until';
+export const PROMO_DISMISS_DAYS = 2;
+/** Pausa de cada cartão depois de visto (o jogo mantém a chave antiga). */
+export const PROMO_COOLDOWN_KEYS: Record<PromoVariant, string> = {
+  game: 'gambito_promo_reino_seen_until',
+  video: 'gambito_promo_reino_seen_until:video',
+};
 export const PROMO_COOLDOWN_HOURS = 2;
 
 /** Abas do torneio onde o banner nunca aparece: TV (tela cheia) e formulário de inscrição. */
@@ -77,4 +72,21 @@ export function isPromoSuppressed(dismissedUntil: string | null, seenUntil: stri
 /** Valor jsonb de `app_settings`: só `true` liga. Ausente, inválido ou erro = desligado. */
 export function parsePromoSetting(value: unknown): boolean {
   return value === true || value === 'true';
+}
+
+/**
+ * Escolhe o cartão a mostrar, ou nenhum. Fechar esconde os dois; a pausa de 2 h é
+ * de cada cartão, então depois de ver um o outro pode aparecer logo em seguida.
+ * No iPhone/iPad só o vídeo (o jogo não instala lá). Nos demais, prefere o cartão
+ * diferente do último visto; primeira vez: o jogo.
+ */
+export function pickPromoVariant(
+  appleMobile: boolean,
+  lastShown: string | null | undefined,
+  dismissedUntil: string | null,
+  seenUntil: Record<PromoVariant, string | null>,
+  now: number,
+): PromoVariant | null {
+  const order: PromoVariant[] = appleMobile ? ['video'] : lastShown === 'game' ? ['video', 'game'] : ['game', 'video'];
+  return order.find((variant) => !isPromoSuppressed(dismissedUntil, seenUntil[variant], now)) ?? null;
 }

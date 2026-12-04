@@ -29,16 +29,16 @@ describe('banner do jogo', () => {
     expect(isAppleMobile(undefined)).toBe(false);
   });
 
-  it('fechar esconde por 7 dias e volta depois', () => {
+  it('fechar esconde por 2 dias e volta depois', () => {
     const now = Date.UTC(2026, 10, 5);
     const stored = promoHiddenUntil(now);
-    expect(isPromoDismissed(stored, now + 6 * 86_400_000)).toBe(true);
-    expect(isPromoDismissed(stored, now + 7 * 86_400_000 + 1)).toBe(false);
+    expect(isPromoDismissed(stored, now + 2 * 86_400_000 - 1)).toBe(true);
+    expect(isPromoDismissed(stored, now + 2 * 86_400_000 + 1)).toBe(false);
     expect(isPromoDismissed(null, now)).toBe(false);
     expect(isPromoDismissed('lixo', now)).toBe(false);
   });
 
-  it('compartilha a pausa de 2 horas e mantém o fechamento de sete dias', () => {
+  it('pausa de 2 horas e mantém o fechamento de dois dias', () => {
     const now = Date.UTC(2026, 10, 5);
     const seen = promoCooldownUntil(now);
     const twoHours = 2 * 60 * 60 * 1000;
@@ -46,7 +46,7 @@ describe('banner do jogo', () => {
     expect(isPromoSuppressed(null, seen, now + twoHours - 1)).toBe(true);
     expect(isPromoSuppressed(null, seen, now + twoHours)).toBe(false);
     expect(isPromoSuppressed(promoHiddenUntil(now), seen, now + twoHours)).toBe(true);
-    expect(isPromoSuppressed(promoHiddenUntil(now), seen, now + 7 * 86_400_000)).toBe(false);
+    expect(isPromoSuppressed(promoHiddenUntil(now), seen, now + 2 * 86_400_000)).toBe(false);
     expect(isPromoSuppressed('lixo', 'lixo', now)).toBe(false);
   });
 
@@ -66,12 +66,24 @@ describe('banner do jogo', () => {
     );
   });
 
-  it('alterna jogo e vídeo no Android e mostra só o vídeo no iPhone', () => {
-    expect(pickPromoVariant(false, null)).toBe('game');
-    expect(pickPromoVariant(false, 'game')).toBe('video');
-    expect(pickPromoVariant(false, 'video')).toBe('game');
-    expect(pickPromoVariant(false, 'lixo')).toBe('game');
-    expect(pickPromoVariant(true, null)).toBe('video');
-    expect(pickPromoVariant(true, 'video')).toBe('video');
+  it('alterna jogo e vídeo, cada um com sua pausa de 2 horas; iPhone só vídeo', () => {
+    const now = Date.UTC(2026, 11, 4);
+    const none = { game: null, video: null };
+    const gameSeen = { game: promoCooldownUntil(now), video: null };
+    const bothSeen = { game: promoCooldownUntil(now), video: promoCooldownUntil(now) };
+    expect(pickPromoVariant(false, null, null, none, now)).toBe('game');
+    expect(pickPromoVariant(false, 'game', null, none, now)).toBe('video');
+    expect(pickPromoVariant(false, 'video', null, none, now)).toBe('game');
+    // Acabou de ver o jogo: o vídeo pode aparecer logo em seguida.
+    expect(pickPromoVariant(false, 'game', null, gameSeen, now + 1)).toBe('video');
+    // Os dois vistos: nada até a pausa de um deles acabar.
+    expect(pickPromoVariant(false, 'video', null, bothSeen, now + 1)).toBeNull();
+    expect(pickPromoVariant(false, 'video', null, bothSeen, now + 2 * 3_600_000)).toBe('game');
+    // Fechado: nenhum dos dois por 2 dias.
+    expect(pickPromoVariant(false, null, promoHiddenUntil(now), none, now + 47 * 3_600_000)).toBeNull();
+    expect(pickPromoVariant(false, null, promoHiddenUntil(now), none, now + 48 * 3_600_000 + 1)).toBe('game');
+    // iPhone/iPad: só o vídeo.
+    expect(pickPromoVariant(true, null, null, none, now)).toBe('video');
+    expect(pickPromoVariant(true, 'video', null, { game: null, video: promoCooldownUntil(now) }, now + 1)).toBeNull();
   });
 });
