@@ -21,6 +21,20 @@ export const PROMO_VIDEO_TITLE = 'Como funciona um torneio de xadrez — Miguel 
 /** Cliques no vídeo, separados dos da loja em promo_clicks.campaign. */
 export const PROMO_VIDEO_CAMPAIGN = 'reino_xadrez:video_torneio_v1';
 
+/** Qual cartão o banner mostra: o jogo (Play Store) ou o vídeo do YouTube. */
+export type PromoVariant = 'game' | 'video';
+/** Chave do localStorage com o último cartão exibido (para alternar). */
+export const PROMO_LAST_VARIANT_KEY = 'gambito_promo_reino_last_variant';
+
+/**
+ * No iPhone/iPad só o vídeo (o jogo não instala lá). Nos demais, alterna a cada
+ * exibição contada: depois do jogo vem o vídeo e vice-versa. Primeira vez: o jogo.
+ */
+export function pickPromoVariant(appleMobile: boolean, lastShown: string | null | undefined): PromoVariant {
+  if (appleMobile) return 'video';
+  return lastShown === 'game' ? 'video' : 'game';
+}
+
 /** Chave do localStorage com o instante (ms) até quando o banner fica escondido. */
 export const PROMO_DISMISS_KEY = 'gambito_promo_reino_hidden_until';
 export const PROMO_DISMISS_DAYS = 7;
@@ -35,7 +49,7 @@ export function isExcludedPromoPath(pathname: string | null | undefined): boolea
   return EXCLUDED_SEGMENTS.some((segment) => pathname.endsWith(segment) || pathname.includes(`${segment}/`));
 }
 
-/** O jogo só existe para Android: no iPhone/iPad o link cairia numa loja que não instala. */
+/** O jogo só existe para Android: no iPhone/iPad o link cairia numa loja que não instala (lá vai só o vídeo). */
 export function isAppleMobile(userAgent: string | null | undefined, maxTouchPoints = 0): boolean {
   if (!userAgent) return false;
   if (/iPhone|iPad|iPod/i.test(userAgent)) return true;

@@ -6,6 +6,7 @@ import {
   PROMO_CAMPAIGN,
   PROMO_COOLDOWN_KEY,
   PROMO_DISMISS_KEY,
+  PROMO_LAST_VARIANT_KEY,
   PROMO_PLAY_URL,
   PROMO_VIDEO_CAMPAIGN,
   PROMO_VIDEO_TITLE,
@@ -13,6 +14,8 @@ import {
   isAppleMobile,
   isExcludedPromoPath,
   isPromoSuppressed,
+  pickPromoVariant,
+  type PromoVariant,
   promoCooldownUntil,
   promoHiddenUntil,
 } from '@/lib/promo/banner';
@@ -30,20 +33,30 @@ function isEligible(now: number): boolean {
   }
 }
 
+function readLastVariant(): string | null {
+  try {
+    return window.localStorage.getItem(PROMO_LAST_VARIANT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Banner compartilhado pela home e pelas abas do torneio. Conta apenas quando
+ * Banner compartilhado pela home e pelas abas do torneio. Mostra um cartão por vez:
+ * o jogo ou o vídeo (alternando; no iPhone/iPad só o vídeo). Conta apenas quando
  * o cartão entra na tela; permanece na página atual depois de contado.
  */
 export function PromoBanner() {
   const pathname = usePathname();
   const [eligiblePath, setEligiblePath] = useState<string | null>(null);
+  const [variant, setVariant] = useState<PromoVariant>('game');
   const cardRef = useRef<HTMLAnchorElement>(null);
   const showBanner = !!pathname && eligiblePath === pathname;
 
   useEffect(() => {
     const eligible = pathname && !isExcludedPromoPath(pathname)
-      && !isAppleMobile(navigator.userAgent, navigator.maxTouchPoints)
       && typeof IntersectionObserver !== 'undefined' && isEligible(Date.now());
+    if (eligible) setVariant(pickPromoVariant(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints), readLastVariant()));
     setEligiblePath(eligible ? pathname : null);
   }, [pathname]);
 
@@ -64,6 +77,7 @@ export function PromoBanner() {
       }
       try {
         window.localStorage.setItem(PROMO_COOLDOWN_KEY, promoCooldownUntil(now));
+        window.localStorage.setItem(PROMO_LAST_VARIANT_KEY, variant);
         recorded = true;
         observer.disconnect();
       } catch {
@@ -92,7 +106,7 @@ export function PromoBanner() {
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', recordImpression);
     };
-  }, [showBanner, pathname]);
+  }, [showBanner, pathname, variant]);
 
   if (!showBanner) return null;
 
@@ -124,42 +138,74 @@ export function PromoBanner() {
         Publicidade
       </p>
       <div className="relative">
-        <a
-          ref={cardRef}
-          href={PROMO_PLAY_URL}
-          onClick={() => recordClick()}
-          onAuxClick={(event) => { if (event.button === 1) recordClick(); }}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Conhecer Miguel no Reino do Xadrez, disponível para Android"
-          className="flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-gray-200 bg-white py-3 pl-3 pr-12 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-gray-800 dark:bg-gray-900 sm:block sm:min-h-0 sm:border-0 sm:p-0"
-        >
-          <picture className="relative block size-16 shrink-0 overflow-hidden rounded-lg sm:h-auto sm:w-full sm:rounded-none">
-            <source
-              media="(min-width: 640px)"
-              srcSet="/promo/reino/desktop-1200w.webp 1200w, /promo/reino/desktop-2000w.webp 2000w"
-              sizes="(min-width: 648px) 600px, calc(100vw - 48px)"
-              width={2000}
-              height={667}
-            />
-            {/* No celular, o recorte destaca Miguel; título e chamada ficam em texto. */}
-            <img
-              src="/promo/reino/mobile-600w.webp"
-              width={600}
-              height={500}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="absolute left-[-35%] top-0 block h-auto w-[230%] max-w-none sm:static sm:w-full"
-            />
-          </picture>
-          <div className="min-w-0 sm:hidden">
-            <p className="text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100">Miguel no Reino do Xadrez</p>
-            <span className="mt-1 inline-block text-xs font-semibold text-brand-700 dark:text-brand-300">
-              Conhecer o jogo <span aria-hidden="true">→</span>
+        {variant === 'game' ? (
+          <a
+            ref={cardRef}
+            href={PROMO_PLAY_URL}
+            onClick={() => recordClick()}
+            onAuxClick={(event) => { if (event.button === 1) recordClick(); }}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Conhecer Miguel no Reino do Xadrez, disponível para Android"
+            className="flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-gray-200 bg-white py-3 pl-3 pr-12 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-gray-800 dark:bg-gray-900 sm:block sm:min-h-0 sm:border-0 sm:p-0"
+          >
+            <picture className="relative block size-16 shrink-0 overflow-hidden rounded-lg sm:h-auto sm:w-full sm:rounded-none">
+              <source
+                media="(min-width: 640px)"
+                srcSet="/promo/reino/desktop-1200w.webp 1200w, /promo/reino/desktop-2000w.webp 2000w"
+                sizes="(min-width: 648px) 600px, calc(100vw - 48px)"
+                width={2000}
+                height={667}
+              />
+              {/* No celular, o recorte destaca Miguel; título e chamada ficam em texto. */}
+              <img
+                src="/promo/reino/mobile-600w.webp"
+                width={600}
+                height={500}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute left-[-35%] top-0 block h-auto w-[230%] max-w-none sm:static sm:w-full"
+              />
+            </picture>
+            <div className="min-w-0 sm:hidden">
+              <p className="text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100">Miguel no Reino do Xadrez</p>
+              <span className="mt-1 inline-block text-xs font-semibold text-brand-700 dark:text-brand-300">
+                Conhecer o jogo <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          </a>
+        ) : (
+          <a
+            ref={cardRef}
+            href={PROMO_VIDEO_URL}
+            onClick={() => recordClick(PROMO_VIDEO_CAMPAIGN)}
+            onAuxClick={(event) => { if (event.button === 1) recordClick(PROMO_VIDEO_CAMPAIGN); }}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Assistir no YouTube: ${PROMO_VIDEO_TITLE}`}
+            className="flex min-h-24 items-center gap-3 rounded-xl border border-gray-200 bg-white py-3 pl-3 pr-12 shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800"
+          >
+            <span className="relative block h-[63px] w-28 shrink-0 overflow-hidden rounded-md">
+              <img
+                src="/promo/reino/video-320w.webp"
+                width={320}
+                height={180}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 pl-0.5 text-[10px] text-white">▶</span>
+              </span>
             </span>
-          </div>
-        </a>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">Vídeo no YouTube</span>
+              <span className="block text-sm font-medium leading-tight text-gray-900 dark:text-gray-100">{PROMO_VIDEO_TITLE}</span>
+            </span>
+          </a>
+        )}
         <button
           type="button"
           onClick={dismiss}
@@ -171,34 +217,6 @@ export function PromoBanner() {
           </span>
         </button>
       </div>
-      <a
-        href={PROMO_VIDEO_URL}
-        onClick={() => recordClick(PROMO_VIDEO_CAMPAIGN)}
-        onAuxClick={(event) => { if (event.button === 1) recordClick(PROMO_VIDEO_CAMPAIGN); }}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Assistir no YouTube: ${PROMO_VIDEO_TITLE}`}
-        className="mt-2 flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-2 shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800"
-      >
-        <span className="relative block h-[45px] w-20 shrink-0 overflow-hidden rounded-md">
-          <img
-            src="/promo/reino/video-320w.webp"
-            width={320}
-            height={180}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 pl-0.5 text-[10px] text-white">▶</span>
-          </span>
-        </span>
-        <span className="min-w-0">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">Vídeo no YouTube</span>
-          <span className="block text-sm font-medium leading-tight text-gray-900 dark:text-gray-100">{PROMO_VIDEO_TITLE}</span>
-        </span>
-      </a>
     </aside>
   );
 }

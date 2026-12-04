@@ -6,6 +6,7 @@ import {
   isPromoDismissed,
   isPromoSuppressed,
   parsePromoSetting,
+  pickPromoVariant,
   promoCooldownUntil,
   promoHiddenUntil,
 } from '../promo/banner';
@@ -63,5 +64,14 @@ describe('banner do jogo', () => {
     expect(url.searchParams.get('referrer')).toBe(
       'utm_source=gambito_torneios&utm_medium=banner&utm_campaign=reino_xadrez&utm_content=home_v1',
     );
+  });
+
+  it('alterna jogo e vídeo no Android e mostra só o vídeo no iPhone', () => {
+    expect(pickPromoVariant(false, null)).toBe('game');
+    expect(pickPromoVariant(false, 'game')).toBe('video');
+    expect(pickPromoVariant(false, 'video')).toBe('game');
+    expect(pickPromoVariant(false, 'lixo')).toBe('game');
+    expect(pickPromoVariant(true, null)).toBe('video');
+    expect(pickPromoVariant(true, 'video')).toBe('video');
   });
 });
