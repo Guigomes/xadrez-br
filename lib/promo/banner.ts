@@ -39,7 +39,7 @@ export function pickPromoVariant(appleMobile: boolean, lastShown: string | null 
 export const PROMO_DISMISS_KEY = 'gambito_promo_reino_hidden_until';
 export const PROMO_DISMISS_DAYS = 7;
 export const PROMO_COOLDOWN_KEY = 'gambito_promo_reino_seen_until';
-export const PROMO_COOLDOWN_HOURS = 48;
+export const PROMO_COOLDOWN_HOURS = 2;
 
 /** Abas do torneio onde o banner nunca aparece: TV (tela cheia) e formulário de inscrição. */
 const EXCLUDED_SEGMENTS = ['/painel', '/inscricao'];
