@@ -1,4 +1,5 @@
 import { Link } from '@/i18n/navigation';
+import { ClickableRow } from '@/components/tournament/clickable-row';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getTournamentPageData } from '@/lib/data/tournament-page-data';
@@ -414,11 +415,12 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                     : player?.city;
 
                   return (
-                    <tr
+                    <ClickableRow
                       key={tp.id}
-                      // Linha inteira leva ao enxadrista: o link do nome se estica sobre a linha (after:inset-0);
-                      // os outros links (grupo, CBX/FIDE) ficam por cima com relative z-10.
-                      className="relative cursor-pointer border-b border-gray-100 dark:border-gray-800/60 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
+                      // Linha inteira leva ao enxadrista; o link do nome segue existindo (teclado, abrir em nova aba)
+                      // e os outros links (grupo, CBX/FIDE) abrem o próprio destino.
+                      href={tournamentPlayerHref(slug, tp, tp.pairing_group_id)}
+                      className="cursor-pointer border-b border-gray-100 dark:border-gray-800/60 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
                     >
                       <td className="py-3 px-3 align-top text-gray-400 dark:text-gray-500 tabular-nums sm:align-middle">
                         {activeGroup ? (tp.initial_ranking ?? from + i + 1) : from + i + 1}
@@ -426,7 +428,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                       <td className="py-3 px-3">
                         <Link
                           href={tournamentPlayerHref(slug, tp, tp.pairing_group_id)}
-                          className="font-medium text-gray-900 dark:text-gray-100 hover:text-brand-600 dark:hover:text-brand-400 transition-colors after:absolute after:inset-0 after:content-['']"
+                          className="font-medium text-gray-900 dark:text-gray-100 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
                         >
                           {player?.title && <span className="mr-1 text-gray-400 dark:text-gray-500">{localizedTitle(player.title, locale)}</span>}
                           {playerDisplayName(player?.full_name, player?.fide_name, locale)}
@@ -451,7 +453,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                           {displayClub && <span>{displayClub}</span>}
                           {ratingOf(tp) && <span>Rating {ratingLabel ? `${ratingLabel} ` : showFide ? 'nacional ' : ''}{ratingOf(tp)}</span>}
                           {tp.fide_rating && <span>Rating FIDE {tp.fide_rating}</span>}
-                          <span className="relative z-10"><ExternalIdLinks cbxId={player?.cbx_id} fideId={player?.fide_id} /></span>
+                          <span><ExternalIdLinks cbxId={player?.cbx_id} fideId={player?.fide_id} /></span>
                         </span>
                       </td>
                       {showGroupColumn && (
@@ -459,7 +461,7 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                           {playerGroup ? (
                             <Link
                               href={`${base}?group=${playerGroup.id}`}
-                              className="relative z-10 text-xs text-brand-600 hover:underline dark:text-brand-400"
+                              className="text-xs text-brand-600 hover:underline dark:text-brand-400"
                             >
                               {playerGroup.name}
                             </Link>
@@ -500,9 +502,9 @@ export async function ParticipantsView({ params, searchParams, countryCode }: Pr
                         {displayClub || '–'}
                       </td>
                       <td className="hidden py-3 px-3 text-gray-500 dark:text-gray-400 sm:table-cell whitespace-nowrap">
-                        {player?.cbx_id || player?.fide_id ? <span className="relative z-10"><ExternalIdLinks cbxId={player?.cbx_id} fideId={player?.fide_id} /></span> : '–'}
+                        {player?.cbx_id || player?.fide_id ? <span><ExternalIdLinks cbxId={player?.cbx_id} fideId={player?.fide_id} /></span> : '–'}
                       </td>
-                    </tr>
+                    </ClickableRow>
                   );
                 })}
               </tbody>
