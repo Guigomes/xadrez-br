@@ -21,6 +21,13 @@ export const PROMO_VIDEO_TITLE = 'Como funciona um torneio de xadrez — Miguel 
 /** Cliques no vídeo, separados dos da loja em promo_clicks.campaign. */
 export const PROMO_VIDEO_CAMPAIGN = 'reino_xadrez:video_torneio_v1';
 
+/**
+ * TEMPORÁRIO (teste): ignora as pausas de 2 h, o fechamento de 2 dias e o limite de
+ * armazenamento, e o banner aparece sempre (ainda alternando jogo e vídeo a cada página;
+ * no iPhone/iPad, o vídeo). Voltar para `false` ao terminar de testar.
+ */
+export const PROMO_ALWAYS_VISIBLE = true;
+
 /** Qual cartão o banner mostra: o jogo (Play Store) ou o vídeo do YouTube. */
 export type PromoVariant = 'game' | 'video';
 /** Chave do localStorage com o último cartão exibido (para alternar). */

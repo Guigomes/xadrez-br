@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
+  PROMO_ALWAYS_VISIBLE,
   PROMO_CAMPAIGN,
   PROMO_COOLDOWN_KEYS,
   PROMO_DISMISS_KEY,
@@ -30,17 +31,20 @@ function chooseVariant(now: number): PromoVariant | null {
     return pickPromoVariant(
       isAppleMobile(navigator.userAgent, navigator.maxTouchPoints),
       readStorage(PROMO_LAST_VARIANT_KEY),
-      readStorage(PROMO_DISMISS_KEY),
-      { game: readStorage(PROMO_COOLDOWN_KEYS.game), video: readStorage(PROMO_COOLDOWN_KEYS.video) },
+      PROMO_ALWAYS_VISIBLE ? null : readStorage(PROMO_DISMISS_KEY),
+      PROMO_ALWAYS_VISIBLE
+        ? { game: null, video: null }
+        : { game: readStorage(PROMO_COOLDOWN_KEYS.game), video: readStorage(PROMO_COOLDOWN_KEYS.video) },
       now,
     );
   } catch {
-    return null;
+    return PROMO_ALWAYS_VISIBLE ? pickPromoVariant(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints), null, null, { game: null, video: null }, now) : null;
   }
 }
 
 /** O cartão já escolhido continua podendo aparecer (nada o fechou ou contou em outra aba)? */
 function isStillEligible(variant: PromoVariant, now: number): boolean {
+  if (PROMO_ALWAYS_VISIBLE) return true;
   try {
     return !isPromoSuppressed(readStorage(PROMO_DISMISS_KEY), readStorage(PROMO_COOLDOWN_KEYS[variant]), now);
   } catch {
@@ -84,7 +88,7 @@ export function PromoBanner() {
         return;
       }
       try {
-        window.localStorage.setItem(PROMO_COOLDOWN_KEYS[variant], promoCooldownUntil(now));
+        if (!PROMO_ALWAYS_VISIBLE) window.localStorage.setItem(PROMO_COOLDOWN_KEYS[variant], promoCooldownUntil(now));
         window.localStorage.setItem(PROMO_LAST_VARIANT_KEY, variant);
         recorded = true;
         observer.disconnect();
@@ -133,6 +137,7 @@ export function PromoBanner() {
 
   function dismiss() {
     setEligiblePath(null);
+    if (PROMO_ALWAYS_VISIBLE) return;
     try {
       window.localStorage.setItem(PROMO_DISMISS_KEY, promoHiddenUntil(Date.now()));
     } catch {
