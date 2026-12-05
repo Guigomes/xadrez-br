@@ -12,6 +12,12 @@ export const PROMO_PLAY_URL =
 /** Identificação da campanha nos cliques gravados (promo_clicks.campaign) — mesma do link acima. */
 export const PROMO_CAMPAIGN = 'reino_xadrez:home_v1';
 
+/**
+ * TEMPORÁRIO (teste): ignora pausa de 48 h, fechamento de 7 dias e filtro de iPhone/iPad,
+ * e o banner aparece sempre. Voltar para `false` ao terminar de testar.
+ */
+export const PROMO_ALWAYS_VISIBLE = true;
+
 /** Chave do localStorage com o instante (ms) até quando o banner fica escondido. */
 export const PROMO_DISMISS_KEY = 'gambito_promo_reino_hidden_until';
 export const PROMO_DISMISS_DAYS = 7;

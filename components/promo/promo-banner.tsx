@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
+  PROMO_ALWAYS_VISIBLE,
   PROMO_CAMPAIGN,
   PROMO_COOLDOWN_KEY,
   PROMO_DISMISS_KEY,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/promo/banner';
 
 function isEligible(now: number): boolean {
+  if (PROMO_ALWAYS_VISIBLE) return true;
   try {
     return !isPromoSuppressed(
       window.localStorage.getItem(PROMO_DISMISS_KEY),
@@ -39,14 +41,16 @@ export function PromoBanner() {
 
   useEffect(() => {
     const eligible = pathname && !isExcludedPromoPath(pathname)
-      && !isAppleMobile(navigator.userAgent, navigator.maxTouchPoints)
-      && typeof IntersectionObserver !== 'undefined' && isEligible(Date.now());
+      && (PROMO_ALWAYS_VISIBLE || (
+        !isAppleMobile(navigator.userAgent, navigator.maxTouchPoints)
+        && typeof IntersectionObserver !== 'undefined' && isEligible(Date.now())
+      ));
     setEligiblePath(eligible ? pathname : null);
   }, [pathname]);
 
   useEffect(() => {
     const card = cardRef.current;
-    if (!showBanner || !card) return;
+    if (!showBanner || !card || PROMO_ALWAYS_VISIBLE) return;
 
     let inView = false;
     let recorded = false;
@@ -108,6 +112,7 @@ export function PromoBanner() {
 
   function dismiss() {
     setEligiblePath(null);
+    if (PROMO_ALWAYS_VISIBLE) return;
     try {
       window.localStorage.setItem(PROMO_DISMISS_KEY, promoHiddenUntil(Date.now()));
     } catch {
