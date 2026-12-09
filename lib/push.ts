@@ -281,12 +281,71 @@ export async function sendTournamentNotificationToNonFollowers(
     .catch((e) => console.error('[fcm-app] resumo:', e));
 }
 
+type SubscriptionRow = WebPushSubscription & { user_id: string | null; followed_player_ids: string[] };
+
+/**
+ * Quem pode receber aviso de enxadrista neste torneio, lido UMA vez: assinaturas web e do app
+ * do torneio e, por enxadrista, as contas que o acompanham (Seguir no torneio, vínculo verificado
+ * ou ficha em "Meus enxadristas"). A rota de rodada avisa mesa a mesa; antes cada mesa refazia
+ * essas ~6 consultas (rodada importada inteira de uma vez = milhares de leituras em segundos).
+ */
+export type FollowerAudience = {
+  subs: SubscriptionRow[];
+  appFollows: Awaited<ReturnType<typeof getAppFollows>>;
+  usersByPlayer: Map<string, Set<string>>;
+};
+
+export async function loadFollowerAudience(tournamentId: string): Promise<FollowerAudience> {
+  const admin = createAdminClient();
+  const { data: tournamentPlayers, error: tpError } = await admin
+    .from('tournament_players')
+    .select('player_id')
+    .eq('tournament_id', tournamentId);
+  if (tpError) throw tpError;
+  const playerIds = [...new Set((tournamentPlayers ?? []).map((tp) => tp.player_id as string))];
+
+  const [subsResult, appFollows, followsResult, linksResult, accountPlayersResult] = await Promise.all([
+    admin
+      .from('push_subscriptions')
+      .select('endpoint, p256dh, auth, user_id, followed_player_ids')
+      .eq('tournament_id', tournamentId),
+    getAppFollows(admin, tournamentId),
+    admin.from('player_follows').select('user_id, player_id').eq('tournament_id', tournamentId),
+    playerIds.length
+      ? admin.from('user_player_links').select('user_id, player_id').eq('status', 'verified').in('player_id', playerIds)
+      : Promise.resolve({ data: [], error: null }),
+    playerIds.length
+      ? admin.from('account_players').select('user_id, player_id').in('player_id', playerIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (subsResult.error) throw subsResult.error;
+  if (followsResult.error) throw followsResult.error;
+  if (linksResult.error) throw linksResult.error;
+  if (accountPlayersResult.error) throw accountPlayersResult.error;
+
+  const usersByPlayer = new Map<string, Set<string>>();
+  for (const row of [
+    ...(followsResult.data ?? []),
+    ...(linksResult.data ?? []),
+    ...(accountPlayersResult.data ?? []),
+  ] as { user_id: string; player_id: string | null }[]) {
+    if (!row.player_id) continue;
+    const users = usersByPlayer.get(row.player_id) ?? new Set<string>();
+    users.add(row.user_id);
+    usersByPlayer.set(row.player_id, users);
+  }
+
+  return { subs: (subsResult.data ?? []) as SubscriptionRow[], appFollows, usersByPlayer };
+}
+
 // Um unico push por dispositivo, mesmo quando o usuario segue os dois
 // enxadristas da partida ou mais de um enxadrista da mesma categoria.
+// `audience` (loadFollowerAudience) evita reler seguidores a cada mesa da mesma rodada.
 export async function sendPlayerFollowersNotification(
   tournamentId: string,
   playerIds: string[],
   payload: PushPayload,
+  audience?: FollowerAudience,
 ) {
   const uniquePlayerIds = [...new Set(playerIds.filter(Boolean))];
   if (!uniquePlayerIds.length) return;
@@ -295,16 +354,25 @@ export async function sendPlayerFollowersNotification(
   const admin = createAdminClient();
   // Sem retorno antecipado quando nenhuma conta segue o enxadrista: quem segue sem login
   // (followed_player_ids no navegador, ou no app) também precisa receber.
-  const trackedUserIds = await getTrackedUserIds(admin, tournamentId, uniquePlayerIds);
-
-  const { data: subs, error } = await admin
-    .from('push_subscriptions')
-    .select('endpoint, p256dh, auth, user_id, followed_player_ids')
-    .eq('tournament_id', tournamentId);
-  if (error) throw error;
+  let trackedUserIds: Set<string>;
+  let subs: SubscriptionRow[];
+  let appFollows: FollowerAudience['appFollows'] | null = null;
+  if (audience) {
+    trackedUserIds = new Set(uniquePlayerIds.flatMap((id) => [...(audience.usersByPlayer.get(id) ?? [])]));
+    subs = audience.subs;
+    appFollows = audience.appFollows;
+  } else {
+    trackedUserIds = await getTrackedUserIds(admin, tournamentId, uniquePlayerIds);
+    const { data, error } = await admin
+      .from('push_subscriptions')
+      .select('endpoint, p256dh, auth, user_id, followed_player_ids')
+      .eq('tournament_id', tournamentId);
+    if (error) throw error;
+    subs = (data ?? []) as SubscriptionRow[];
+  }
 
   const relevantPlayerIds = new Set(uniquePlayerIds);
-  const recipients = (subs ?? []).filter((sub) => subscriptionTracksPlayers(
+  const recipients = subs.filter((sub) => subscriptionTracksPlayers(
     { userId: sub.user_id, followedPlayerIds: sub.followed_player_ids },
     trackedUserIds,
     relevantPlayerIds,
@@ -312,7 +380,7 @@ export async function sendPlayerFollowersNotification(
   console.log(`[push] tournament ${tournamentId}, seguidores: ${recipients.length} subs`);
   await sendToSubscriptions(admin, recipients, payload);
 
-  const appRecipients = (await getAppFollows(admin, tournamentId)).filter((f) =>
+  const appRecipients = (appFollows ?? await getAppFollows(admin, tournamentId)).filter((f) =>
     subscriptionTracksPlayers(f, trackedUserIds, relevantPlayerIds),
   );
   await sendAppFcm(admin, appRecipients.map((f) => f.token), payload, { type: 'player', slug: slugFromUrl(payload.url), name: payload.title })

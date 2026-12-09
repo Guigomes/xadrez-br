@@ -6,7 +6,7 @@ vi.mock('@/lib/tournament-notifications', async () => import('../tournament-noti
 vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification: mocks.web } }));
 vi.mock('firebase-admin/app', () => ({ cert: vi.fn(), getApps: () => [{}], initializeApp: vi.fn() }));
 vi.mock('firebase-admin/messaging', () => ({ getMessaging: () => ({ sendEachForMulticast: mocks.fcm }) }));
-import { sendPlayerFollowersNotification, sendTournamentNotification } from '../push';
+import { loadFollowerAudience, sendPlayerFollowersNotification, sendTournamentNotification } from '../push';
 
 // Endpoints reais de push: lib/push.ts só envia para serviço de push conhecido.
 const FCM = 'https://fcm.googleapis.com/fcm/send/';
@@ -39,6 +39,8 @@ describe('round notification device audiences', () => {
       })),
       player_follows: [{ tournament_id: 'tournament', player_id: 'b', user_id: 'user-b' }],
       user_player_links: [],
+      account_players: [],
+      tournament_players: ['a', 'b', 'c'].map((player_id) => ({ tournament_id: 'tournament', player_id })),
     };
     mocks.from.mockImplementation((table: string) => {
       let rows = tables[table] ?? [];
@@ -70,6 +72,15 @@ describe('round notification device audiences', () => {
     await sendPlayerFollowersNotification('tournament', ['a', 'b', 'a'], payload);
     expect(mocks.web.mock.calls.map(([sub]) => sub.endpoint.slice(FCM.length)).sort()).toEqual(['account-black', 'both', 'white']);
     expect(mocks.fcm).toHaveBeenCalledTimes(1);
+    expect(mocks.fcm.mock.calls[0][0].tokens.sort()).toEqual(['account-black', 'both', 'white']);
+  });
+
+  it('audience loaded once per round reaches the same devices and skips per-game lookups', async () => {
+    const audience = await loadFollowerAudience('tournament');
+    mocks.from.mockClear();
+    await sendPlayerFollowersNotification('tournament', ['a', 'b', 'a'], payload, audience);
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.web.mock.calls.map(([sub]) => sub.endpoint.slice(FCM.length)).sort()).toEqual(['account-black', 'both', 'white']);
     expect(mocks.fcm.mock.calls[0][0].tokens.sort()).toEqual(['account-black', 'both', 'white']);
   });
 });

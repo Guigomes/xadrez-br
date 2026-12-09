@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/supabase/server', () => ({ createAdminClient: () => ({ from: mocks.from }) }));
 vi.mock('@/lib/push', () => ({
+  loadFollowerAudience: async () => ({ subs: [], appFollows: [], usersByPlayer: new Map() }),
   sendTournamentNotification: mocks.all,
   sendPlayerFollowersNotification: mocks.followers,
   sendTournamentNotificationToNonFollowers: mocks.nonFollowers,
@@ -95,7 +96,7 @@ describe('round notification event isolation', () => {
     await notify({ event: 'result', pairingId: 'game-b' });
     expect(mocks.followers).toHaveBeenCalledExactlyOnceWith('tournament', ['player-c', 'player-d'], {
       title: 'Copa', body: 'Sub-8 · Nome d venceu Nome c.', url: '/torneios/copa/rodadas/2',
-    });
+    }, expect.objectContaining({ usersByPlayer: expect.any(Map) }));
     expect(mocks.all).not.toHaveBeenCalled();
     expect(mocks.nonFollowers).not.toHaveBeenCalled();
     expect(events.size).toBe(1);
