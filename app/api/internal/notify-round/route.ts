@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { requireCronSecret } from '@/lib/api/guards';
 import {
+  loadFollowerAudience,
   sendPlayerFollowersNotification,
   sendTournamentNotification,
   sendTournamentNotificationToNonFollowers,
@@ -366,6 +367,14 @@ export async function POST(request: NextRequest) {
     },
   ]));
 
+  // Seguidores do torneio lidos uma vez só, na primeira mesa que de fato vai avisar.
+  // Se a leitura falhar, cada envio volta a buscar sozinho (undefined), como antes.
+  let audiencePromise: Promise<Awaited<ReturnType<typeof loadFollowerAudience>> | undefined> | null = null;
+  const audience = () => (audiencePromise ??= loadFollowerAudience(tournamentId).catch((error) => {
+    console.error('[notify-round] seguidores do torneio:', error);
+    return undefined;
+  }));
+
   let groupRoundStarted = false;
   if (!event && await claimEvent(admin, {
     tournamentId,
@@ -384,6 +393,7 @@ export async function POST(request: NextRequest) {
         body: `Rodada ${roundNumber} iniciada · ${categoryName}`,
         url: roundUrl,
       },
+      await audience(),
     ).catch((error) => console.error('[notify-round] seguidores da categoria:', error));
   }
 
@@ -429,7 +439,7 @@ export async function POST(request: NextRequest) {
       title: tournament.name,
       body: `${categoryName} · ${resultNotificationBody(pairing.result, white?.name ?? 'Enxadrista', black?.name ?? null)}`,
       url: roundUrl,
-    }).catch((error) => console.error('[notify-round] resultado de enxadrista:', error));
+    }, await audience()).catch((error) => console.error('[notify-round] resultado de enxadrista:', error));
   }
 
   return NextResponse.json({
