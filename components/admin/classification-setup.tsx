@@ -21,14 +21,20 @@ import { Button } from '@/components/ui/button';
 import { PageSpinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DimensionQuestion, Chip, CustomRangeForm, ModeOption } from '@/components/admin/classification-ui';
+import { GroupRules } from '@/components/admin/group-rules';
+import { ROUND_ROBIN_TIEBREAKS } from '@/lib/pairing/group-system';
 import type {
   PairingMode, TournamentCategory, PairingGroup, ClassificationDimension, TournamentMode,
+  TiebreakKey, TournamentType,
 } from '@/types/database';
 
 interface ClassificationSetupProps {
   tournamentId: string;
   mode: TournamentMode;
   defaultRounds: number;
+  /** Sistema e desempate do torneio: o que o grupo não define segue estes. */
+  tournamentType?: TournamentType;
+  tiebreakOrder?: TiebreakKey[];
   currentMode: PairingMode;
   currentSplit: ClassificationDimension | null;
   initialDimensions: ClassificationDimension[];
@@ -56,7 +62,7 @@ interface ClassificationSetupProps {
 /** Bloco de classificação + emparceiramento, embutido na aba Editar (junto de criação/edição). */
 export function ClassificationSetup({
   tournamentId, mode, defaultRounds, currentMode, currentSplit, initialDimensions, initialHasAbsolute,
-  showClassification = true, showPairing = true,
+  showClassification = true, showPairing = true, tournamentType = 'swiss', tiebreakOrder = [],
 }: ClassificationSetupProps) {
   if (mode !== 'native') {
     return (
@@ -74,6 +80,8 @@ export function ClassificationSetup({
     <Setup
       tournamentId={tournamentId}
       defaultRounds={defaultRounds}
+      tournamentType={tournamentType}
+      tiebreakOrder={tiebreakOrder}
       currentMode={currentMode}
       currentSplit={currentSplit}
       initialDimensions={initialDimensions}
@@ -133,10 +141,11 @@ function ratingBandsFromCategories(cats: TournamentCategory[]): RatingPreset[] {
 type PairingChoice = 'absolute' | 'age' | 'rating' | 'custom';
 
 function Setup({
-  tournamentId, defaultRounds, currentMode, currentSplit, initialDimensions, initialHasAbsolute,
+  tournamentId, defaultRounds, tournamentType, tiebreakOrder, currentMode, currentSplit, initialDimensions, initialHasAbsolute,
   showClassification, showPairing,
 }: {
-  tournamentId: string; defaultRounds: number; currentMode: PairingMode;
+  tournamentId: string; defaultRounds: number; tournamentType: TournamentType; tiebreakOrder: TiebreakKey[];
+  currentMode: PairingMode;
   currentSplit: ClassificationDimension | null;
   initialDimensions: ClassificationDimension[];
   initialHasAbsolute: boolean;
@@ -724,6 +733,17 @@ function Setup({
         )}
       </section>
       )}
+
+      {showPairing && grps.length > 0 && (
+        <GroupRules
+          tournamentId={tournamentId}
+          tournamentType={tournamentType}
+          tournamentRounds={defaultRounds}
+          tournamentTiebreaks={tiebreakOrder}
+          groups={grps}
+          onError={setError}
+        />
+      )}
     </div>
   );
 }
@@ -741,6 +761,7 @@ function CustomMapping({
   const { data: rounds } = useTournamentRounds(tournamentId);
   const [newGroup, setNewGroup] = useState('');
   const [newRounds, setNewRounds] = useState('');
+  const [newSystem, setNewSystem] = useState<'' | 'swiss' | 'round_robin'>('');
 
   // useDeleteGroup é um DELETE cru — as FKs são ON DELETE SET NULL, então
   // apagar um grupo com rodada já em andamento/encerrada orfanaria enxadristas
@@ -762,8 +783,14 @@ function CustomMapping({
     if (newGroup.trim().length < 1) { onError('Informe o nome do grupo.'); return; }
     onError('');
     try {
-      await createGroup.mutateAsync({ name: newGroup, rounds_count: newRounds ? Number(newRounds) : null, sort_order: groups.length });
-      setNewGroup(''); setNewRounds('');
+      await createGroup.mutateAsync({
+        name: newGroup,
+        rounds_count: newSystem === 'round_robin' || !newRounds ? null : Number(newRounds),
+        sort_order: groups.length,
+        pairing_system: newSystem || null,
+        tiebreak_order: newSystem === 'round_robin' ? ROUND_ROBIN_TIEBREAKS : null,
+      });
+      setNewGroup(''); setNewRounds(''); setNewSystem('');
     } catch (e: any) { onError(e.message); }
   }
 
@@ -784,17 +811,6 @@ function CustomMapping({
                 }}
               />
             </div>
-            <div className="w-20">
-              <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Rodadas</label>
-              <Input
-                type="number" min={1} max={20} placeholder={String(defaultRounds)}
-                defaultValue={g.rounds_count ?? ''}
-                onBlur={(e) => {
-                  const v = e.target.value ? Number(e.target.value) : null;
-                  if (v !== g.rounds_count) updateGroup.mutateAsync({ id: g.id, rounds_count: v }).catch((er) => onError(er.message));
-                }}
-              />
-            </div>
             <button
               onClick={() => handleDeleteGroup(g)}
               disabled={groupHasLockedRound(g.id)}
@@ -804,13 +820,22 @@ function CustomMapping({
             >✕</button>
           </div>
         ))}
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <div className="flex-1">
             <Input label="Novo grupo" placeholder="Ex: Base" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} />
           </div>
-          <div className="w-20">
-            <Input label="Rodadas" type="number" min={1} max={20} placeholder="herda" value={newRounds} onChange={(e) => setNewRounds(e.target.value)} />
+          <div className="w-40">
+            <Select label="Sistema" value={newSystem} onChange={(e) => setNewSystem(e.target.value as typeof newSystem)}>
+              <option value="">Igual ao torneio</option>
+              <option value="swiss">Suíço</option>
+              <option value="round_robin">Todos contra todos</option>
+            </Select>
           </div>
+          {newSystem !== 'round_robin' && (
+            <div className="w-20">
+              <Input label="Rodadas" type="number" min={1} max={20} placeholder={String(defaultRounds)} value={newRounds} onChange={(e) => setNewRounds(e.target.value)} />
+            </div>
+          )}
           <Button size="sm" loading={createGroup.isPending} onClick={addGroup}>Adicionar</Button>
         </div>
       </div>

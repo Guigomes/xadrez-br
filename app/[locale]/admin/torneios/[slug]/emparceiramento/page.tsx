@@ -35,6 +35,8 @@ export default function PairingPage({ params }: Props) {
         tournamentId={tournament.id}
         mode={tournament.mode}
         defaultRounds={tournament.rounds_count}
+        tournamentType={tournament.tournament_type}
+        tiebreakOrder={tournament.tiebreak_order ?? []}
         currentMode={tournament.pairing_mode}
         currentSplit={tournament.pairing_split ?? null}
         initialDimensions={tournament.classification_dimensions ?? []}

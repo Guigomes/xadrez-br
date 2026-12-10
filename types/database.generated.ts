@@ -1096,8 +1096,10 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          pairing_system: Database["public"]["Enums"]["tournament_type"] | null
           rounds_count: number | null
           sort_order: number
+          tiebreak_order: string[] | null
           tournament_id: string
           updated_at: string
         }
@@ -1106,8 +1108,10 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          pairing_system?: Database["public"]["Enums"]["tournament_type"] | null
           rounds_count?: number | null
           sort_order?: number
+          tiebreak_order?: string[] | null
           tournament_id: string
           updated_at?: string
         }
@@ -1115,8 +1119,10 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          pairing_system?: Database["public"]["Enums"]["tournament_type"] | null
           rounds_count?: number | null
           sort_order?: number
+          tiebreak_order?: string[] | null
           tournament_id?: string
           updated_at?: string
         }

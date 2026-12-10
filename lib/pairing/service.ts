@@ -9,6 +9,7 @@ import { parseEngineOutput } from './trf/parse-output';
 import { runDutchPairing } from './engine';
 import { bergerRoundPairs, roundRobinTotalRounds } from './berger';
 import { requestedByeScoreForRound } from './requested-bye';
+import { groupSystem } from './group-system';
 
 export interface GenerateResult {
   roundId: string;
@@ -79,10 +80,19 @@ export async function generateRoundDraft(
   }
 
   let boards: GenerateResult['boards'];
+  const roundRobin = groupSystem(group, t) === 'round_robin';
 
-  if (t.tournament_type === 'round_robin') {
+  if (roundRobin) {
     // Rodízio: agendamento fixo por tabela de Berger, derivado do seed.
     // Não usa a engine Suíça nem histórico/byes solicitados.
+    // O número de rodadas do grupo sai do elenco (n-1 par, n ímpar) e fica gravado
+    // no grupo: é o que save_round_draft e finish_round usam (o do torneio pode ser outro).
+    const total = roundRobinTotalRounds(players.length);
+    if (group.rounds_count !== total) {
+      const { error: roundsErr } = await supabase.from('pairing_groups').update({ rounds_count: total }).eq('id', groupId);
+      if (roundsErr) throw new GenerateError('SAVE_FAILED', roundsErr.message);
+      group.rounds_count = total;
+    }
     boards = bergerBoards(players, target);
   } else {
     boards = await swissBoards(supabase, t, group, players, rounds ?? [], target);
@@ -106,7 +116,7 @@ export async function generateRoundDraft(
   });
   if (rpcErr) throw new GenerateError('SAVE_FAILED', rpcErr.message);
 
-  if (t.tournament_type !== 'round_robin') {
+  if (!roundRobin) {
     await carryAbsencesToNextRound(supabase, t.id, players.map((p) => p.tpId), boards, target,
       group.rounds_count ?? t.rounds_count);
   }

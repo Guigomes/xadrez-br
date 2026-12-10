@@ -70,6 +70,27 @@ Todo torneio nasce com emparceiramento **Absoluto** (grupo "Absoluto")
 automaticamente na criação — trocar pra por idade/rating/personalizado é
 uma decisão que se toma depois, na aba Emparceiramento, a qualquer momento.
 
+## Regras por grupo: sistema, rodadas e desempate
+
+Na aba Emparceiramento, o bloco **Regras por grupo** deixa cada grupo com regras
+próprias. O que o grupo não define segue o torneio.
+
+- **Sistema**: suíço ou todos contra todos. Dá pra ter, por exemplo, o Sub-7 em todos
+  contra todos e as outras categorias em suíço. O sistema só muda antes de publicar a
+  1ª rodada do grupo; trocar apaga o rascunho de rodada que já existir no grupo.
+- **Rodadas**: no suíço, cada grupo pode ter menos (ou mais) rodadas que o torneio. Não
+  dá pra baixar abaixo da última rodada já publicada. No todos contra todos o número sai
+  do total de enxadristas do grupo (5 enxadristas = 5 rodadas com uma folga por rodada;
+  6 enxadristas = 5 rodadas) e fica fixo ao gerar a 1ª rodada. Depois de publicada, o
+  grupo não recebe enxadrista novo.
+- **Desempate**: "Desempate próprio deste grupo" escolhe a ordem só daquele grupo. Ao
+  passar um grupo para todos contra todos, o desempate vira Sonneborn-Berger e vitórias
+  (dá pra mudar). Mudar o desempate reordena a classificação na hora.
+
+O torneio só encerra sozinho quando todos os grupos terminam as próprias rodadas. A página
+pública mostra "5 a 7 rodadas" quando os grupos têm números diferentes e "Suíço e todos
+contra todos (por grupo)" quando os sistemas se misturam.
+
 ## Por que o torneio às vezes não deixa publicar
 
 Se o emparceiramento estiver em "Personalizado" e não tiver nenhum grupo

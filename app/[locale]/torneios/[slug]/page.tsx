@@ -9,6 +9,7 @@ import { formatDateRange, getTournamentStartLabel } from '@/lib/utils/date';
 import { Badge } from '@/components/ui/badge';
 import { LinkifiedText } from '@/components/ui/linkified-text';
 import { MapsLink } from '@/components/tournament/maps-link';
+import { summarizeGroups } from '@/lib/pairing/group-system';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -32,12 +33,24 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
 
   if (!tournament) notFound();
 
-  const [{ data: rounds }, { data: categories }, { data: pairingGroups }, { count: participantCount }] = await Promise.all([
+  const [{ data: rounds }, { data: categories }, { data: pairingGroups }, { data: participantGroups }] = await Promise.all([
     supabase.from('rounds').select('round_number, status').eq('tournament_id', tournament.id).order('round_number'),
     supabase.from('tournament_categories').select('id, name').eq('tournament_id', tournament.id),
-    supabase.from('pairing_groups').select('id, name').eq('tournament_id', tournament.id).order('sort_order'),
-    supabase.from('tournament_players').select('id', { count: 'exact', head: true }).eq('tournament_id', tournament.id),
+    supabase.from('pairing_groups').select('id, name, pairing_system, rounds_count, tiebreak_order').eq('tournament_id', tournament.id).order('sort_order'),
+    // Grupo de cada participante: contagem total e rodadas dos grupos em todos contra todos.
+    supabase.from('tournament_players').select('pairing_group_id').eq('tournament_id', tournament.id),
   ]);
+  const participantCount = participantGroups?.length ?? 0;
+  const playersByGroup = new Map<string, number>();
+  for (const p of participantGroups ?? []) {
+    if (p.pairing_group_id) playersByGroup.set(p.pairing_group_id, (playersByGroup.get(p.pairing_group_id) ?? 0) + 1);
+  }
+  // Sistema, rodadas e desempate podem variar por grupo (migration 20261210120000).
+  const groupSummary = summarizeGroups(
+    (pairingGroups ?? []).map((g) => ({ ...g, pairing_system: g.pairing_system === 'round_robin' || g.pairing_system === 'swiss' ? g.pairing_system : null })),
+    tournament,
+    playersByGroup,
+  );
 
   // Dedupe by round_number so multi-group tournaments don't count each group's
   // round separately (10 groups × 6 rounds would otherwise look like 60).
@@ -96,7 +109,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
           <span>📝 Inscrições: {formatDateRange(tournament.registration_start_date, tournament.registration_end_date)}</span>
         )}
         <span>⏱ {tournament.time_control}</span>
-        <span>🔄 {tournament.rounds_count} rodadas</span>
+        <span>🔄 {groupSummary.roundsText}</span>
         {tournament.organizer_name && <span>👤 {tournament.organizer_name}</span>}
         {tournament.chief_arbiter && <span>⚖️ {tournament.chief_arbiter}</span>}
       </div>
@@ -160,7 +173,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
         {/* Rounds progress */}
         <div className="card p-4">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
-            Rodadas ({completedRounds}/{tournament.rounds_count})
+            Rodadas ({completedRounds}/{groupSummary.maxRounds})
           </h2>
           {aggregatedRounds.length === 0 ? (
             <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-800/60">
@@ -228,7 +241,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
             </div>
           )}
           <InfoRow label="Ritmo" value={tournament.time_control} />
-          <InfoRow label="Sistema" value={TOURNAMENT_TYPE_LABELS[tournament.tournament_type]} />
+          <InfoRow label="Sistema" value={groupSummary.systemText ?? TOURNAMENT_TYPE_LABELS[tournament.tournament_type]} />
         </div>
 
         {/* Regras — visão geral do que foi configurado na criação, exceto o
@@ -265,6 +278,13 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
               </ol>
             </div>
           )}
+          {groupSummary.ownTiebreaks.map((g) => (
+            <InfoRow
+              key={g.id}
+              label={`Desempate do grupo ${g.name}`}
+              value={g.order.map((key, i) => `${i + 1}. ${TIEBREAK_INFO[key]?.label ?? key}`).join(' · ')}
+            />
+          ))}
           </div>
         </details>
       </div>

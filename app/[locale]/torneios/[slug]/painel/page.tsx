@@ -41,7 +41,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
       .eq('tournament_id', tournament.id)
       .in('status', ['ongoing', 'finished'])
       .order('round_number', { ascending: false }).order('id'),
-    publicClient.from('pairing_groups').select('id, name').eq('tournament_id', tournament.id).order('sort_order').order('id'),
+    publicClient.from('pairing_groups').select('id, name, tiebreak_order').eq('tournament_id', tournament.id).order('sort_order').order('id'),
     publicClient.rpc('get_tournament_standings', { p_tournament_id: tournament.id }),
   ]);
   if (roundsResult.error) throw new Error('Não foi possível carregar as rodadas do painel.');
@@ -73,6 +73,9 @@ export default async function TournamentTvPage({ params, searchParams }: {
 
   // Torneio com um grupo só (o "Absoluto" de todo nativo) não precisa citar o grupo.
   const groupName = groups.length > 1 ? groups.find((group) => group.id === selectedGroupId)?.name ?? null : null;
+  // O grupo pode ter desempate próprio (migration 20261210120000); senão vale o do torneio.
+  const selectedGroupTiebreaks = groups.find((group) => group.id === selectedGroupId)?.tiebreak_order;
+  const groupTiebreakOrder = (selectedGroupTiebreaks?.length ? selectedGroupTiebreaks : tournament.tiebreak_order ?? []) as typeof tournament.tiebreak_order;
   // Keep the RPC's published positions/order. Never mix ranks from different groups.
   const standings = ((standingsResult.data ?? []) as StandingRow[])
     .filter((row) => row.pairing_group_id === selectedGroupId);
@@ -153,6 +156,6 @@ export default async function TournamentTvPage({ params, searchParams }: {
           </div>
         </>
       )
-    } standings={<TvStandings rows={standings} locale={locale} groupName={groupName} tiebreakOrder={tournament.tiebreak_order ?? []} />} />
+    } standings={<TvStandings rows={standings} locale={locale} groupName={groupName} tiebreakOrder={groupTiebreakOrder} />} />
   );
 }
