@@ -30,6 +30,9 @@ interface Props {
   approvedCount?: number;
   /** Importado: última sincronização das importações ligadas (layout.tsx). */
   lastSync?: { at: string | null; total: number; errors: number } | null;
+  /** Organizador (dono, equipe com papel organizador ou admin). Árbitro não muda a fase: a política
+   *  tournaments_update_manager (018) recusa, então os botões nem aparecem. */
+  canChangePhase?: boolean;
 }
 
 /**
@@ -88,7 +91,7 @@ const PHASE_DESCRIPTION: Record<TournamentStatus, string> = {
  * resultados do árbitro (rounds/[roundId]/results) — aquela tela é
  * mobile-first e não deve competir com a navegação por abas.
  */
-export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0 }: Props) {
+export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0, canChangePhase = true }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
@@ -207,7 +210,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const draftWarning = started || approvedCount > 0
     ? `${started ? 'O torneio já começou' : `Há ${approvedCount} inscrição(ões) aprovada(s)`}. Voltar ao rascunho tira a página do torneio do ar: os participantes deixarão de vê-la até você publicar de novo.`
     : 'O torneio deixará de estar publicado.';
-  const actions = (mode === 'native' ? STATUS_ACTIONS[status] ?? [] : [])
+  const actions = (mode === 'native' && canChangePhase ? STATUS_ACTIONS[status] ?? [] : [])
     .map((action) => action === BACK_TO_DRAFT ? { ...action, confirm: draftWarning } : action);
   const primary = actions.find((action) => action.primary);
   // O painel de fase lista só os outros caminhos; o avanço normal fica sempre
