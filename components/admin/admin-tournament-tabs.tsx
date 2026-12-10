@@ -43,6 +43,10 @@ export function AdminTournamentTabs({ slug, mode, status }: Props) {
           { href: `${base}/inscricoes`, label: 'Inscrições', icon: 'registrations' as TournamentTabIconName },
         ]),
     { href: `${base}/jogadores`, label: 'Participantes', icon: 'participants' as TournamentTabIconName },
+    // Mesas: lançamento de todas as categorias da rodada numa tela só (árbitro).
+    ...(status === 'ongoing' && mode === 'native'
+      ? [{ href: `${base}/mesas`, label: 'Mesas', icon: 'current-round' as TournamentTabIconName }]
+      : []),
     ...(hasStarted
       ? [
           { href: `${base}/rodadas`,    label: 'Rodadas', icon: 'rounds' as TournamentTabIconName },

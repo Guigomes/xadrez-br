@@ -54,13 +54,13 @@ export default async function AdminDashboard({
   // Convite pendente não entra: fica no card de convites (StaffInvites).
   const { data: staffRows } = await supabase
     .from('tournament_staff')
-    .select('role, tournaments(id, slug, name, status, start_date, end_date, rounds_count, is_public, city, state)')
+    .select('role, tournaments(id, slug, name, status, start_date, end_date, rounds_count, is_public, city, state, mode)')
     .eq('user_id', user!.id)
     .eq('status', 'accepted');
   const staffOf = (staffRows ?? [])
     .map((r) => ({ role: r.role, t: r.tournaments as unknown as {
       id: string; slug: string; name: string; status: TournamentStatus; start_date: string; end_date: string | null;
-      rounds_count: number; is_public: boolean; city: string; state: string;
+      rounds_count: number; is_public: boolean; city: string; state: string; mode: string;
     } | null }))
     .filter((r): r is { role: typeof r.role; t: NonNullable<typeof r.t> } => !!r.t)
     .sort((a, b) => b.t.start_date.localeCompare(a.t.start_date))
@@ -208,7 +208,10 @@ export default async function AdminDashboard({
             {staffOf.map(({ role, t }) => (
               <Link
                 key={t.id}
-                href={`/admin/torneios/${t.slug}`}
+                // Árbitro com torneio em andamento vai direto às mesas da rodada.
+                href={role !== 'organizer' && t.status === 'ongoing' && t.mode === 'native'
+                  ? `/admin/torneios/${t.slug}/mesas`
+                  : `/admin/torneios/${t.slug}`}
                 className="card p-4 flex flex-col gap-1 hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
               >
                 <div className="flex flex-wrap items-center gap-2 mb-1">

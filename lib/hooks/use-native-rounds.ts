@@ -304,11 +304,25 @@ export function usePairingHistory(roundId: string, enabled: boolean) {
   });
 }
 
+/** Falha passageira: tempo esgotado no banco (57014), trava (55P03) ou rede. */
+export function isTransientSaveError(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  if (!e) return false;
+  if (e.code === '57014' || e.code === '55P03') return true;
+  return /failed to fetch|networkerror|load failed|statement timeout/i.test(e.message ?? '');
+}
+
 export function useSetResult(tournamentId: string, groupId: string, roundId: string) {
   const qc = useQueryClient();
   const invalidate = useInvalidate(tournamentId, groupId);
   return useMutation({
     mutationKey: resultMutationKey(roundId),
+    // Gravar o mesmo resultado de novo não muda nada, então dá para repetir quando o banco
+    // estoura o tempo ou a rede cai. Na simulação do torneio escolar (12/2026), com dois
+    // árbitros lançando rápido em 6 categorias, 3 de 24 lançamentos voltaram com 57014
+    // (statement timeout de 8 s) num pico do banco compartilhado. A mesa segue "Salvando…".
+    retry: (failureCount, error) => failureCount < 3 && isTransientSaveError(error),
+    retryDelay: (attempt) => 1000 * 2 ** attempt,
     mutationFn: async ({ pairingId, result }: ResultSubmission) => {
       const { error } = await supabase.rpc('set_pairing_result', {
         p_pairing_id: pairingId, p_result: result,
