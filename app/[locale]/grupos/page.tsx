@@ -70,6 +70,16 @@ export default async function GruposPage() {
 
       {profile?.is_teacher && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
+      {groups.length > 0 && (
+        <Link href="/grupos/alunos" className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-5 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
+          <span>
+            <span className="block text-lg font-semibold text-gray-900 dark:text-gray-100">Meus alunos</span>
+            <span className="block text-sm text-gray-500 dark:text-gray-400">Todos os alunos, com os grupos de cada um: editar, incluir e tirar de grupo.</span>
+          </span>
+          <span aria-hidden="true" className="text-brand-600 dark:text-brand-400">→</span>
+        </Link>
+      )}
+
       <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
         <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Escolas</h2>
         <SchoolsManager schools={schools} />

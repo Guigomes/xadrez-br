@@ -1,0 +1,148 @@
+'use client';
+
+import { useState } from 'react';
+import { Link, useRouter } from '@/i18n/navigation';
+import { Button } from '@/components/ui/button';
+import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
+import { filterStudents, type StudentListItem } from '@/lib/teacher/student-list';
+
+async function send(url: string, method: string, body?: object) {
+  const response = await fetch(url, {
+    method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error ?? 'Falha na operação.');
+  return payload;
+}
+
+const field = 'h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100';
+
+/** Lista "Meus alunos" (/grupos/alunos): busca, grupos de cada aluno, editar e remover. */
+export function StudentsManager({ students, groups }: { students: StudentListItem[]; groups: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const visible = filterStudents(students, query, groupFilter);
+  const withoutGroup = students.filter((s) => s.groups.length === 0).length;
+
+  async function run(key: string, action: () => Promise<unknown>) {
+    setBusy(key);
+    setError('');
+    try {
+      await action();
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Falha na operação.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const addToGroup = (item: StudentListItem, groupId: string) => run(`${item.key}:add`, () =>
+    send(`/api/groups/${groupId}/members`, 'POST', item.ficha ? { accountPlayerId: item.ficha.id } : { playerId: item.playerId }));
+
+  const leaveGroup = (item: StudentListItem, groupId: string, memberId: string, groupName: string) => {
+    if (!window.confirm(`Tirar ${item.name} do grupo ${groupName}? A anotação sobre o aluno neste grupo também será apagada.`)) return;
+    void run(`${item.key}:${memberId}`, () => send(`/api/groups/${groupId}/members`, 'DELETE', { memberId }));
+  };
+
+  const removeStudent = (item: StudentListItem) => {
+    if (item.ficha?.relation === 'student') {
+      if (!window.confirm(`Remover ${item.name} dos seus alunos? Sai de todos os grupos e as anotações somem. As inscrições e o histórico dele no site continuam.`)) return;
+      void run(`${item.key}:remove`, () => send(`/api/me/account-players/${item.ficha!.id}`, 'DELETE'));
+      return;
+    }
+    if (!window.confirm(`Tirar ${item.name} de todos os seus grupos? As anotações somem.`)) return;
+    void run(`${item.key}:remove`, async () => {
+      for (const g of item.groups) await send(`/api/groups/${g.groupId}/members`, 'DELETE', { memberId: g.memberId });
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome, CBX ou grupo"
+          aria-label="Buscar aluno" className={`${field} min-w-0 flex-1`} />
+        <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label="Filtrar por grupo" className={field}>
+          <option value="">Todos os grupos</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          {withoutGroup > 0 && <option value="none">Sem grupo ({withoutGroup})</option>}
+        </select>
+      </div>
+      <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
+        {visible.length === students.length ? `${students.length} aluno(s)` : `${visible.length} de ${students.length} aluno(s)`}
+      </p>
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
+
+      {students.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">Nenhum aluno ainda. Abra um grupo e use “Novo aluno” ou “Buscar no cadastro”.</p>
+      )}
+
+      <ul className="space-y-3">
+        {visible.map((item) => {
+          const ficha = item.ficha;
+          const details = ficha
+            ? [ficha.birth_year && `Nascido(a) em ${ficha.birth_year}`, [ficha.city, ficha.state].filter(Boolean).join('/'), ficha.club_or_school,
+              ficha.cbx_id && `CBX ${ficha.cbx_id}`, ficha.fide_id && `FIDE ${ficha.fide_id}`]
+            : [item.player?.birth_year && `Nascido(a) em ${item.player.birth_year}`, item.player?.state, item.player?.cbx_id && `CBX ${item.player.cbx_id}`];
+          const otherGroups = groups.filter((g) => !item.groups.some((m) => m.groupId === g.id));
+          return (
+            <li key={item.key} className="card p-4 sm:p-5" aria-label={item.name}>
+              {editing === item.key && ficha ? (
+                <AccountPlayerForm player={ficha} selfTaken onSaved={() => { setEditing(null); router.refresh(); }} onCancel={() => setEditing(null)} />
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{item.name}</h3>
+                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        {details.filter(Boolean).join(' · ') || 'Sem outros dados'}
+                        {!ficha && ' · do cadastro do site'}
+                        {ficha && ficha.relation !== 'student' && ' · enxadrista da sua conta'}
+                      </p>
+                      {item.playerId && (
+                        <Link href={`/jogadores/${item.playerId}`} className="mt-1 inline-block text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
+                          Ver histórico →
+                        </Link>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      {ficha?.relation === 'student' && <Button size="sm" variant="secondary" onClick={() => setEditing(item.key)}>Editar</Button>}
+                      {ficha && ficha.relation !== 'student' && (
+                        <Link href="/minha-area/jogadores" className="self-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">Editar em Enxadristas</Link>
+                      )}
+                      <Button size="sm" variant="ghost" loading={busy === `${item.key}:remove`} onClick={() => removeStudent(item)}>Remover</Button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.groups.length === 0 && <span className="text-sm text-amber-700 dark:text-amber-300">Sem grupo</span>}
+                    {item.groups.map((g) => (
+                      <span key={g.groupId} className="inline-flex items-center gap-1 rounded-full bg-gray-100 py-1 pl-3 pr-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200">
+                        <Link href={`/grupos/${g.groupId}`} className="hover:underline">{g.groupName}</Link>
+                        <button type="button" disabled={busy === `${item.key}:${g.memberId}`} onClick={() => leaveGroup(item, g.groupId, g.memberId, g.groupName)}
+                          aria-label={`Tirar ${item.name} do grupo ${g.groupName}`}
+                          className="grid h-7 w-7 place-items-center rounded-full text-gray-500 hover:bg-gray-200 hover:text-red-600 disabled:opacity-50 dark:hover:bg-gray-700">×</button>
+                      </span>
+                    ))}
+                    {otherGroups.length > 0 && (
+                      <select value="" disabled={busy === `${item.key}:add`} aria-label={`Incluir ${item.name} em um grupo`}
+                        onChange={(e) => { if (e.target.value) void addToGroup(item, e.target.value); }}
+                        className={`${field} h-9`}>
+                        <option value="">+ Incluir em grupo</option>
+                        {otherGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                      </select>
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
