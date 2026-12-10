@@ -25,6 +25,9 @@ export function Footer() {
           <Link href={user ? '/admin' : '/entrar'} className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
             {t('organizers')}
           </Link>
+          <Link href="/sobre" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            {t('about')}
+          </Link>
           <Link href="/privacidade" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
             {t('privacy')}
           </Link>
