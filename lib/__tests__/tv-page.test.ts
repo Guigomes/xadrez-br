@@ -62,8 +62,8 @@ describe('public TV page', () => {
     } });
   });
   afterEach(() => vi.unstubAllGlobals());
-  const render = async () => renderToStaticMarkup(await TvPage({ params: Promise.resolve({ slug: 'tv-test' }) }));
-  const round = (id: string, n: number, status: string) => ({ id, round_number: n, status, published_at: '2026-10-31T12:00:00Z', pairing_group_id: 'group-0', pairing_groups: { name: 'Sub-10' } });
+  const render = async (grupo?: string) => renderToStaticMarkup(await TvPage({ params: Promise.resolve({ slug: 'tv-test' }), searchParams: Promise.resolve({ grupo }) }));
+  const round = (id: string, n: number, status: string, group = 'group-0') => ({ id, round_number: n, status, published_at: '2026-10-31T12:00:00Z', pairing_group_id: group, pairing_groups: { name: 'Sub-10' } });
 
   it('uses a cookie-free public client, including when an organizer opens the TV', async () => {
     await render();
@@ -217,4 +217,41 @@ describe('public TV page', () => {
     expect(await render()).not.toContain('data-podium');
     expect(mocks.display.mock.calls.at(-1)?.[0].podium).toBeUndefined();
   });
+it('shows one group at a time, chosen by ?grupo=, with a group selector only when there are several', async () => {
+    mocks.groupCount = 2;
+    mocks.rounds = [round('sub10-r2', 2, 'ongoing'), round('outro-r3', 3, 'finished', 'group-1'), round('outro-r4', 4, 'ongoing', 'group-1')];
+    await render();
+    // Sem escolha: primeiro grupo na ordem (Sub-10 antes de "Outro grupo") com rodada em andamento.
+    expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'sub10-r2' });
+    const select = mocks.display.mock.calls.at(-1)?.[0].groupSelect;
+    expect(select?.props).toMatchObject({ selectedId: 'group-0', groups: [{ id: 'group-0', name: 'Sub-10' }, { id: 'group-1', name: 'Outro grupo' }] });
+
+    mocks.rpc.mockClear();
+    const html = await render('group-1');
+    expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'outro-r4' });
+    expect(mocks.display.mock.calls.at(-1)?.[0].groupSelect?.props.selectedId).toBe('group-1');
+    expect(html).toContain('Outro grupo');
+
+    mocks.rpc.mockClear();
+    await render('grupo-de-outro-torneio');
+    expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'sub10-r2' });
+
+    mocks.rpc.mockClear();
+    mocks.rounds = [round('sub10-r5', 5, 'finished'), round('outro-r4', 4, 'ongoing', 'group-1')];
+    await render();
+    expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'outro-r4' });
+
+    mocks.groupCount = 1; mocks.rounds = [round('only', 1, 'ongoing')];
+    await render();
+    expect(mocks.display.mock.calls.at(-1)?.[0].groupSelect).toBeUndefined();
+  });
+
+  it('waits on the chosen group even when another group has a round', async () => {
+    mocks.groupCount = 2; mocks.rounds = [round('sub10-r1', 1, 'ongoing')];
+    const html = await render('group-1');
+    expect(html).toContain('Aguardando a próxima rodada');
+    expect(html).toContain('Outro grupo');
+    expect(mocks.rpc.mock.calls.some(([name]) => name === 'get_round_pairings')).toBe(false);
+  });
 });
+
