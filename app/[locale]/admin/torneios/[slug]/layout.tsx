@@ -29,6 +29,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
 
   const { data: isManager } = await supabase.rpc('is_tournament_manager', { p_tournament_id: tournament.id });
   if (!isManager) return redirectToTournamentPage(slug);
+  const { data: isOrganizer } = await supabase.rpc('is_tournament_organizer', { p_tournament_id: tournament.id });
 
   // "Publicar" (draft -> published) fica bloqueado com emparceiramento
   // 'custom' incompleto — sem grupo criado ou com classificação sem grupo
@@ -81,6 +82,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
         isPremium={tournament.is_premium}
         lastSync={lastSync}
         approvedCount={approvedCount}
+        canChangePhase={isOrganizer !== false}
       />
       {children}
     </div>
