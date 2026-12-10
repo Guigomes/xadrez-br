@@ -11,14 +11,17 @@ import { TvDisplay } from '@/components/tournament/tv-display';
 import { TvStandings } from '@/components/tournament/tv-standings';
 import { TournamentLogo } from '@/components/tournament/tournament-logo';
 import { TvPodium } from '@/components/tournament/tv-podium';
+import { TvGroupSelect } from '@/components/tournament/tv-group-select';
+import { compareGroupNames } from '@/lib/utils/chess';
 import { buildPodiumOptions } from '@/lib/tournament/podium';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TournamentTvPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams?: Promise<{ exibir?: string }>;
+  params: Promise<{ slug: string }>; searchParams?: Promise<{ exibir?: string; grupo?: string }>;
 }) {
   const { slug } = await params;
+  const query = (await searchParams) ?? {};
   const locale = await getLocale();
   // "Private" tournaments are unlisted, not protected: published tournaments
   // open by direct link, as in migration 032. Drafts remain inaccessible here.
@@ -34,7 +37,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
 
   const [roundsResult, groupsResult, standingsResult] = await Promise.all([
     publicClient.from('rounds')
-      .select('id, round_number, status, published_at, pairing_group_id, pairing_groups(name)')
+      .select('id, round_number, status, published_at, pairing_group_id')
       .eq('tournament_id', tournament.id)
       .in('status', ['ongoing', 'finished'])
       .order('round_number', { ascending: false }).order('id'),
@@ -45,8 +48,17 @@ export default async function TournamentTvPage({ params, searchParams }: {
   if (groupsResult.error) throw new Error('Não foi possível carregar os grupos do painel.');
   if (standingsResult.error) throw new Error('Não foi possível carregar a classificação do painel.');
   const rounds = roundsResult.data ?? [];
+  // Torneio com vários grupos: a TV mostra um por vez, escolhido em ?grupo=. Sem escolha válida,
+  // abre no primeiro grupo (na ordem Sub-7, Sub-9…) com rodada em andamento, ou com rodada publicada.
+  const groups = [...(groupsResult.data ?? [])].sort((a, b) => compareGroupNames(a.name, b.name));
+  const groupWith = (status?: string) => groups.find((group) => rounds.some((item) =>
+    item.pairing_group_id === group.id && (!status || item.status === status)))?.id;
+  const selectedGroupId = groups.some((group) => group.id === query.grupo)
+    ? query.grupo!
+    : groupWith('ongoing') ?? groupWith() ?? groups[0]?.id ?? null;
+  const groupRounds = groups.length > 1 ? rounds.filter((item) => item.pairing_group_id === selectedGroupId) : rounds;
   // Prefer the current round; retain the last published results between rounds.
-  const round = rounds.find((item) => item.status === 'ongoing') ?? rounds[0] ?? null;
+  const round = groupRounds.find((item) => item.status === 'ongoing') ?? groupRounds[0] ?? null;
   const { data: pairings, error: pairingsError } = round
     ? await publicClient.rpc('get_round_pairings', { p_round_id: round.id })
     : { data: [], error: null };
@@ -60,11 +72,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
   });
 
   // Torneio com um grupo só (o "Absoluto" de todo nativo) não precisa citar o grupo.
-  const groups = groupsResult.data ?? [];
-  const selectedGroupId = round?.pairing_group_id ?? groups[0]?.id ?? null;
-  const groupName = groups.length > 1
-    ? (round?.pairing_groups as unknown as { name: string } | null)?.name ?? groups[0]?.name
-    : null;
+  const groupName = groups.length > 1 ? groups.find((group) => group.id === selectedGroupId)?.name ?? null : null;
   // Keep the RPC's published positions/order. Never mix ranks from different groups.
   const standings = ((standingsResult.data ?? []) as StandingRow[])
     .filter((row) => row.pairing_group_id === selectedGroupId);
@@ -80,10 +88,11 @@ export default async function TournamentTvPage({ params, searchParams }: {
     }
   }
   const podiumOptions = canViewPodium ? buildPodiumOptions((standingsResult.data ?? []) as StandingRow[], tournament) : [];
-  const initialMode = canViewPodium && (await searchParams)?.exibir === 'podio' ? 'podium' : 'round';
+  const initialMode = canViewPodium && query.exibir === 'podio' ? 'podium' : 'round';
 
   return (
-    <TvDisplay initialMode={initialMode} tournamentEnded={tournament.status === 'finished'}
+    <TvDisplay initialMode={initialMode}
+      groupSelect={groups.length > 1 && selectedGroupId ? <TvGroupSelect groups={groups} selectedId={selectedGroupId} /> : undefined} tournamentEnded={tournament.status === 'finished'}
       roundState={round ? { id: round.id, number: round.round_number, status: round.status as 'ongoing' | 'finished', publishedAt: round.published_at } : undefined}
       podium={canViewPodium
       ? <TvPodium options={podiumOptions} tournamentId={tournament.id} tournamentName={tournament.name} slug={slug} locale={locale} />
@@ -118,6 +127,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
         <div className="grid min-h-96 place-items-center rounded-3xl bg-white/10 text-center ring-1 ring-white/15">
           <div>
             <p className="text-5xl">♟</p>
+            {groupName && <p className="mt-3 text-xl font-semibold text-brand-200">{groupName}</p>}
             <p className="mt-3 text-3xl font-bold">Aguardando a próxima rodada</p>
             <p className="mt-2 text-brand-200">O painel será atualizado automaticamente.</p>
           </div>

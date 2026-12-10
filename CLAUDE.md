@@ -48,7 +48,7 @@ Guia para trabalhar neste repositório Next.js, Supabase e Vercel. Confira a imp
 
 ## TV, pódio e notificações
 
-- O painel da TV usa lista compacta de mesas. Só a área de conteúdo rola. Preserve os modos Só rodada, Só classificação e Alternar, a pausa e a preferência por movimento reduzido.
+- O painel da TV usa lista compacta de mesas. Só a área de conteúdo rola. Preserve os modos Só rodada, Só classificação e Alternar, a pausa e a preferência por movimento reduzido. Com mais de um grupo, a TV mostra um grupo por vez (rodada e classificação), escolhido no seletor Grupo e guardado em `?grupo=`; sem escolha, abre no primeiro grupo com rodada em andamento.
 - A TV recebe invalidação por Broadcast com payload vazio e mantém consulta de segurança. A leitura é anônima e busca apenas rodadas publicadas. Refresh mantém rolagem e seleção. Encerrar a rodada exibe a classificação até a próxima publicação. Uma vitória nova anima uma vez e, no modo Alternar ativo, pode levar primeiro às mesas.
 - O pódio é restrito ao Dev, incluindo o modo na TV, o atalho, as medalhas na classificação final e o proxy de fotos. Use a classificação final e os recortes reais de grupo e categoria. Oculte posições vazias. As fotos ficam em bucket privado. Só a conta com vínculo verificado envia (Minha área) e escolhe onde aparecem (`player_photo_permissions`: pódio e perfil público). O proxy do pódio e a rota pública do perfil (`/api/players/[id]/photo`) conferem a permissão. Sem foto, use o peão. O pódio não tem música.
 - O logo Chess And Kids pertence ao torneio original autorizado por ID em `lib/tournament/branding.ts`. Cópias com o mesmo nome não herdam o logo.

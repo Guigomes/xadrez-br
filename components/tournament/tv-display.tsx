@@ -9,8 +9,8 @@ type TvView = Exclude<TvMode, 'alternate'>;
 
 
 /** Server-rendered slots keep data fetching and rankings out of the playback loop. */
-export function TvDisplay({ header, rounds, standings, podium, initialMode = 'round', roundState, tournamentEnded = false }: {
-  header: ReactNode; rounds: ReactNode; standings: ReactNode; podium?: ReactNode; initialMode?: 'round' | 'podium';
+export function TvDisplay({ header, rounds, standings, podium, groupSelect, initialMode = 'round', roundState, tournamentEnded = false }: {
+  header: ReactNode; rounds: ReactNode; standings: ReactNode; podium?: ReactNode; groupSelect?: ReactNode; initialMode?: 'round' | 'podium';
   roundState?: TvRoundState; tournamentEnded?: boolean;
 }) {
   const publication = tvPublicationKey(roundState);
@@ -92,6 +92,7 @@ export function TvDisplay({ header, rounds, standings, podium, initialMode = 'ro
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <div className={view === 'podium' ? 'hidden' : 'min-w-0 flex-1'}>{header}</div>
         <div className="flex shrink-0 flex-col gap-2 rounded-xl bg-black/15 p-2">
+          {view !== 'podium' && groupSelect}
           <div className="flex items-center gap-2">
             <label htmlFor="tv-display-mode" className="text-sm font-semibold text-brand-100">Exibir</label>
             <select id="tv-display-mode" value={effectiveMode} onChange={(event) => selectMode(event.target.value as TvMode)} className="min-h-11 max-w-full rounded-lg border border-white/30 bg-brand-900 px-3 py-2 text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
