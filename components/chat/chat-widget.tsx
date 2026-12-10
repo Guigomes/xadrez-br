@@ -242,6 +242,9 @@ export function ChatWidget({ initialUser }: { initialUser?: InitialUser }) {
   // Modo anônimo (CHAT_ALLOW_ANONYMOUS): o widget aparece mesmo sem login.
   // Reversível — flag off volta a esconder pra quem não está logado.
   if (!user && !CHAT_ALLOW_ANONYMOUS) return null;
+  // Telas de lançamento do árbitro (celular, botões no rodapé): a bolha flutuante cobria
+  // o "Encerrar rodada". Nelas o chat fica de fora.
+  if (/^\/admin\/torneios\/[^/]+\/(mesas|rodadas\/[^/]+\/resultados)\/?$/.test(pathname)) return null;
 
   function handleEscalate() {
     if (!sessionId || escalate.isPending) return;
