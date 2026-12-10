@@ -38,6 +38,18 @@ const nextConfig = {
   // Domínio antigo (torneios-xadrez-br.com.br, com ou sem www) -> domínio novo.
   // Por host, no app, porque o domínio antigo continua atribuído a este mesmo
   // projeto da Vercel. Pra desfazer, é só remover esta regra.
+  // Subpáginas do torneio (participantes, rodadas, classificação, jogador…) são tabelas e,
+  // nos importados, cópia do chess-results. O canonical delas já aponta pra visão geral;
+  // o noindex tira do índice do Google o que o AdSense lê como "conteúdo de baixo valor".
+  // follow mantém os links (perfis, visão geral) rastreáveis.
+  async headers() {
+    const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, follow' }];
+    return [
+      { source: '/torneios/:slug/:rest+', headers: noindex },
+      { source: '/:locale(es|en)/torneios/:slug/:rest+', headers: noindex },
+    ];
+  },
+
   async redirects() {
     return [
       {

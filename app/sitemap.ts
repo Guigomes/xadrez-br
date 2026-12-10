@@ -45,21 +45,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixed = [
     entry('/', null, 1),
     entry('/torneios', null, 0.9),
-    entry('/noticias', null, 0.5),
     entry('/jogadores', null, 0.4),
     entry('/privacidade', null, 0.3),
     entry('/termos', null, 0.3),
     entry('/contato', null, 0.3),
+    entry('/sobre', null, 0.4),
+    // Seção de notícias só entra quando tem notícia: página vazia pesa contra no AdSense.
+    ...((news ?? []).length > 0 ? [entry('/noticias', null, 0.5)] : []),
   ];
 
-  const tournamentEntries = (tournaments ?? []).flatMap((t) => {
-    const base = `/torneios/${t.slug}`;
-    return [
-      entry(base, t.updated_at, 0.8),
-      entry(`${base}/participantes`, t.updated_at, 0.5),
-      entry(`${base}/classificacao`, t.updated_at, 0.6),
-    ];
-  });
+  // Só a visão geral: as subpáginas (tabelas) levam noindex em next.config.js.
+  const tournamentEntries = (tournaments ?? []).map((t) => entry(`/torneios/${t.slug}`, t.updated_at, 0.8));
 
   const newsEntries = (news ?? []).map((n) => entry(`/noticias/${n.slug}`, n.updated_at ?? n.published_at, 0.5));
 

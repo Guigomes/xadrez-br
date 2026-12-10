@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import Script from 'next/script';
 import { notFound } from 'next/navigation';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -12,6 +11,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { AccessTracker } from '@/components/access-tracker';
 import { PwaRegister } from '@/components/pwa-register';
 import { ErrorLogger } from '@/components/error-logger';
+import { AdSense } from '@/components/ads/adsense';
 import dynamic from 'next/dynamic';
 import { getSessionUser } from '@/lib/data/session';
 import { routing } from '@/i18n/routing';
@@ -136,14 +136,9 @@ export default async function RootLayout({
         <ErrorLogger />
         <Analytics />
         <AccessTracker />
-        {/* Verificação de propriedade do site no Google AdSense — precisa
-            aparecer em toda página, não só na de torneio. */}
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3737758644488199"
-          crossOrigin="anonymous"
-          strategy="beforeInteractive"
-        />
+        {/* AdSense só em página de conteúdo (components/ads/adsense.tsx). A verificação do
+            site fica na meta google-adsense-account, em toda página. */}
+        <AdSense />
       </body>
     </html>
   );
