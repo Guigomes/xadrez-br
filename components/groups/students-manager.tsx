@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
-import { Button } from '@/components/ui/button';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { filterStudents, type StudentListItem } from '@/lib/teacher/student-list';
 
@@ -13,6 +12,25 @@ async function send(url: string, method: string, body?: object) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error ?? 'Falha na operação.');
   return payload;
+}
+
+const iconButton = 'grid h-10 w-10 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100';
+
+function PencilIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+      <path d="M16.86 3.49a2.1 2.1 0 0 1 2.97 2.97L8.5 17.79 4 19l1.21-4.5L16.86 3.49Z" />
+      <path d="m15 5.5 3.5 3.5" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+      <path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6.5 7l1 12.5h9l1-12.5" /><path d="M10 11v5.5M14 11v5.5" />
+    </svg>
+  );
 }
 
 const field = 'h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100';
@@ -95,7 +113,7 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
                 <AccountPlayerForm player={ficha} selfTaken onSaved={() => { setEditing(null); router.refresh(); }} onCancel={() => setEditing(null)} />
               ) : (
                 <div className="space-y-3">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{item.name}</h3>
                       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -109,12 +127,21 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
                         </Link>
                       )}
                     </div>
-                    <div className="flex shrink-0 gap-2">
-                      {ficha?.relation === 'student' && <Button size="sm" variant="secondary" onClick={() => setEditing(item.key)}>Editar</Button>}
-                      {ficha && ficha.relation !== 'student' && (
-                        <Link href="/minha-area/jogadores" className="self-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">Editar em Enxadristas</Link>
+                    <div className="flex shrink-0 gap-1">
+                      {ficha?.relation === 'student' && (
+                        <button type="button" onClick={() => setEditing(item.key)} aria-label={`Editar ${item.name}`} title="Editar" className={iconButton}>
+                          <PencilIcon />
+                        </button>
                       )}
-                      <Button size="sm" variant="ghost" loading={busy === `${item.key}:remove`} onClick={() => removeStudent(item)}>Remover</Button>
+                      {ficha && ficha.relation !== 'student' && (
+                        <Link href="/minha-area/jogadores" aria-label={`Editar ${item.name} em Enxadristas`} title="Editar em Enxadristas" className={iconButton}>
+                          <PencilIcon />
+                        </Link>
+                      )}
+                      <button type="button" disabled={busy === `${item.key}:remove`} onClick={() => removeStudent(item)}
+                        aria-label={`Remover ${item.name}`} title="Remover" className={`${iconButton} hover:text-red-600 dark:hover:text-red-400`}>
+                        <TrashIcon />
+                      </button>
                     </div>
                   </div>
 
