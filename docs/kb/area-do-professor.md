@@ -26,6 +26,14 @@ No painel do grupo, em "Incluir alunos":
 Com o ID CBX ou FIDE, as partidas do aluno aparecem no painel logo. Sem eles, aparecem depois da
 primeira inscrição aprovada em torneio do site.
 
+## Meus alunos
+
+Na Área do professor, **Meus alunos** (`/grupos/alunos`) lista todos os seus alunos, com os grupos de cada
+um. Dá para buscar por nome, CBX ou grupo, filtrar por grupo, editar os dados do aluno, incluir em outro
+grupo ("+ Incluir em grupo"), tirar de um grupo (o "×" ao lado do nome do grupo) ou remover o aluno. Remover
+tira de todos os grupos e apaga as anotações, mas as inscrições e o histórico dele no site continuam. Aluno
+novo se cadastra dentro do grupo, em "Novo aluno".
+
 ## Painel do grupo
 
 Ranking interno (por rating ou aproveitamento), atividade no período, partidas recentes, as com
