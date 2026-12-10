@@ -154,6 +154,10 @@ export interface PairingGroup {
   name: string;
   sort_order: number;
   rounds_count: number | null;
+  /** Sistema do grupo; null segue o torneio (migration 20261210120000). */
+  pairing_system: 'swiss' | 'round_robin' | null;
+  /** Ordem de desempate do grupo; null segue o torneio. */
+  tiebreak_order: TiebreakKey[] | null;
   created_at: string;
   updated_at: string;
 }

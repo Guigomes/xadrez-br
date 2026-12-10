@@ -69,6 +69,11 @@ export function RoundDetailView({
   const isMultiGroup = groupOptions.length > 1 || sections.length > 1
     || (tournament.mode !== 'native' && sections.some((s) => s.groupName));
   const selectedGroup = groupOptions.find((g) => g.id === selectedGroupId);
+  // Grupos podem ter número de rodadas diferente (e o do torneio pode ser outro):
+  // a navegação vai até o maior, e o seletor mostra as rodadas de cada grupo.
+  const groupRoundCounts = groupOptions.map((g) => g.roundsCount ?? tournament.rounds_count);
+  const maxRounds = groupRoundCounts.length ? Math.max(...groupRoundCounts) : tournament.rounds_count;
+  const groupRoundsDiffer = new Set(groupRoundCounts).size > 1;
   // Grupo com menos rodadas que o torneio (ex.: categoria menor) não terá esta rodada.
   const beyondGroupRounds = !!selectedGroup?.roundsCount && rn > selectedGroup.roundsCount;
   // Torneio encerrado: a rodada que falta nesse grupo não vai mais sair.
@@ -118,7 +123,7 @@ export function RoundDetailView({
               Rodada {rn - 1}
             </Link>
           )}
-          {rn < tournament.rounds_count && (
+          {rn < maxRounds && (
             <Link
               href={`${basePath}/${rn + 1}${qs}`}
               className="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
@@ -142,7 +147,9 @@ export function RoundDetailView({
             className="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
           >
             {groupOptions.map((group) => (
-              <option key={group.id} value={group.id}>{group.name}</option>
+              <option key={group.id} value={group.id}>
+                {group.name}{group.roundsCount && groupRoundsDiffer ? ` · ${group.roundsCount} rodadas` : ''}
+              </option>
             ))}
           </select>
         </label>

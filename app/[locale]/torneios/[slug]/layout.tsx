@@ -61,6 +61,14 @@ export default async function TournamentLayout({ children, params }: Props) {
   if (!data) notFound();
 
   const { tournament, currentRoundNumber, effectiveStatus, lastImportAt, lastImportStatus } = data;
+  // Grupos podem ter mais ou menos rodadas que o torneio (migration 20261210120000):
+  // a aba mostra o maior número. Só nativo tem número próprio por grupo.
+  const groupRounds = tournament.mode === 'native'
+    ? (await (await createClient()).from('pairing_groups').select('rounds_count').eq('tournament_id', tournament.id)).data ?? []
+    : [];
+  const tabRoundsCount = groupRounds.length
+    ? Math.max(...groupRounds.map((g) => g.rounds_count ?? tournament.rounds_count))
+    : tournament.rounds_count;
   // Transmissão ao vivo só enquanto o torneio acontece: encerrado/cancelado, a aba some.
   const showLiveBroadcast = !!tournament.live_broadcast_url
     && effectiveStatus !== 'finished' && effectiveStatus !== 'cancelled';
@@ -208,7 +216,7 @@ export default async function TournamentLayout({ children, params }: Props) {
 
           <TournamentTabs
             slug={slug}
-            roundsCount={tournament.rounds_count}
+            roundsCount={tabRoundsCount}
             currentRoundNumber={currentRoundNumber}
             showStatistics={showStatistics}
             hasLiveBroadcast={showLiveBroadcast}

@@ -28,7 +28,8 @@ import { canEditPairings, canReturnRoundToDraft, countEnteredResults } from '@/l
 import { requestedByeScoreForRound } from '@/lib/pairing/requested-bye';
 import { resolveRoundSelection, roundPreparationHref, type RoundSelection } from '@/lib/utils/round-navigation';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
-import type { Tournament, Round } from '@/types/database';
+import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
+import type { Tournament, Round, PairingGroup } from '@/types/database';
 
 /**
  * Rótulo do resultado. Esta lista é só de LEITURA — lançar e corrigir
@@ -115,7 +116,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
         // Nome do grupo só faz sentido no texto quando há mais de um — num
         // torneio de grupo único ("Absoluto") citá-lo é ruído.
         groupName={groups.length > 1 ? group.name : null}
-        groupRoundsCount={group.rounds_count ?? tournament.rounds_count}
+        group={group}
         onError={setError}
       />
     </div>
@@ -123,15 +124,20 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
 }
 
 function GroupPanel({
-  tournament, groupId, groupName, groupRoundsCount, onError,
+  tournament, groupId, group, groupName, onError,
 }: {
-  tournament: Tournament; groupId: string; groupName: string | null; groupRoundsCount: number;
+  tournament: Tournament; groupId: string; group: PairingGroup; groupName: string | null;
   onError: (m: string) => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: rounds, isLoading } = useGroupRounds(groupId);
   const { data: tPlayers, isFetching: fetchingPlayers, isError: playersError } = useTournamentPlayers(tournament.id);
+  // Sistema e rodadas do grupo (null segue o torneio). Em todos contra todos as rodadas
+  // saem do elenco do grupo: n-1 com número par de enxadristas, n com ímpar.
+  const isRoundRobin = groupSystem(group, tournament) === 'round_robin';
+  const groupPlayerCount = (tPlayers ?? []).filter((p: any) => p.pairing_group_id === groupId).length;
+  const groupRoundsCount = groupRounds(group, tournament, isRoundRobin && tPlayers ? groupPlayerCount : undefined);
   const generate = useGenerateRound(tournament.slug, tournament.id, groupId);
   const transition = useRoundTransition(tournament.id, groupId);
   const preparationRef = useRef<HTMLDivElement>(null);
@@ -179,7 +185,6 @@ function GroupPanel({
 
   if (isLoading) return <PageSpinner />;
 
-  const isRoundRobin = tournament.tournament_type === 'round_robin';
   const groupPlayers = (tPlayers ?? []).filter((p: any) => p.pairing_group_id === groupId);
   const lastRound = rounds?.[rounds.length - 1];
   const selectedRound = rounds?.find((r) => r.id === selection);

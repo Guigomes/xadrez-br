@@ -17,7 +17,8 @@ export function useGroups(tournamentId: string) {
         .from('pairing_groups').select('*')
         .eq('tournament_id', tournamentId).order('sort_order');
       if (error) throw error;
-      return data ?? [];
+      // pairing_system: o check do banco só aceita swiss/round_robin; tiebreak_order: chaves válidas (check).
+      return (data ?? []) as PairingGroup[];
     },
   });
 }
@@ -66,19 +67,30 @@ export function useCreateDefaultGroup(tournamentId: string) {
   });
 }
 
+/** Mensagem das travas do grupo (migration 20261210120000) sem o código do banco. */
+export function groupErrorMessage(error: { message?: string }): string {
+  const message = error.message ?? '';
+  if (message.includes('GROUP_SYSTEM_LOCKED')) return 'O grupo já tem rodada publicada: o sistema de emparceiramento não pode mais mudar.';
+  if (message.includes('GROUP_ROUNDS_BELOW_PUBLISHED')) return message.replace(/^.*GROUP_ROUNDS_BELOW_PUBLISHED:\s*/, 'O número de rodadas não pode ficar abaixo do que já foi publicado: ');
+  return message || 'Não foi possível salvar o grupo.';
+}
+
 export function useCreateGroup(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ name, rounds_count, sort_order }: {
+    mutationFn: async ({ name, rounds_count, sort_order, pairing_system, tiebreak_order }: {
       name: string; rounds_count?: number | null; sort_order?: number;
+      pairing_system?: 'swiss' | 'round_robin' | null; tiebreak_order?: string[] | null;
     }) => {
       const { data, error } = await supabase.from('pairing_groups').insert({
         tournament_id: tournamentId,
         name: name.trim(),
         rounds_count: rounds_count ?? null,
         sort_order: sort_order ?? 0,
+        pairing_system: pairing_system ?? null,
+        tiebreak_order: tiebreak_order ?? null,
       }).select().single();
-      if (error) throw error;
+      if (error) throw new Error(groupErrorMessage(error));
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] }),
@@ -88,17 +100,26 @@ export function useCreateGroup(tournamentId: string) {
 export function useUpdateGroup(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, name, rounds_count, sort_order }: {
+    mutationFn: async ({ id, name, rounds_count, sort_order, pairing_system, tiebreak_order }: {
       id: string; name?: string; rounds_count?: number | null; sort_order?: number;
+      pairing_system?: 'swiss' | 'round_robin' | null; tiebreak_order?: string[] | null;
     }) => {
       const patch: TablesUpdate<'pairing_groups'> = {};
       if (name !== undefined) patch.name = name.trim();
       if (rounds_count !== undefined) patch.rounds_count = rounds_count;
       if (sort_order !== undefined) patch.sort_order = sort_order;
+      if (pairing_system !== undefined) patch.pairing_system = pairing_system;
+      if (tiebreak_order !== undefined) patch.tiebreak_order = tiebreak_order;
       const { error } = await supabase.from('pairing_groups').update(patch).eq('id', id);
-      if (error) throw error;
+      if (error) throw new Error(groupErrorMessage(error));
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] }),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] });
+      // Trocar o sistema apaga os rascunhos do grupo (migration 20261210120000).
+      if (vars.pairing_system !== undefined) qc.invalidateQueries({ queryKey: ['group-rounds', vars.id] });
+      // O banco reordena a classificação ao mudar o desempate (trigger da migration 20261210130000).
+      if (vars.tiebreak_order !== undefined) qc.invalidateQueries({ queryKey: ['standings'] });
+    },
   });
 }
 
