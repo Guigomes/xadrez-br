@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { BoardAssignmentBatch } from '@/components/admin/board-assignment-batch';
+import { useUser } from '@/lib/hooks/use-auth';
 import type { StaffRole } from '@/types/database';
 
 export default function AdminStaffPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -18,6 +20,7 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   const { data: myRole } = useMyTournamentRole(tournament?.id ?? '');
   const inviteStaff = useInviteStaff(tournament?.id ?? '', slug);
   const removeStaff = useRemoveStaff(tournament?.id ?? '');
+  const { user } = useUser();
 
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<StaffRole>('arbiter');
@@ -99,6 +102,15 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
             (nas mesas atribuídas a eles, quando houver atribuição).
           </p>
         </form>
+      )}
+
+      {isOrganizer && tournament.mode === 'native' && tournament.status !== 'finished' && (
+        <BoardAssignmentBatch
+          tournamentId={tournament.id}
+          ownerId={tournament.created_by}
+          currentUserId={user?.id}
+          staff={staff ?? []}
+        />
       )}
 
       {loadingStaff ? (
