@@ -6,10 +6,11 @@ import { useTournament, useRoundSections } from '@/lib/hooks/use-tournament';
 import { Badge } from '@/components/ui/badge';
 import { PageSpinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ROUND_STATUS_COLORS, ROUND_STATUS_LABELS } from '@/lib/utils/chess';
+import { ROUND_STATUS_COLORS, ROUND_STATUS_LABELS, compareGroupNames } from '@/lib/utils/chess';
 import { RoundDetailClient } from '@/components/tournament/round-detail-client';
 import { isInternationalTournament } from '@/lib/utils/federation';
 import { useTournamentGroupPreference } from '@/lib/hooks/use-tournament-group-preference';
+import { useGroups } from '@/lib/hooks/use-native-rounds';
 
 /**
  * Conteúdo de UMA rodada (mesa a mesa) — client component, mesmo caso de uso
@@ -40,10 +41,19 @@ export function RoundDetailView({
   const { data: tournament, isLoading: loadingTournament } = useTournament(slug);
   const rn = parseInt(roundNumber);
   const { data: sections, isLoading: loadingSections } = useRoundSections(tournament?.id ?? '', rn);
-  const groupIds = useMemo(
-    () => [...new Set((sections ?? []).map((section) => section.groupId).filter((id): id is string => Boolean(id)))],
-    [sections],
-  );
+  // Todos os grupos do torneio, não só os que já têm esta rodada: categorias publicam em
+  // horários diferentes, e quem abre a rodada enquanto só uma saiu precisa ver que as outras
+  // existem (com o aviso "ainda não publicada"), como já acontece na classificação.
+  const { data: tournamentGroups } = useGroups(tournament?.id ?? '');
+  const groupOptions = useMemo(() => {
+    const byId = new Map<string, { name: string; roundsCount: number | null }>();
+    for (const g of tournamentGroups ?? []) byId.set(g.id, { name: g.name, roundsCount: g.rounds_count ?? null });
+    for (const s of sections ?? []) {
+      if (s.groupId && !byId.has(s.groupId)) byId.set(s.groupId, { name: s.groupName ?? '', roundsCount: null });
+    }
+    return [...byId].map(([id, g]) => ({ id, ...g })).sort((a, b) => compareGroupNames(a.name, b.name));
+  }, [tournamentGroups, sections]);
+  const groupIds = useMemo(() => groupOptions.map((g) => g.id), [groupOptions]);
   const { selectedGroupId, rememberGroup } = useTournamentGroupPreference(slug, groupParam, groupIds);
 
   if (loadingTournament || (!!tournament && loadingSections)) return <PageSpinner />;
@@ -56,7 +66,13 @@ export function RoundDetailView({
   // Torneio nativo com um grupo só (o "Absoluto" que todo nativo ganha) não mostra seletor
   // nem título de grupo — repetiria o nome do torneio inteiro. Importado com um único grupo
   // nomeado (ex.: a categoria do chess-results) continua mostrando o nome.
-  const isMultiGroup = sections.length > 1 || (tournament.mode !== 'native' && sections.some((s) => s.groupName));
+  const isMultiGroup = groupOptions.length > 1 || sections.length > 1
+    || (tournament.mode !== 'native' && sections.some((s) => s.groupName));
+  const selectedGroup = groupOptions.find((g) => g.id === selectedGroupId);
+  // Grupo com menos rodadas que o torneio (ex.: categoria menor) não terá esta rodada.
+  const beyondGroupRounds = !!selectedGroup?.roundsCount && rn > selectedGroup.roundsCount;
+  // Torneio encerrado: a rodada que falta nesse grupo não vai mais sair.
+  const groupSkippedRound = beyondGroupRounds || tournament.status === 'finished';
 
   const visibleSections = isMultiGroup
     ? sections.filter((s) => s.groupId === selectedGroupId)
@@ -125,8 +141,8 @@ export function RoundDetailView({
             onChange={(event) => selectGroup(event.target.value)}
             className="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
           >
-            {sections.map((section) => (
-              <option key={section.groupId} value={section.groupId ?? ''}>{section.groupName}</option>
+            {groupOptions.map((group) => (
+              <option key={group.id} value={group.id}>{group.name}</option>
             ))}
           </select>
         </label>
@@ -136,6 +152,26 @@ export function RoundDetailView({
           single-group tournaments). RoundDetailClient handles its own
           auto-refresh while the round is ongoing. */}
       <div className="space-y-4">
+        {isMultiGroup && visibleSections.length === 0 && (
+          <div className="card p-6 text-center">
+            {groupSkippedRound ? (
+              <p className="font-medium text-gray-900 dark:text-gray-100">
+                {beyondGroupRounds
+                  ? `O grupo ${selectedGroup!.name} tem ${selectedGroup!.roundsCount} rodadas.`
+                  : `O grupo ${selectedGroup?.name ?? 'selecionado'} não teve a rodada ${rn}.`}
+              </p>
+            ) : (
+              <>
+                <p className="font-medium text-gray-900 dark:text-gray-100">
+                  Rodada {rn} ainda não publicada{selectedGroup ? ` no grupo ${selectedGroup.name}` : ''}.
+                </p>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Os emparceiramentos aparecem aqui assim que a arbitragem publicar. Outros grupos podem já estar jogando: troque o grupo acima.
+                </p>
+              </>
+            )}
+          </div>
+        )}
         {visibleSections.map((s) => (
           <div key={s.roundId} className="card p-4">
             {isMultiGroup && s.groupName && (
