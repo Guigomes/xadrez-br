@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminClient } from './utils/admin';
@@ -12,11 +12,15 @@ import { loginByEmail } from './utils/auth';
  * - categorias Sub-7, Sub-9, Sub-11, Sub-13, Sub-15 e Sub-17, emparceiramento por idade
  *   (um grupo por categoria), suíço de 5 rodadas;
  * - 8 enxadristas por categoria cadastrados um a um em "+ Inscrever participante";
- * - dois árbitros convidados na aba Equipe, que aceitam o convite no Painel;
- * - em cada grupo, mesas 1 e 2 ficam com o árbitro A e mesas 3 e 4 com o árbitro B
- *   (a atribuição vale para todas as rodadas do grupo);
- * - a cada rodada o organizador gera e publica, cada árbitro lança o resultado das suas mesas
- *   e o organizador encerra. Encerrar a última rodada de todos os grupos encerra o torneio.
+ * - dois árbitros convidados na aba Árbitros, que aceitam o convite no Painel;
+ * - antes de iniciar, o organizador atribui em lote (aba Árbitros, "Mesas por árbitro") as
+ *   mesas 1 e 2 de todas as categorias ao árbitro A e as mesas 3 e 4 ao árbitro B;
+ * - a cada rodada o organizador gera e publica cada categoria; cada árbitro, num celular
+ *   (375 px), entra pelo Painel, cai em "Mesas" e lança as suas mesas de todas as categorias
+ *   numa tela só; as mesas do colega não aparecem em "Só minhas mesas" e aparecem travadas
+ *   em "Todas as mesas";
+ * - o árbitro B encerra as rodadas 1 a 4 pela tela Mesas; a rodada 5 o organizador encerra
+ *   pela tela de resultados de cada categoria, o que encerra o torneio.
  *
  * Fica fora da suíte normal: só roda com SIM_TORNEIO=1. Escreve no banco do ambiente
  * apontado no .env.local (hoje o mesmo da produção) e NÃO apaga nada no fim: o torneio
@@ -72,8 +76,9 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
   console.log(`contas: ${organizer.email}, ${arbiterA.email}, ${arbiterB.email} (senha de teste do e2e)`);
 
   const org = await openAs(browser, organizer);
-  const a = await openAs(browser, arbiterA);
-  const b = await openAs(browser, arbiterB);
+  // Árbitro usa o celular no salão: tela de 375 px com toque.
+  const a = await openAs(browser, arbiterA, true);
+  const b = await openAs(browser, arbiterB, true);
 
   // 1. Criar o torneio com as classificações por idade, não listado.
   let tournament = await findTournament(organizer.id);
@@ -163,6 +168,27 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
     await shot(page, '04-equipe');
   });
 
+  // 4b. Mesas por árbitro, em lote e antes da rodada 1: A fica com 1-2 e B com 3-4 em todas.
+  const assignedCount = async () => (await admin.from('board_arbiters').select('id', { count: 'exact', head: true })
+    .eq('tournament_id', tournamentId)).count ?? 0;
+  const totalBoards = CATEGORIES.length * PLAYERS_PER_CATEGORY / 2;
+  if ((await assignedCount()) !== totalBoards) await step('4b. mesas por árbitro em lote', async () => {
+    const page = org.page;
+    await page.goto(`/admin/torneios/${slug}/equipe`);
+    const batch = page.getByRole('region', { name: 'Mesas por árbitro' });
+    await batch.getByLabel(`Mesas de ${arbiterA.name}`).fill('1-2');
+    await batch.getByLabel(`Mesas de ${arbiterB.name}`).fill('3-4');
+    await shot(page, '04b-mesas-por-arbitro-previa');
+    await batch.getByRole('button', { name: /^Atribuir \d+ mesas$/ }).click();
+    await expect.poll(assignedCount, { timeout: 180_000 }).toBe(totalBoards);
+    await expect(batch.getByText(/mesas atribuídas/)).toBeVisible({ timeout: 60_000 });
+    await shot(page, '04b-mesas-por-arbitro');
+  });
+  const { data: byArbiter } = await admin.from('board_arbiters').select('board_number, user_id').eq('tournament_id', tournamentId);
+  for (const row of byArbiter ?? []) {
+    expect(row.user_id, `mesa ${row.board_number}`).toBe(row.board_number <= 2 ? arbiterA.id : arbiterB.id);
+  }
+
   // 5. Publicar → abrir inscrições → encerrar inscrições → iniciar torneio.
   const status = async () => (await admin.from('tournaments').select('status').eq('id', tournamentId).single()).data!.status as string;
   if (await status() !== 'ongoing') await step('5. fases até iniciar', async () => {
@@ -184,27 +210,42 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
     }
   });
 
-  // 6. Rodadas: em cada grupo, gera e publica; árbitros lançam; organizador encerra.
+  // 6. Rodadas: organizador gera e publica todas as categorias; cada árbitro lança as suas
+  //    mesas de todas as categorias na tela Mesas (celular); quem encerra varia (ver topo).
   for (let round = 1; round <= ROUNDS; round++) {
+    const pending: Category[] = [];
     for (const category of CATEGORIES) {
-      const groupId = groups.get(category)!;
-      const current = await roundOf(tournamentId, groupId, round);
-      if (current?.status === 'finished') continue;
-      await step(`6. rodada ${round} · ${category}`, async () => {
-        const roundId = await generateAndPublish(org.page, slug, tournamentId, groupId, round);
-        const resultsUrl = `/admin/torneios/${slug}/rodadas/${roundId}/resultados`;
-
-        const { count: assigned } = await admin.from('board_arbiters').select('board_number', { count: 'exact', head: true }).eq('pairing_group_id', groupId);
-        if (!assigned) await assignBoards(org.page, resultsUrl, arbiterA.name, arbiterB.name);
-
-        await enterResults(a.page, resultsUrl, [1, 2], [3, 4], `${tag}-${category}-${round}`);
-        await enterResults(b.page, resultsUrl, [3, 4], [1, 2], `${tag}-${category}-${round}`);
-        if (round === 1 && category === CATEGORIES[0]) await shot(b.page, '06-arbitro-b-rodada-1');
-
-        await finishRound(org.page, resultsUrl);
-        await expect.poll(async () => (await roundOf(tournamentId, groupId, round))?.status, { timeout: 60_000 }).toBe('finished');
-      });
+      if ((await roundOf(tournamentId, groups.get(category)!, round))?.status !== 'finished') pending.push(category);
     }
+    if (pending.length === 0) continue;
+    await step(`6. rodada ${round} (${pending.join(', ')})`, async () => {
+      for (const category of pending) await generateAndPublish(org.page, slug, tournamentId, groups.get(category)!, round);
+      const seed = (category: Category) => `${tag}-${category}-${round}`;
+
+      await enterOnBoardsPage(a.page, slug, round, pending, [1, 2], [3, 4], seed, round === 1 ? 'a' : null);
+      await enterOnBoardsPage(b.page, slug, round, pending, [3, 4], [1, 2], seed, round === 1 ? 'b' : null);
+      if (round === 1) {
+        // Tela de resultados de uma categoria, no celular: abre no filtro "Minhas".
+        const roundId = (await roundOf(tournamentId, groups.get(pending[0])!, round))!.id;
+        await a.page.goto(`/admin/torneios/${slug}/rodadas/${roundId}/resultados`);
+        await expect(a.page.getByRole('button', { name: /^Minhas/ })).toHaveAttribute('aria-pressed', 'true', { timeout: 60_000 });
+        await expect(a.page.getByRole('heading', { name: 'Mesa 3', exact: true })).toHaveCount(0);
+        await shot(a.page, '06-resultados-categoria-celular');
+      }
+
+      if (round < ROUNDS) {
+        await finishOnBoardsPage(b.page, slug, round, pending);
+      } else {
+        for (const category of pending) {
+          const roundId = (await roundOf(tournamentId, groups.get(category)!, round))!.id;
+          await finishRound(org.page, `/admin/torneios/${slug}/rodadas/${roundId}/resultados`);
+        }
+      }
+      for (const category of pending) {
+        await expect.poll(async () => (await roundOf(tournamentId, groups.get(category)!, round))?.status,
+          { timeout: 60_000, message: `${category} rodada ${round} encerrada` }).toBe('finished');
+      }
+    });
   }
 
   // 7. Conferência no banco e na página pública.
@@ -275,8 +316,13 @@ async function createAccount(role: string, name: string): Promise<Account> {
   return { id: data.user.id, email, name };
 }
 
-async function openAs(browser: Browser, account: Account): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ storageState: 'e2e/.auth/vercel.json', viewport: { width: 1280, height: 900 }, locale: 'pt-BR' });
+async function openAs(browser: Browser, account: Account, phone = false): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({
+    storageState: 'e2e/.auth/vercel.json',
+    viewport: phone ? { width: 375, height: 812 } : { width: 1280, height: 900 },
+    hasTouch: phone,
+    locale: 'pt-BR',
+  });
   // Sem isso o site local escolhe o idioma pelo navegador e pode abrir em /en.
   await context.addCookies([{ name: 'NEXT_LOCALE', value: 'pt-BR', url: test.info().project.use.baseURL! }]);
   const page = await context.newPage();
@@ -328,33 +374,67 @@ async function generateAndPublish(page: Page, slug: string, tournamentId: string
   return (await current())!.id;
 }
 
-function boardCard(page: Page, board: number) {
-  return page.locator('div.card').filter({ has: page.getByRole('heading', { name: `Mesa ${board}`, exact: true }) });
+function boardCard(scope: Locator, board: number) {
+  // O `has` é relativo ao cartão: o localizador interno precisa partir da página, não da seção.
+  return scope.locator('div.card').filter({ has: scope.page().getByRole('heading', { name: `Mesa ${board}`, exact: true }) });
 }
 
-/** Organizador atribui mesas 1–2 ao árbitro A e 3–4 ao B (vale para as próximas rodadas do grupo). */
-async function assignBoards(page: Page, resultsUrl: string, nameA: string, nameB: string) {
-  await page.goto(resultsUrl);
-  for (const [board, name] of [[1, nameA], [2, nameA], [3, nameB], [4, nameB]] as const) {
-    const card = boardCard(page, board);
-    await card.locator('select').selectOption({ label: name });
-    await expect(card.getByText(`⚖️ ${name}`)).toBeVisible({ timeout: 30_000 });
+const section = (page: Page, category: Category, round: number) =>
+  page.getByRole('region', { name: `${category}, rodada ${round}` });
+
+/**
+ * Árbitro no celular: Painel → cartão do torneio (leva direto a Mesas) → lança as mesas dele
+ * em todas as categorias. Em "Só minhas mesas" (padrão) as do colega não aparecem; em
+ * "Todas as mesas" aparecem sem botões de resultado (travadas).
+ */
+async function enterOnBoardsPage(
+  page: Page, slug: string, round: number, categories: Category[],
+  mine: number[], others: number[], seed: (c: Category) => string, shotAs: string | null,
+) {
+  await page.goto('/admin');
+  if (shotAs) await shot(page, `06-painel-arbitro-${shotAs}`);
+  await page.getByRole('link', { name: new RegExp(`Simulação Escolar ${tag}`) }).first().click();
+  await page.waitForURL(new RegExp(`/admin/torneios/${slug}/mesas$`), { waitUntil: 'commit', timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Só minhas mesas' })).toHaveAttribute('aria-pressed', 'true', { timeout: 60_000 });
+  for (const category of categories) {
+    const scope = section(page, category, round);
+    await expect(scope).toBeVisible({ timeout: 60_000 });
+    for (const board of mine) {
+      await expect(boardCard(scope, board).getByText('⚖️ Sua mesa')).toBeVisible({ timeout: 30_000 });
+      const label = pickResult(`${seed(category)}-${board}`);
+      const group = scope.getByRole('group', { name: `Resultado da mesa ${board}` });
+      await group.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+      await expect(group.getByRole('button', { name: new RegExp(`^${label}`) })).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+    }
+    for (const board of others) {
+      await expect(scope.getByRole('heading', { name: `Mesa ${board}`, exact: true })).toHaveCount(0);
+    }
+  }
+  // Sair da página com lançamento em andamento cancela o envio: espera todos gravarem.
+  await expect(page.getByText('Salvando…')).toHaveCount(0, { timeout: 120_000 });
+  if (shotAs) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, `06-mesas-arbitro-${shotAs}-minhas`);
+    await page.getByRole('button', { name: 'Todas as mesas' }).click();
+    const first = section(page, categories[0], round);
+    for (const board of others) {
+      await expect(first.getByRole('heading', { name: `Mesa ${board}`, exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(first.getByRole('group', { name: `Resultado da mesa ${board}` })).toHaveCount(0);
+    }
+    await shot(page, `06-mesas-arbitro-${shotAs}-todas`);
+    await page.getByRole('button', { name: 'Só minhas mesas' }).click();
   }
 }
 
-/** Árbitro lança as mesas dele e confere que as do colega estão travadas. */
-async function enterResults(page: Page, resultsUrl: string, mine: number[], others: number[], seed: string) {
-  await page.goto(resultsUrl);
-  for (const board of mine) {
-    const card = boardCard(page, board);
-    await expect(card.getByText('⚖️ Sua mesa')).toBeVisible({ timeout: 30_000 });
-    const label = pickResult(`${seed}-${board}`);
-    const group = page.getByRole('group', { name: `Resultado da mesa ${board}` });
-    await group.getByRole('button', { name: new RegExp(`^${label}`) }).click();
-    await expect(group.getByRole('button', { name: new RegExp(`^${label}`) })).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
-  }
-  for (const board of others) {
-    await expect(page.getByRole('group', { name: `Resultado da mesa ${board}` })).toHaveCount(0);
+/** Árbitro encerra a rodada de cada categoria pela tela Mesas; a seção some ao encerrar. */
+async function finishOnBoardsPage(page: Page, slug: string, round: number, categories: Category[]) {
+  await page.goto(`/admin/torneios/${slug}/mesas`);
+  for (const category of categories) {
+    const scope = section(page, category, round);
+    const finish = scope.getByRole('button', { name: `Encerrar rodada ${round} do ${category}` });
+    await expect(finish).toBeEnabled({ timeout: 60_000 });
+    await finish.click();
+    await expect(scope).toHaveCount(0, { timeout: 60_000 });
   }
 }
 
