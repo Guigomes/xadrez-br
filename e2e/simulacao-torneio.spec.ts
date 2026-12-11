@@ -13,7 +13,7 @@ import { loginByEmail } from './utils/auth';
  *   (um grupo por categoria), suíço de 5 rodadas;
  * - 8 enxadristas por categoria cadastrados um a um em "+ Inscrever participante";
  * - dois árbitros convidados na aba Árbitros, que aceitam o convite no Painel;
- * - antes de iniciar, o organizador atribui em lote (aba Árbitros, "Mesas por árbitro") as
+ * - com as inscrições encerradas e antes de iniciar, o organizador atribui em lote (aba Árbitros, "Mesas por árbitro") as
  *   mesas 1 e 2 de todas as categorias ao árbitro A e as mesas 3 e 4 ao árbitro B;
  * - a cada rodada o organizador gera e publica cada categoria; cada árbitro, num celular
  *   (375 px), entra pelo Painel, cai em "Mesas" e lança as suas mesas de todas as categorias
@@ -168,11 +168,34 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
     await shot(page, '04-equipe');
   });
 
-  // 4b. Mesas por árbitro, em lote e antes da rodada 1: A fica com 1-2 e B com 3-4 em todas.
+  // 5. Publicar → abrir inscrições → encerrar inscrições (a atribuição de mesas só abre depois disso).
+  const status = async () => (await admin.from('tournaments').select('status').eq('id', tournamentId).single()).data!.status as string;
+  if (!['registration_closed', 'ongoing'].includes(await status())) await step('5. fases até encerrar inscrições', async () => {
+    const page = org.page;
+    // Antes de encerrar as inscrições, a aba Árbitros só avisa que a atribuição vem depois.
+    await page.goto(`/admin/torneios/${slug}/equipe`);
+    await expect(page.getByText('A atribuição de mesas aos árbitros fica disponível depois de encerrar as inscrições.')).toBeVisible({ timeout: 60_000 });
+    await page.goto(`/admin/torneios/${slug}`);
+    const phases: [string, string, string][] = [
+      ['draft', 'Publicar', 'published'],
+      ['published', 'Abrir inscrições', 'registration'],
+      ['registration', 'Encerrar inscrições', 'registration_closed'],
+    ];
+    for (const [from, click, to] of phases) {
+      if (await status() !== from) continue;
+      await page.getByRole('button', { name: click, exact: true }).click();
+      if (click === 'Encerrar inscrições') {
+        await page.getByRole('dialog').getByRole('button', { name: click, exact: true }).click();
+      }
+      await expect.poll(status, { timeout: 30_000 }).toBe(to);
+    }
+  });
+
+  // 5b. Mesas por árbitro, em lote, com inscrições encerradas e antes da rodada 1: A fica com 1-2 e B com 3-4 em todas.
   const assignedCount = async () => (await admin.from('board_arbiters').select('id', { count: 'exact', head: true })
     .eq('tournament_id', tournamentId)).count ?? 0;
   const totalBoards = CATEGORIES.length * PLAYERS_PER_CATEGORY / 2;
-  if ((await assignedCount()) !== totalBoards) await step('4b. mesas por árbitro em lote', async () => {
+  if ((await assignedCount()) !== totalBoards) await step('5b. mesas por árbitro em lote', async () => {
     const page = org.page;
     await page.goto(`/admin/torneios/${slug}/equipe`);
     const batch = page.getByRole('region', { name: 'Mesas por árbitro' });
@@ -189,25 +212,13 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
     expect(row.user_id, `mesa ${row.board_number}`).toBe(row.board_number <= 2 ? arbiterA.id : arbiterB.id);
   }
 
-  // 5. Publicar → abrir inscrições → encerrar inscrições → iniciar torneio.
-  const status = async () => (await admin.from('tournaments').select('status').eq('id', tournamentId).single()).data!.status as string;
-  if (await status() !== 'ongoing') await step('5. fases até iniciar', async () => {
+  // 5c. Iniciar torneio.
+  if (await status() !== 'ongoing') await step('5c. iniciar torneio', async () => {
     const page = org.page;
     await page.goto(`/admin/torneios/${slug}`);
-    const phases: [string, string, string][] = [
-      ['draft', 'Publicar', 'published'],
-      ['published', 'Abrir inscrições', 'registration'],
-      ['registration', 'Encerrar inscrições', 'registration_closed'],
-      ['registration_closed', 'Iniciar torneio', 'ongoing'],
-    ];
-    for (const [from, click, to] of phases) {
-      if (await status() !== from) continue;
-      await page.getByRole('button', { name: click, exact: true }).click();
-      if (click === 'Encerrar inscrições' || click === 'Iniciar torneio') {
-        await page.getByRole('dialog').getByRole('button', { name: click, exact: true }).click();
-      }
-      await expect.poll(status, { timeout: 30_000 }).toBe(to);
-    }
+    await page.getByRole('button', { name: 'Iniciar torneio', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Iniciar torneio', exact: true }).click();
+    await expect.poll(status, { timeout: 30_000 }).toBe('ongoing');
   });
 
   // 6. Rodadas: organizador gera e publica todas as categorias; cada árbitro lança as suas
