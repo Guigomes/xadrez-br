@@ -116,7 +116,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
       {draft.relation !== 'student' && <fieldset>
         <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Quem é?</legend>
         <div className="grid grid-cols-2 gap-2">
-          {([['self', 'Eu mesmo'], ['other', 'Outra pessoa (filho, aluno…)']] as const).map(([value, label]) => {
+          {([['self', 'Eu mesmo'], ['other', 'Enxadrista sob minha responsabilidade']] as const).map(([value, label]) => {
             const disabled = value === 'self' && selfTaken;
             return (
               <label key={value}

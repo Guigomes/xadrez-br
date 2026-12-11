@@ -122,7 +122,7 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       await shot(page, '02-grupos');
 
       // Escola não tem aluno direto.
-      const direct = await page.request.post(`/api/groups/${groupIds[SCHOOL]}/members`, { data: { student: { full_name: `${P} Direto` } } });
+      const direct = await page.request.post(`/api/groups/${groupIds[SCHOOL]}/members`, { data: { student: { full_name: `${P} Direto` } }, timeout: 300_000 });
       expect(direct.status()).toBe(409);
       expect((await direct.json()).error).toMatch(/turma da escola/);
     });

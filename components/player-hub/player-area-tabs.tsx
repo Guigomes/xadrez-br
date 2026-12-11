@@ -13,8 +13,7 @@ export function playerAreaLinks(pathname: string, unread = 0): PlayerAreaLink[] 
     { href: '/minha-area', label: 'Minha área', active: pathname === '/minha-area' },
     { href: '/minha-area/jogadores', label: 'Enxadristas', menuLabel: 'Meus enxadristas', active: pathname.startsWith('/minha-area/jogadores') },
     { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
-    { href: '/alertas', label: 'Alertas', active: pathname.startsWith('/alertas') },
-    { href: '/relatorios', label: 'Relatórios', active: pathname.startsWith('/relatorios') },
+    // Alertas (/alertas) e Relatórios (/relatorios) ficam fora das abas até estarem prontos.
     { href: '/grupos', label: 'Professor', menuLabel: 'Área do professor', active: pathname.startsWith('/grupos') },
   ];
 }
