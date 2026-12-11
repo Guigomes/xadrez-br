@@ -29,6 +29,9 @@ Aprovadas, Rejeitadas. Pra cada inscrição pendente, o organizador pode:
   dados declarados — idade, rating, sexo).
 - **Rejeitar**: com motivo opcional, visível pro jogador.
 
+Quem o organizador inclui direto ("+ Inscrever participante" ou "Dos meus alunos") entra como
+participante e aparece também em Aprovadas.
+
 Se o dado que o jogador declarou não bate com o que o sistema calcularia
 pra classificação (por exemplo, idade que colocaria ele noutra faixa), o
 painel avisa a divergência antes da aprovação — o organizador decide se

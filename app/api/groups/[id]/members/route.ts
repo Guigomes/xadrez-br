@@ -44,8 +44,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { data: group } = await supabase.from('player_groups').select('id, kind').eq('id', id).maybeSingle();
     if (!group) return NextResponse.json({ error: 'Grupo não encontrado.' }, { status: 404 });
     if (group.kind === 'school') return NextResponse.json({ error: groupErrorMessage('SCHOOL_HAS_NO_MEMBERS') }, { status: 409 });
+    // Aluno escolhido entre as sugestões do cadastro do Gambito: a ficha já nasce ligada a ele
+    // (o gatilho de CBX/FIDE só liga quando o cadastro tem um desses IDs).
+    let linkedPlayerId: string | null = null;
+    if (typeof playerId === 'string' && UUID.test(playerId)) {
+      const { data: found } = await supabase.from('players').select('id').eq('id', playerId).eq('is_test', false).maybeSingle();
+      linkedPlayerId = found?.id ?? null;
+    }
     const { data: created, error: createError } = await supabase
-      .from('account_players').insert({ ...parsed.data, user_id: user.id }).select(ACCOUNT_PLAYER_COLUMNS).single();
+      .from('account_players').insert({ ...parsed.data, user_id: user.id, ...(linkedPlayerId ? { player_id: linkedPlayerId } : {}) })
+      .select(ACCOUNT_PLAYER_COLUMNS).single();
     if (createError) {
       return NextResponse.json({ error: accountPlayerErrorMessage(createError) }, { status: createError.code === '23505' ? 409 : 500 });
     }
