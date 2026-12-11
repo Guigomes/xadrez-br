@@ -4,20 +4,32 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 
-/** Abas da área logada: Minha área · Enxadristas · Mensagens (com selo de não lidas) · Alertas · Relatórios · Professor (grupos). Mesmo desenho das abas do torneio. */
-export function PlayerAreaTabs() {
-  const pathname = usePathname();
-  const { data: unread = 0 } = useUnreadChatCount(true);
-  const tabs = [
+/** `menuLabel`: nome no menu ☰, onde convive com os links públicos (ex.: "Enxadristas" do site). */
+export interface PlayerAreaLink { href: string; label: string; menuLabel?: string; active: boolean; badge?: number }
+
+/** Seções da área logada, usadas nas abas (computador) e no menu ☰ do cabeçalho (celular). */
+export function playerAreaLinks(pathname: string, unread = 0): PlayerAreaLink[] {
+  return [
     { href: '/minha-area', label: 'Minha área', active: pathname === '/minha-area' },
-    { href: '/minha-area/jogadores', label: 'Enxadristas', active: pathname.startsWith('/minha-area/jogadores') },
+    { href: '/minha-area/jogadores', label: 'Enxadristas', menuLabel: 'Meus enxadristas', active: pathname.startsWith('/minha-area/jogadores') },
     { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
     { href: '/alertas', label: 'Alertas', active: pathname.startsWith('/alertas') },
     { href: '/relatorios', label: 'Relatórios', active: pathname.startsWith('/relatorios') },
-    { href: '/grupos', label: 'Professor', active: pathname.startsWith('/grupos') },
+    { href: '/grupos', label: 'Professor', menuLabel: 'Área do professor', active: pathname.startsWith('/grupos') },
   ];
+}
+
+/**
+ * Abas da área logada: Minha área · Enxadristas · Mensagens (com selo de não lidas) · Alertas ·
+ * Relatórios · Professor (grupos). Mesmo desenho das abas do torneio. No celular as seis abas não
+ * cabem: somem e as mesmas seções ficam no menu ☰ do cabeçalho ("Sua área").
+ */
+export function PlayerAreaTabs() {
+  const pathname = usePathname();
+  const { data: unread = 0 } = useUnreadChatCount(true);
+  const tabs = playerAreaLinks(pathname, unread);
   return (
-    <nav className="mb-6 flex overflow-x-auto border-b border-gray-200 dark:border-gray-800">
+    <nav aria-label="Sua área" className="mb-6 hidden overflow-x-auto border-b border-gray-200 sm:flex dark:border-gray-800">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
