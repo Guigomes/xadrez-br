@@ -216,9 +216,9 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       checkin_enabled: false,
       require_cbx_id: false,
       is_premium: false,
-      // Sem default de propósito — obriga o organizador a responder em vez
-      // de herdar "gratuito" silenciosamente (ver zod required_error acima).
-      is_free: undefined as unknown as boolean,
+      // Torneio novo já vem como inscrição gratuita (pedido do dono, 2026-12-11);
+      // na edição vale o que está gravado (defaultValues abaixo sobrescreve).
+      is_free: true,
       // stripNulls: defaultValues vem direto da linha do banco (edit/page.tsx
       // passa o torneio inteiro) — colunas opcionais sem valor chegam como
       // null, mas o schema só aceita string | undefined nesses campos
