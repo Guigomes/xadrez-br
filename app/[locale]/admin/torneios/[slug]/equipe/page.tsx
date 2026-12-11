@@ -11,7 +11,10 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BoardAssignmentBatch } from '@/components/admin/board-assignment-batch';
 import { useUser } from '@/lib/hooks/use-auth';
-import type { StaffRole } from '@/types/database';
+import type { StaffRole, TournamentStatus } from '@/types/database';
+
+/** Status em que a atribuição de mesas fica liberada (inscrições já encerradas). */
+const BOARD_ASSIGNMENT_STATUSES: TournamentStatus[] = ['registration_closed', 'ongoing'];
 
 export default function AdminStaffPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -104,7 +107,17 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
         </form>
       )}
 
-      {isOrganizer && tournament.mode === 'native' && tournament.status !== 'finished' && (
+      {/* Atribuição de mesas só depois de encerradas as inscrições: antes disso a lista de
+          participantes (e o número de mesas de cada grupo) ainda muda. */}
+      {isOrganizer && tournament.mode === 'native' && !BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && tournament.status !== 'finished' && (
+        <section className="card mb-6 p-4" aria-labelledby="mesas-por-arbitro">
+          <h2 id="mesas-por-arbitro" className="text-sm font-semibold text-gray-900 dark:text-gray-100">Mesas por árbitro</h2>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            A atribuição de mesas aos árbitros fica disponível depois de encerrar as inscrições.
+          </p>
+        </section>
+      )}
+      {isOrganizer && tournament.mode === 'native' && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && (
         <BoardAssignmentBatch
           tournamentId={tournament.id}
           ownerId={tournament.created_by}

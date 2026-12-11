@@ -195,7 +195,7 @@ export function BoardAssignmentBatch({
         <h2 id="mesas-por-arbitro" className="text-sm font-semibold text-gray-900 dark:text-gray-100">Mesas por árbitro</h2>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Digite as mesas de cada árbitro (ex.: <code>1-2</code> ou <code>1, 3, 5-8</code>). Vale para todas as
-          rodadas e pode ser feito antes da rodada 1. Mesa atribuída só pode ser lançada pelo árbitro dela ou por um
+          rodadas e pode ser feito antes da rodada 1, depois de encerrar as inscrições. Mesa atribuída só pode ser lançada pelo árbitro dela ou por um
           organizador. Quem não estiver aqui continua podendo lançar mesas livres.
         </p>
       </div>
