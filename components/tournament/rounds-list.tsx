@@ -36,7 +36,7 @@ export function RoundsList({ slug, basePath }: { slug: string; basePath: string 
   if (!tournament) return <p className="text-sm text-gray-500 dark:text-gray-400">Torneio não encontrado.</p>;
 
   if (!rounds?.length) {
-    const startLabel = !['cancelled', 'finished'].includes(tournament.status)
+    const startLabel = !['cancelled', 'finished'].includes(tournament.status) && !tournament.start_date_pending
       ? getTournamentStartLabel(tournament.start_date)
       : null;
     return (

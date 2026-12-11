@@ -14,6 +14,7 @@ import { TvPodium } from '@/components/tournament/tv-podium';
 import { TvGroupSelect } from '@/components/tournament/tv-group-select';
 import { compareGroupNames } from '@/lib/utils/chess';
 import { buildPodiumOptions } from '@/lib/tournament/podium';
+import { tournamentPlace } from '@/lib/tournament/display';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,7 +111,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
             <TournamentLogo tournamentId={tournament.id} />
             <div className="min-w-0">
               <h1 className="break-words text-xl font-black leading-tight sm:text-2xl">{tournament.name}</h1>
-              <p className="text-sm text-brand-200">{tournament.city}, {tournament.state}</p>
+              {tournamentPlace(tournament) && <p className="text-sm text-brand-200">{tournamentPlace(tournament)}</p>}
             </div>
           </div>
         </div>

@@ -84,7 +84,7 @@ export function TournamentPlayerView({ slug, tpId }: { slug: string; tpId: strin
     : null;
   const contextGroupId = searchParams.get('group') ?? displayGroupId;
   const backHref = `/torneios/${slug}/participantes${contextGroupId ? `?group=${contextGroupId}` : ''}`;
-  const startLabel = !hasPlayed && !['cancelled', 'finished'].includes(tournament.status)
+  const startLabel = !hasPlayed && !['cancelled', 'finished'].includes(tournament.status) && !tournament.start_date_pending
     ? getTournamentStartLabel(tournament.start_date)
     : null;
   const displayClub = profile?.club_or_school

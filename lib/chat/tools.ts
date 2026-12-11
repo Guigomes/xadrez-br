@@ -211,7 +211,7 @@ async function toolListarTorneios(args: Record<string, unknown>, ctx: ToolContex
   if (apenasMeus) {
     let q = ctx.supabase
       .from('tournaments')
-      .select('name, slug, city, state, status, start_date, registration_end_date, registration_closes_by_date')
+      .select('name, slug, city, state, status, start_date, start_date_pending, registration_end_date, registration_closes_by_date')
       .eq('created_by', ctx.userId)
       .order('start_date', { ascending: false })
       .limit(5);
@@ -227,7 +227,7 @@ async function toolListarTorneios(args: Record<string, unknown>, ctx: ToolContex
         cidade: t.city,
         estado: t.state,
         status: t.status,
-        inicio: t.start_date,
+        inicio: t.start_date_pending ? 'a definir' : t.start_date,
         inscricoes_abertas: !isRegistrationClosed(t.status),
       })),
     };
@@ -249,7 +249,7 @@ async function toolListarTorneios(args: Record<string, unknown>, ctx: ToolContex
       cidade: t.city,
       estado: t.state,
       status: t.status,
-      inicio: t.start_date,
+      inicio: t.start_date_pending ? 'a definir' : t.start_date,
       participantes: t.player_count,
       inscricoes_abertas: !isRegistrationClosed(t.status),
     })),

@@ -5,6 +5,7 @@ import { PrintReportButton } from '@/components/admin/print-report-button';
 import { compareGroupNames } from '@/lib/utils/chess';
 import { localizedTitle } from '@/lib/utils/player-title';
 import { SettlementCard, type Settlement } from '@/components/finance/settlement-card';
+import { joinInfo, tournamentPlace } from '@/lib/tournament/display';
 
 interface StandingRow {
   rank: number | null;
@@ -29,7 +30,7 @@ export default async function TournamentReportPage({ params }: { params: Promise
   const { slug } = await params;
   const supabase = await createClient();
   const { data: tournament } = await supabase.from('tournaments')
-    .select('id, name, start_date, end_date, city, state, registration_fee_cents, mode, status, rounds_count, has_absolute_classification, has_female_classification')
+    .select('id, name, start_date, start_date_pending, end_date, city, state, registration_fee_cents, mode, status, rounds_count, has_absolute_classification, has_female_classification')
     .eq('slug', slug).maybeSingle();
   if (!tournament) notFound();
 
@@ -101,8 +102,10 @@ export default async function TournamentReportPage({ params }: { params: Promise
           </p>
           <h1 className="text-2xl font-bold">{tournament.name}</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {tournament.city}, {tournament.state} · {formatDate(tournament.start_date)}
-            {tournament.end_date && tournament.end_date !== tournament.start_date ? ` a ${formatDate(tournament.end_date)}` : ''}
+            {joinInfo([
+              tournamentPlace(tournament),
+              !tournament.start_date_pending && `${formatDate(tournament.start_date)}${tournament.end_date && tournament.end_date !== tournament.start_date ? ` a ${formatDate(tournament.end_date)}` : ''}`,
+            ])}
           </p>
           {!isFinal && (
             <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">

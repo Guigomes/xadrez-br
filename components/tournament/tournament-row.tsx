@@ -1,8 +1,8 @@
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
-import { formatDateRange } from '@/lib/utils/date';
 import type { TournamentListItem } from '@/types/database';
+import { tournamentDates, tournamentPlace } from '@/lib/tournament/display';
 
 /** Linha compacta da lista de torneios (modo "lista"); o modo cartões usa TournamentCard. */
 export function TournamentRow({ tournament }: { tournament: TournamentListItem }) {
@@ -18,12 +18,12 @@ export function TournamentRow({ tournament }: { tournament: TournamentListItem }
           {tournament.name}
         </h3>
         <p className="text-xs text-gray-500 dark:text-gray-400 break-words">
-          {tournament.city}, {tournament.state}
-          <span className="md:hidden"> · {formatDateRange(tournament.start_date, tournament.end_date)}</span>
+          {tournamentPlace(tournament)}
+          <span className="md:hidden">{tournamentPlace(tournament) ? ' · ' : ''}{tournamentDates(tournament) ?? 'Data a definir'}</span>
         </p>
       </div>
       <span className="hidden md:block w-44 shrink-0 text-xs text-gray-500 dark:text-gray-400">
-        {formatDateRange(tournament.start_date, tournament.end_date)}
+        {tournamentDates(tournament) ?? 'Data a definir'}
       </span>
       <span className="hidden lg:block w-28 shrink-0 text-xs text-gray-500 dark:text-gray-400">
         {tournament.player_count} participante{tournament.player_count !== 1 ? 's' : ''}

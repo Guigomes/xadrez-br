@@ -363,13 +363,13 @@ async function createTournament(page: Page, owner: { id: string; name: string },
   for (const c of ['Sub-9', 'Sub-11']) await age.getByRole('button', { name: c, exact: true }).click();
   await page.getByLabel('Nome do torneio *').fill(name);
   await page.getByLabel('Número de rodadas *').fill('5');
-  await page.getByLabel('Cidade *').fill('Campo Grande');
-  await page.getByLabel('Estado *').selectOption('MS');
-  await page.getByLabel('Organizador *').fill(owner.name);
+  await page.getByLabel('Cidade', { exact: true }).fill('Campo Grande');
+  await page.getByLabel('Estado', { exact: true }).selectOption('MS');
+  await page.getByLabel('Organizador', { exact: true }).fill(owner.name);
   await page.getByLabel('Ritmo de jogo *').selectOption('G/15+10');
-  await page.getByLabel('Data de início *').fill(START_DATE);
+  await page.getByLabel('Data de início', { exact: true }).fill(START_DATE);
   await page.locator('[data-tour="pergunta-gratuita"]').getByRole('button', { name: 'Sim', exact: true }).click();
-  const listed = page.locator('[data-tour="visibilidade"] input[type="checkbox"]');
+  const listed = page.getByRole('checkbox', { name: /Torneio público/ });
   if (await listed.isChecked()) await listed.uncheck();
   await page.getByRole('button', { name: 'Criar torneio' }).click();
   await page.waitForURL(/\/admin\/torneios\/[^/]+\/emparceiramento/, { waitUntil: 'commit', timeout: 480_000 });

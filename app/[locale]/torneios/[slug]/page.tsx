@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { LinkifiedText } from '@/components/ui/linkified-text';
 import { MapsLink } from '@/components/tournament/maps-link';
 import { summarizeGroups } from '@/lib/pairing/group-system';
+import { joinInfo, tournamentPlace } from '@/lib/tournament/display';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -25,7 +26,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
     .select(`
       id, slug, status, tournament_type, rating_kind, description,
       venue, city, state, organizer_name, chief_arbiter,
-      start_date, end_date, start_time, registration_start_date, registration_end_date,
+      start_date, start_date_pending, end_date, start_time, registration_start_date, registration_end_date,
       time_control, rounds_count, requested_bye_score, tiebreak_order
     `)
     .eq('slug', slug)
@@ -90,7 +91,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
     return nA !== nB ? nA - nB : a.name.localeCompare(b.name);
   });
   const hasGroups = groups.length > 0;
-  const startLabel = !currentRound && !['cancelled', 'finished'].includes(tournament.status)
+  const startLabel = !currentRound && !['cancelled', 'finished'].includes(tournament.status) && !tournament.start_date_pending
     ? getTournamentStartLabel(tournament.start_date)
     : null;
 
@@ -98,13 +99,15 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
     <div className="grid gap-6 md:grid-cols-3">
       {/* Meta info — only shown on the overview page */}
       <div className="md:col-span-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500 dark:text-gray-400 -mt-2 mb-2">
-        {(tournament.venue || tournament.city) && (
+        {(tournament.venue || tournamentPlace(tournament)) && (
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>📍 {[tournament.venue, `${tournament.city}, ${tournament.state}`].filter(Boolean).join(' · ')}</span>
+            <span>📍 {joinInfo([tournament.venue, tournamentPlace(tournament)])}</span>
             {tournament.venue && <MapsLink venue={tournament.venue} city={tournament.city} state={tournament.state} />}
           </span>
         )}
-        <span>📅 {formatDateRange(tournament.start_date, tournament.end_date)}{tournament.start_time && ` às ${tournament.start_time.slice(0, 5)}`}</span>
+        {!tournament.start_date_pending && (
+          <span>📅 {formatDateRange(tournament.start_date, tournament.end_date)}{tournament.start_time && ` às ${tournament.start_time.slice(0, 5)}`}</span>
+        )}
         {tournament.registration_start_date && (
           <span>📝 Inscrições: {formatDateRange(tournament.registration_start_date, tournament.registration_end_date)}</span>
         )}
@@ -232,7 +235,7 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
 
         {/* Info card */}
         <div className="card p-4 space-y-3 text-sm">
-          <InfoRow label="Organização" value={tournament.organizer_name} />
+          {tournament.organizer_name && <InfoRow label="Organização" value={tournament.organizer_name} />}
           {tournament.chief_arbiter && <InfoRow label="Árbitro-chefe" value={tournament.chief_arbiter} />}
           {tournament.venue && (
             <div className="space-y-1.5">

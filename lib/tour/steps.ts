@@ -58,8 +58,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'info-basica',
     title: 'Informações básicas',
     body:
-      'Nome, cidade e local aparecem na página pública do torneio — é por eles que os ' +
-      'enxadristas vão te encontrar. A descrição aceita texto livre: regulamento, premiação, o que quiser.',
+      'Só o nome é obrigatório. Cidade, estado e local, se preenchidos, aparecem na página pública ' +
+      'do torneio. A descrição aceita texto livre: regulamento, premiação, o que quiser.',
   },
   {
     id: 'organizacao',
@@ -67,8 +67,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'organizacao',
     title: 'Quem responde pelo torneio',
     body:
-      'Organizador aparece na página pública, pra quem tiver dúvida saber a quem recorrer. ' +
-      'Árbitro-chefe é opcional — preencha se já tiver definido.',
+      'Os dois são opcionais. Preenchidos, aparecem na página pública, pra quem tiver dúvida ' +
+      'saber a quem recorrer.',
   },
   {
     id: 'formato',
@@ -77,7 +77,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Formato do torneio',
     body:
       'Sistema, número de rodadas e ritmo de jogo. Aqui também ficam as datas e o período ' +
-      'de inscrição — fora dele o formulário público fecha sozinho.',
+      'de inscrição. Sem data de início, ela vira o dia em que você iniciar o torneio.',
   },
   {
     id: 'pergunta-gratuita',
@@ -99,15 +99,6 @@ export const TOUR_STEPS: TourStep[] = [
       'A ordem de desempate decide quem fica na frente quando dois enxadristas terminam com os ' +
       'mesmos pontos — na dúvida, deixe o padrão. Clique em "Dúvidas sobre o desempate?" pra ' +
       'entender cada critério.',
-  },
-  {
-    id: 'visibilidade',
-    route: 'new',
-    target: 'visibilidade',
-    title: 'Quem pode ver',
-    body:
-      'Torneio público aparece na lista do site. Desmarcado, ele só é acessível por quem tiver ' +
-      'o link direto — útil enquanto você ainda está montando tudo.',
   },
   // Bloco de Classificação: mora em 'new' porque é ali que as perguntas
   // aparecem hoje (as mesmas âncoras data-tour existem em
@@ -165,6 +156,16 @@ export const TOUR_STEPS: TourStep[] = [
       'Esta é a lista que será criada junto com o torneio, a partir do que você marcou. Cada ' +
       'participante é classificado automaticamente pelos dados dele — ano de nascimento, ' +
       'rating e sexo.',
+  },
+  {
+    id: 'visibilidade',
+    route: 'new',
+    target: 'visibilidade',
+    title: 'Inscrição e divulgação',
+    body:
+      'ID CBX obrigatório, país e cidade dos enxadristas e se o torneio aparece na lista do site. ' +
+      'Desmarcado "Torneio público", ele só é acessível por quem tiver o link direto — útil ' +
+      'enquanto você ainda está montando tudo.',
   },
   {
     id: 'criar',

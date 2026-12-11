@@ -9,11 +9,11 @@ import { TourTriggerButton } from '@/components/admin/tour-trigger-button';
 import { StaffInvites } from '@/components/admin/staff-invites';
 import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
-import { formatDateRange } from '@/lib/utils/date';
 import type { TournamentStatus } from '@/types/database';
 import { StateFilter } from '@/components/tournament/state-filter';
 import { getPreferredState } from '@/lib/data/preferred-state';
 import { filterByState } from '@/lib/utils/preferred-state';
+import { joinInfo, tournamentDates, tournamentPlace } from '@/lib/tournament/display';
 
 export default async function AdminDashboard({
   searchParams,
@@ -40,7 +40,7 @@ export default async function AdminDashboard({
   const [{ data: tournaments }, { count: accountPlayers }] = await Promise.all([
     supabase
       .from('tournaments')
-      .select('id, slug, name, status, start_date, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state')
+      .select('id, slug, name, status, start_date, start_date_pending, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state')
       .eq('created_by', user!.id)
       // Data de realização, não de cadastro: torneio antigo importado hoje não pode
       // ir pro topo.
@@ -54,7 +54,7 @@ export default async function AdminDashboard({
   // Convite pendente não entra: fica no card de convites (StaffInvites).
   const { data: staffRows } = await supabase
     .from('tournament_staff')
-    .select('role, tournaments(id, slug, name, status, start_date, end_date, rounds_count, is_public, city, state, mode)')
+    .select('role, tournaments(id, slug, name, status, start_date, start_date_pending, end_date, rounds_count, is_public, city, state, mode)')
     .eq('user_id', user!.id)
     .eq('status', 'accepted');
   const staffOf = (staffRows ?? [])
@@ -71,7 +71,7 @@ export default async function AdminDashboard({
   const { data: others } = isAdmin
     ? await supabase
         .from('tournaments')
-        .select('id, slug, name, status, start_date, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, mode, organizer_name, created_by')
+        .select('id, slug, name, status, start_date, start_date_pending, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, mode, organizer_name, created_by')
         .neq('created_by', user!.id)
         .match(uf ? { state: uf } : {})
         .order('start_date', { ascending: false })
@@ -191,7 +191,7 @@ export default async function AdminDashboard({
               </div>
               <p className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t.city}, {t.state} · {formatDateRange(t.start_date, t.end_date)} · {t.rounds_count} rodadas
+                {joinInfo([tournamentPlace(t), tournamentDates(t), `${t.rounds_count} rodadas`])}
               </p>
             </Link>
           ))}
@@ -222,7 +222,7 @@ export default async function AdminDashboard({
                 </div>
                 <p className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t.city}, {t.state} · {formatDateRange(t.start_date, t.end_date)} · {t.rounds_count} rodadas
+                  {joinInfo([tournamentPlace(t), tournamentDates(t), `${t.rounds_count} rodadas`])}
                 </p>
               </Link>
             ))}
@@ -254,8 +254,8 @@ export default async function AdminDashboard({
                 </div>
                 <p className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t.city}, {t.state} · {formatDateRange(t.start_date, t.end_date)} · {t.rounds_count} rodadas
-                  {' · '}organizado por {creatorName.get(t.created_by)?.trim() || t.organizer_name}
+                  {joinInfo([tournamentPlace(t), tournamentDates(t), `${t.rounds_count} rodadas`])}
+                  {' · '}organizado por {creatorName.get(t.created_by)?.trim() || t.organizer_name || 'organizador'}
                 </p>
               </Link>
             ))}

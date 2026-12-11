@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
 import { formatDate, todayInBrazil } from '@/lib/utils/date';
 import type { TournamentListItem, TournamentStatus } from '@/types/database';
+import { tournamentPlace } from '@/lib/tournament/display';
 
 export const metadata: Metadata = {
   title: 'Agenda de torneios de xadrez',
@@ -81,9 +82,9 @@ function AgendaItem({ t, today }: { t: TournamentListItem; today: string }) {
             {getTournamentStatusLabel(t.status)}
           </Badge>
         </div>
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-          {t.city}/{t.state}
-        </p>
+        {tournamentPlace(t, '/') && (
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{tournamentPlace(t, '/')}</p>
+        )}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
           {registrationOpen && (
             <span className="font-medium text-blue-700 dark:text-blue-300">
