@@ -27,7 +27,7 @@ export function MyStudentsView({ slug, tournamentId, live }: { slug: string; tou
       <EmptyState
         icon="🎓"
         title="Área do professor"
-        description="Ligue “Sou professor” em Minha conta para acompanhar seus alunos nos torneios."
+        description="Ligue “Sou professor” em Configurações para acompanhar seus alunos nos torneios."
       />
     );
   }

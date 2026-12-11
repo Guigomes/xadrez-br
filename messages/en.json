@@ -16,6 +16,7 @@
   },
   "account": {
     "myAccount": "My account",
+    "settings": "Settings",
     "organizerPanel": "Organizer dashboard",
     "signOut": "Sign out"
   },

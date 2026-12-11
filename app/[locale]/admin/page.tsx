@@ -14,6 +14,7 @@ import { StateFilter } from '@/components/tournament/state-filter';
 import { getPreferredState } from '@/lib/data/preferred-state';
 import { filterByState } from '@/lib/utils/preferred-state';
 import { joinInfo, tournamentDates, tournamentPlace } from '@/lib/tournament/display';
+import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 
 export default async function AdminDashboard({
   searchParams,
@@ -91,6 +92,7 @@ export default async function AdminDashboard({
       {excluido && (
         <FlashMessage message={`Torneio "${excluido}" excluído com sucesso.`} />
       )}
+      <PlayerAreaTabs />
       <StaffInvites />
       {accountPlayers === 0 && <WhoPlaysCard />}
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">

@@ -6,7 +6,7 @@ slug: area-do-professor
 
 ## O que é
 
-Quem dá aula de xadrez pode ligar a **área do professor** em Minha conta ("Sou professor").
+Quem dá aula de xadrez pode ligar a **área do professor** em Configurações ("Sou professor").
 Ela fica em Minha área, aba **Professor** (endereço `/grupos`), e também aparece no menu da conta.
 
 Na área do professor você organiza:
@@ -73,7 +73,7 @@ sugeridos pela idade e pelo sexo.
 - O aluno **não é exclusivo**: outro professor pode ter o mesmo aluno, e a família continua com a própria conta.
 - O professor só organiza e acompanha. Inscrição feita por ele **não** dá à conta dele check-in, foto
   ou relatório do aluno: isso continua com o jogador e a família.
-- Ao ligar a área do professor (em Minha conta, "Sou professor"), você marca uma declaração: tem
+- Ao ligar a área do professor (em Configurações, "Sou professor"), você marca uma declaração: tem
   autorização dos pais ou responsáveis para cadastrar os dados dos alunos e usa esses dados só para
   organizar as turmas e inscrevê-los em torneios. Quem ligou a área antes vê o pedido de confirmação
   no topo da Área do professor. Está nos Termos de Uso e na Política de Privacidade.
