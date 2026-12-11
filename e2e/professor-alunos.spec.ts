@@ -7,7 +7,8 @@ import { loginByEmail } from './utils/auth';
 /**
  * Fluxo do professor e dos alunos, pela interface:
  * 1. Minha conta: liga a área do professor (exige a declaração dos termos).
- * 2. /grupos: cadastra uma escola e cria a "Turma A" (Turma, na escola) e "Particulares".
+ * 2. /grupos: cria a escola (grupo do tipo Escola), a "Turma A" dentro dela e "Particulares";
+ *    a escola não aceita aluno direto.
  * 3. Turma A: três alunos novos (fichas). Particulares: inclui um aluno já cadastrado
  *    ("Meus alunos"), um enxadrista do cadastro do site ("Buscar no cadastro") e uma anotação.
  * 4. /grupos/alunos (Meus alunos): busca, filtro por grupo, editar ficha, incluir em grupo e
@@ -18,6 +19,7 @@ import { loginByEmail } from './utils/auth';
  * 6. Torneio do próprio professor: "Dos meus alunos" inclui todos direto como participantes.
  * 7. Meus alunos: remover um aluno (some da conta, a participação no torneio continua) e
  *    tirar o enxadrista do cadastro de todos os grupos.
+ * 8. Excluir a escola: a turma dela continua, sem escola.
  *
  * Fica fora da suíte normal: só roda com SIM_PROFESSOR=1. Escreve no banco do ambiente (duas
  * contas, dois torneios, um enxadrista fictício no cadastro) e apaga tudo no fim, a menos que
@@ -39,6 +41,8 @@ const REGISTRY_PLAYER = `${P} Davi Cadastro`;
 const SCHOOL = `Escola ${P}`;
 const TURMA = `Turma A ${tag}`;
 const PARTICULARES = `Particulares ${tag}`;
+/** Em Meus alunos, turma de escola aparece como "Escola › Turma". */
+const TURMA_PATH = `${SCHOOL} › ${TURMA}`;
 
 test.skip(!process.env.SIM_PROFESSOR, 'roteiro manual: rode com SIM_PROFESSOR=1');
 test.use({ navigationTimeout: 480_000, actionTimeout: 90_000 });
@@ -76,29 +80,57 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
     // 2. Escola e grupos.
     const groupIds: Record<string, string> = {};
     await test.step('escola e grupos', async () => {
+      const create = async (label: string, fill: () => Promise<void>) => {
+        const before = page.url();
+        await page.getByRole('button', { name: label }).click();
+        const dialog = page.getByRole('dialog');
+        await fill();
+        await dialog.getByRole('button', { name: 'Criar' }).click();
+        await page.waitForURL((url) => url.href !== before && /\/grupos\/[0-9a-f-]{36}/.test(url.pathname), { timeout: 180_000 });
+        return page.url().match(/grupos\/([0-9a-f-]{36})/)![1];
+      };
       await page.goto('/grupos');
-      await page.getByLabel('Nome da escola').fill(SCHOOL);
-      await page.getByLabel('Cidade', { exact: true }).fill('Campo Grande');
-      await page.getByLabel('UF', { exact: true }).selectOption('MS');
-      await page.getByRole('button', { name: 'Cadastrar escola' }).click();
-      await expect(page.locator('li', { hasText: SCHOOL })).toBeVisible({ timeout: 180_000 });
+      groupIds[SCHOOL] = await create('Novo grupo', async () => {
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('radio', { name: /^Escola/ }).check();
+        await dialog.getByLabel('Nome da escola *').fill(SCHOOL);
+        await dialog.getByLabel('Cidade').fill('Campo Grande');
+        await dialog.getByLabel('UF').selectOption('MS');
+      });
+      await expect(page.getByRole('heading', { level: 1, name: SCHOOL })).toBeVisible({ timeout: 180_000 });
+      await expect(page.getByText('Escola · Campo Grande/MS')).toBeVisible();
 
-      for (const [name, kind, school] of [[TURMA, 'Turma', SCHOOL], [PARTICULARES, 'Particulares', null]] as const) {
-        await page.goto('/grupos');
-        await page.getByLabel('Nome do grupo').fill(name);
-        await page.getByLabel('Tipo de grupo').selectOption({ label: kind });
-        await page.getByLabel('Escola do grupo').selectOption(school ? { label: school } : { label: 'Sem escola' });
-        await page.getByRole('button', { name: 'Criar grupo' }).click();
-        await page.waitForURL(/\/grupos\/[0-9a-f-]{36}/, { timeout: 120_000 });
-        groupIds[name] = page.url().match(/grupos\/([0-9a-f-]{36})/)![1];
-        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-      }
+      groupIds[TURMA] = await create('Nova turma', async () => {
+        await page.getByRole('dialog').getByLabel('Nome *').fill(TURMA);
+      });
+      await expect(page.getByRole('heading', { level: 1, name: TURMA })).toBeVisible({ timeout: 180_000 });
+      await expect(page.getByRole('link', { name: `← ${SCHOOL}` })).toBeVisible();
+
+      await page.goto('/grupos');
+      groupIds[PARTICULARES] = await create('Novo grupo', async () => {
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('radio', { name: /^Particulares/ }).check();
+        await dialog.getByLabel('Nome *').fill(PARTICULARES);
+      });
+      await expect(page.getByRole('heading', { level: 1, name: PARTICULARES })).toBeVisible({ timeout: 180_000 });
+
+      // A lista mostra a turma dentro da escola e Particulares à parte.
+      await page.goto('/grupos');
+      const school = page.locator('section', { has: page.getByRole('heading', { name: SCHOOL }) });
+      await expect(school.getByRole('link', { name: new RegExp(TURMA) })).toBeVisible({ timeout: 180_000 });
+      await expect(page.getByRole('link', { name: new RegExp(`${PARTICULARES}.*Particulares`) })).toBeVisible();
+      await shot(page, '02-grupos');
+
+      // Escola não tem aluno direto.
+      const direct = await page.request.post(`/api/groups/${groupIds[SCHOOL]}/members`, { data: { student: { full_name: `${P} Direto` } } });
+      expect(direct.status()).toBe(409);
+      expect((await direct.json()).error).toMatch(/turma da escola/);
     });
 
     // 3. Turma A: três alunos novos.
     await test.step('Turma A: alunos novos', async () => {
       await page.goto(`/grupos/${groupIds[TURMA]}`);
-      await expect(page.getByText(`Turma · ${SCHOOL}`)).toBeVisible();
+      await expect(page.getByText(`Turma da ${SCHOOL}`)).toBeVisible({ timeout: 180_000 });
       await expect(page.getByRole('tab', { name: 'Novo aluno' })).toHaveAttribute('aria-selected', 'true');
       for (const s of STUDENTS) {
         await page.getByLabel('Nome completo *').fill(s.name);
@@ -130,10 +162,10 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       await expect(found.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
 
       const row = page.getByRole('row', { name: new RegExp(STUDENTS[0].name) });
-      await row.getByRole('button', { name: '+ anotação' }).click();
+      await row.getByRole('button', { name: 'Adicionar anotação' }).click();
       await row.getByLabel('Anotação privada sobre o enxadrista').fill('Treinar finais de torre');
       await row.getByRole('button', { name: 'Salvar' }).click();
-      await expect(row.getByText('📝 Treinar finais de torre')).toBeVisible({ timeout: 180_000 });
+      await expect(row.getByRole('button', { name: 'Editar anotação' })).toContainText('Treinar finais de torre', { timeout: 180_000 });
       await expect(page.getByRole('link', { name: REGISTRY_PLAYER })).toBeVisible();
       await shot(page, '04-particulares');
     });
@@ -146,7 +178,7 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       const status = page.getByRole('status');
       await expect(status).toHaveText('4 aluno(s)', { timeout: 180_000 });
       const card = (name: string) => page.getByRole('listitem', { name, exact: true });
-      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA })).toBeVisible();
+      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA_PATH })).toBeVisible();
       await expect(card(STUDENTS[0].name).getByRole('link', { name: PARTICULARES })).toBeVisible();
       await expect(card(REGISTRY_PLAYER).getByText('do cadastro do site')).toBeVisible();
 
@@ -167,8 +199,8 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       // Caio entra também em Particulares; Ana sai da Turma A.
       await card(STUDENTS[2].name).getByLabel(`Incluir ${STUDENTS[2].name} em um grupo`).selectOption({ label: PARTICULARES });
       await expect(card(STUDENTS[2].name).getByRole('link', { name: PARTICULARES })).toBeVisible({ timeout: 180_000 });
-      await card(STUDENTS[0].name).getByRole('button', { name: `Tirar ${STUDENTS[0].name} do grupo ${TURMA}` }).click();
-      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA })).toBeHidden({ timeout: 180_000 });
+      await card(STUDENTS[0].name).getByRole('button', { name: `Tirar ${STUDENTS[0].name} do grupo ${TURMA_PATH}` }).click();
+      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA_PATH })).toBeHidden({ timeout: 180_000 });
 
       const members = await groupMembers(groupIds);
       expect(members[TURMA]).toEqual([STUDENTS[1].name, STUDENTS[2].name].sort());
@@ -285,12 +317,22 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       const { count } = await admin.from('tournament_players').select('id', { count: 'exact', head: true }).eq('tournament_id', other.id);
       expect(count, 'a participação do Caio continua no torneio').toBe(2);
     });
+
+    // 8. Excluir a escola: a turma continua, solta.
+    await test.step('excluir escola', async () => {
+      await page.goto(`/grupos/${groupIds[SCHOOL]}`);
+      page.once('dialog', (dialog) => dialog.accept());
+      await page.getByRole('button', { name: 'Excluir escola' }).click();
+      await page.waitForURL(/\/grupos$/, { timeout: 180_000 });
+      const { data: turma } = await admin.from('player_groups').select('parent_id').eq('id', groupIds[TURMA]).single();
+      expect(turma?.parent_id).toBeNull();
+      await expect(page.getByRole('link', { name: new RegExp(`${TURMA}.*Turma`) })).toBeVisible({ timeout: 180_000 });
+    });
   } finally {
     if (!process.env.SIM_MANTER) {
       for (const id of tournamentIds) await admin.from('tournaments').delete().eq('id', id);
       await admin.from('player_groups').delete().eq('owner_id', teacher.id);
       await admin.from('account_players').delete().eq('user_id', teacher.id);
-      await admin.from('teacher_schools').delete().eq('owner_id', teacher.id);
       await admin.from('players').delete().like('full_name', `${P} %`);
       await admin.auth.admin.deleteUser(teacher.id);
       await admin.auth.admin.deleteUser(organizer.id);

@@ -1421,29 +1421,35 @@ export type Database = {
       }
       player_groups: {
         Row: {
+          city: string | null
           created_at: string
           id: string
           kind: string
           name: string
           owner_id: string
-          school_id: string | null
+          parent_id: string | null
+          state: string | null
         }
         ComputedFields: never
         Insert: {
+          city?: string | null
           created_at?: string
           id?: string
           kind?: string
           name: string
           owner_id: string
-          school_id?: string | null
+          parent_id?: string | null
+          state?: string | null
         }
         Update: {
+          city?: string | null
           created_at?: string
           id?: string
           kind?: string
           name?: string
           owner_id?: string
-          school_id?: string | null
+          parent_id?: string | null
+          state?: string | null
         }
         Relationships: [
           {
@@ -1454,10 +1460,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "player_groups_school_id_fkey"
-            columns: ["school_id"]
+            foreignKeyName: "player_groups_parent_id_fkey"
+            columns: ["parent_id"]
             isOneToOne: false
-            referencedRelation: "teacher_schools"
+            referencedRelation: "player_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -2589,45 +2595,6 @@ export type Database = {
           {
             foreignKeyName: "subscriptions_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      teacher_schools: {
-        Row: {
-          archived_at: string | null
-          city: string | null
-          created_at: string
-          id: string
-          name: string
-          owner_id: string
-          state: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string | null
-          city?: string | null
-          created_at?: string
-          id?: string
-          name: string
-          owner_id: string
-          state?: string | null
-        }
-        Update: {
-          archived_at?: string | null
-          city?: string | null
-          created_at?: string
-          id?: string
-          name?: string
-          owner_id?: string
-          state?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "teacher_schools_owner_id_fkey"
-            columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]

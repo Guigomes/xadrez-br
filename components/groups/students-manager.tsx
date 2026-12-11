@@ -4,6 +4,10 @@ import { useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { filterStudents, type StudentListItem } from '@/lib/teacher/student-list';
+import { IconButton, ActionIcon, iconButtonClass } from '@/components/ui/action-icon';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 
 async function send(url: string, method: string, body?: object) {
   const response = await fetch(url, {
@@ -12,25 +16,6 @@ async function send(url: string, method: string, body?: object) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error ?? 'Falha na operação.');
   return payload;
-}
-
-const iconButton = 'grid h-10 w-10 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100';
-
-function PencilIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-      <path d="M16.86 3.49a2.1 2.1 0 0 1 2.97 2.97L8.5 17.79 4 19l1.21-4.5L16.86 3.49Z" />
-      <path d="m15 5.5 3.5 3.5" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-      <path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6.5 7l1 12.5h9l1-12.5" /><path d="M10 11v5.5M14 11v5.5" />
-    </svg>
-  );
 }
 
 const field = 'h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100';
@@ -81,6 +66,7 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
 
   return (
     <div className="space-y-4">
+      <NewStudentButton groups={groups} />
       <div className="flex flex-wrap gap-2">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome, CBX ou grupo"
           aria-label="Buscar aluno" className={`${field} min-w-0 flex-1`} />
@@ -129,19 +115,15 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
                     </div>
                     <div className="flex shrink-0 gap-1">
                       {ficha?.relation === 'student' && (
-                        <button type="button" onClick={() => setEditing(item.key)} aria-label={`Editar ${item.name}`} title="Editar" className={iconButton}>
-                          <PencilIcon />
-                        </button>
+                        <IconButton icon="edit" label={`Editar ${item.name}`} onClick={() => setEditing(item.key)} />
                       )}
                       {ficha && ficha.relation !== 'student' && (
-                        <Link href="/minha-area/jogadores" aria-label={`Editar ${item.name} em Enxadristas`} title="Editar em Enxadristas" className={iconButton}>
-                          <PencilIcon />
+                        <Link href="/minha-area/jogadores" aria-label={`Editar ${item.name} em Meus enxadristas`} title={`Editar ${item.name} em Meus enxadristas`} className={iconButtonClass()}>
+                          <ActionIcon name="edit" />
                         </Link>
                       )}
-                      <button type="button" disabled={busy === `${item.key}:remove`} onClick={() => removeStudent(item)}
-                        aria-label={`Remover ${item.name}`} title="Remover" className={`${iconButton} hover:text-red-600 dark:hover:text-red-400`}>
-                        <TrashIcon />
-                      </button>
+                      <IconButton icon="delete" tone="danger" label={`Remover ${item.name}`} loading={busy === `${item.key}:remove`}
+                        onClick={() => removeStudent(item)} />
                     </div>
                   </div>
 
@@ -150,9 +132,8 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
                     {item.groups.map((g) => (
                       <span key={g.groupId} className="inline-flex items-center gap-1 rounded-full bg-gray-100 py-1 pl-3 pr-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200">
                         <Link href={`/grupos/${g.groupId}`} className="hover:underline">{g.groupName}</Link>
-                        <button type="button" disabled={busy === `${item.key}:${g.memberId}`} onClick={() => leaveGroup(item, g.groupId, g.memberId, g.groupName)}
-                          aria-label={`Tirar ${item.name} do grupo ${g.groupName}`}
-                          className="grid h-7 w-7 place-items-center rounded-full text-gray-500 hover:bg-gray-200 hover:text-red-600 disabled:opacity-50 dark:hover:bg-gray-700">×</button>
+                        <IconButton icon="close" size="sm" tone="danger" className="rounded-full" label={`Tirar ${item.name} do grupo ${g.groupName}`}
+                          loading={busy === `${item.key}:${g.memberId}`} onClick={() => leaveGroup(item, g.groupId, g.memberId, g.groupName)} />
                       </span>
                     ))}
                     {otherGroups.length > 0 && (
@@ -171,5 +152,33 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
         })}
       </ul>
     </div>
+  );
+}
+
+/** Cadastrar aluno direto em "Meus alunos": escolhe a turma (ou Particulares) e preenche a ficha. */
+function NewStudentButton({ groups }: { groups: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [groupId, setGroupId] = useState(groups[0]?.id ?? '');
+  const [done, setDone] = useState('');
+  const [key, setKey] = useState(0);
+  const close = () => { setOpen(false); setDone(''); };
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />Cadastrar aluno</Button>
+      {open && (
+        <Modal title="Cadastrar aluno" onClose={close}>
+          <div className="space-y-4">
+            {done && <p className="text-sm text-green-700 dark:text-green-400" aria-live="polite">✓ {done} cadastrado(a). Pode cadastrar o próximo.</p>}
+            <Select label="Grupo *" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </Select>
+            <AccountPlayerForm key={`${groupId}:${key}`} defaultRelation="student" endpoint={`/api/groups/${groupId}/members`}
+              onCancel={close}
+              onSaved={(player) => { setDone(player.full_name); setKey((k) => k + 1); router.refresh(); }} />
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

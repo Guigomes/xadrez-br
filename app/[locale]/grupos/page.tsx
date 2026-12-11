@@ -3,21 +3,22 @@ import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionUser } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
-import { CreateGroupForm } from '@/components/groups/group-actions';
-import { SchoolsManager, TeacherTermsNotice, type TeacherSchool } from '@/components/groups/teacher-actions';
+import { GroupDialogButton } from '@/components/groups/group-actions';
+import { TeacherTermsNotice } from '@/components/groups/teacher-actions';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
+import { buildGroupTree, type GroupNode } from '@/lib/groups/hierarchy';
 
 export const metadata: Metadata = {
   title: 'Área do professor',
   description: 'Organize escolas, turmas e alunos particulares e acompanhe todos num só painel: ranking interno, atividade e partidas para revisar.',
 };
 
-type GroupRow = { id: string; name: string; kind: GroupKind; school_id: string | null; created_at: string; player_group_members: { count: number }[] };
+type GroupRow = GroupNode & { created_at: string; player_group_members: { count: number }[] };
 
 /**
- * Área do professor (docs/plano-perfil-professor.md): escolas, grupos (escola, turma ou
- * particulares) e alunos. O aluno é uma ficha da conta ou um enxadrista do cadastro; pode
- * estar em vários grupos e com outros professores.
+ * Área do professor (docs/plano-perfil-professor.md). Tudo é grupo: Escola (reúne turmas),
+ * Turma (solta ou dentro de uma escola) e Particulares. O aluno é uma ficha da conta ou um
+ * enxadrista do cadastro; pode estar em vários grupos e com outros professores.
  */
 export default async function GruposPage() {
   const user = await getSessionUser();
@@ -35,29 +36,24 @@ export default async function GruposPage() {
   }
 
   const supabase = await createClient();
-  const [{ data }, { data: schoolRows }, { data: limit }, { count: studentCount }, { data: profile }] = await Promise.all([
-    supabase.from('player_groups').select('id, name, kind, school_id, created_at, player_group_members(count)').order('created_at'),
-    supabase.from('teacher_schools').select('id, name, city, state, archived_at').order('name'),
+  const [{ data }, { data: limit }, { count: studentCount }, { data: profile }] = await Promise.all([
+    supabase.from('player_groups').select('id, name, kind, parent_id, city, state, created_at, player_group_members(count)').order('created_at'),
     supabase.rpc('my_teacher_students_limit'),
     supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('relation', 'student'),
     supabase.from('user_profiles').select('is_teacher, teacher_terms_accepted_at').eq('id', user.id).maybeSingle(),
   ]);
-  const groups = (data ?? []) as unknown as GroupRow[];
-  const schools = (schoolRows ?? []) as TeacherSchool[];
-  const activeSchools = schools.filter((s) => !s.archived_at);
-  const schoolName = new Map(schools.map((s) => [s.id, s.name]));
-  const sections = [
-    ...activeSchools.map((s) => ({ key: s.id, title: s.name, items: groups.filter((g) => g.school_id === s.id) })),
-    { key: 'none', title: activeSchools.length ? 'Sem escola' : '', items: groups.filter((g) => !g.school_id || !activeSchools.some((s) => s.id === g.school_id)) },
-  ].filter((s) => s.items.length);
+  const groups = ((data ?? []) as unknown as GroupRow[]).map((g) => ({ ...g, members: g.player_group_members?.[0]?.count ?? 0 }));
+  const tree = buildGroupTree(groups);
+  const schools = tree.schools.map((s) => ({ id: s.school.id, name: s.school.name }));
+  const studentsLabel = (n: number) => `${n} aluno${n === 1 ? '' : 's'}`;
 
   return (
     <div className="container-app max-w-3xl py-8 space-y-8">
       <PlayerAreaTabs />
-      <header>
+      <header className="space-y-3">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do professor</h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Organize seus alunos por escola, turma ou particulares e acompanhe todos de uma vez. O mesmo aluno pode estar em
+        <p className="text-gray-600 dark:text-gray-400">
+          Organize seus alunos em turmas, dentro de escolas ou soltas, e em particulares. O mesmo aluno pode estar em
           vários grupos.
           {' '}{studentCount ? <>Você tem <strong>{studentCount}</strong> aluno(s) cadastrado(s).</> : null}
           {typeof limit === 'number' && (
@@ -66,53 +62,70 @@ export default async function GruposPage() {
             </>
           )}
         </p>
+        <div className="flex flex-wrap gap-2">
+          <GroupDialogButton label="Novo grupo" schools={schools} />
+          {groups.length > 0 && (
+            <Link href="/grupos/alunos" className="inline-flex h-8 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
+              Meus alunos
+            </Link>
+          )}
+        </div>
       </header>
 
       {profile?.is_teacher && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
-      {groups.length > 0 && (
-        <Link href="/grupos/alunos" className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-5 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
-          <span>
-            <span className="block text-lg font-semibold text-gray-900 dark:text-gray-100">Meus alunos</span>
-            <span className="block text-sm text-gray-500 dark:text-gray-400">Todos os alunos, com os grupos de cada um: editar, incluir e tirar de grupo.</span>
-          </span>
-          <span aria-hidden="true" className="text-brand-600 dark:text-brand-400">→</span>
-        </Link>
+      {groups.length === 0 ? (
+        <div className="card p-5 text-sm text-gray-600 dark:text-gray-400">
+          <p className="font-medium text-gray-900 dark:text-gray-100">Comece criando um grupo.</p>
+          <p className="mt-1">Dá aula numa escola? Crie a <strong>escola</strong> e, dentro dela, as <strong>turmas</strong>. Alunos de aula particular ficam num grupo <strong>Particulares</strong>.</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {tree.schools.map(({ school, classes }) => (
+            <section key={school.id} className="card p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <Link href={`/grupos/${school.id}`} className="group">
+                  <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Escola</span>
+                  <h2 className="text-lg font-semibold text-gray-900 group-hover:underline dark:text-gray-100">{school.name}</h2>
+                  {(school.city || school.state) && <p className="text-sm text-gray-500 dark:text-gray-400">{[school.city, school.state].filter(Boolean).join('/')}</p>}
+                </Link>
+                <GroupDialogButton label="Nova turma" variant="secondary" schools={schools} lockKind
+                  group={{ name: '', kind: 'club', parent_id: school.id, city: null, state: null }} />
+              </div>
+              {classes.length === 0 ? (
+                <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Nenhuma turma ainda.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+                  {classes.map((g) => (
+                    <li key={g.id}>
+                      <Link href={`/grupos/${g.id}`} className="flex min-h-11 items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-900">
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{g.name}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{studentsLabel(g.members)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+
+          {tree.loose.length > 0 && (
+            <section>
+              {tree.schools.length > 0 && <h2 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Turmas sem escola e particulares</h2>}
+              <ul className="space-y-2">
+                {tree.loose.map((g) => (
+                  <li key={g.id}>
+                    <Link href={`/grupos/${g.id}`} className="card flex min-h-11 items-center justify-between gap-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-900">
+                      <span className="font-medium text-gray-900 dark:text-gray-100">{g.name}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">{GROUP_KIND_LABEL[g.kind as GroupKind]} · {studentsLabel(g.members)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
-
-      <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-        <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Escolas</h2>
-        <SchoolsManager schools={schools} />
-      </section>
-
-      <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-        <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Novo grupo</h2>
-        <CreateGroupForm schools={activeSchools.map((s) => ({ id: s.id, name: s.name }))} />
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Meus grupos</h2>
-        {groups.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Você ainda não criou nenhum grupo.</p>
-        ) : sections.map((section) => (
-          <div key={section.key}>
-            {section.title && <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">{section.title}</h3>}
-            <ul className="space-y-2">
-              {section.items.map((g) => (
-                <li key={g.id}>
-                  <Link href={`/grupos/${g.id}`} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 dark:border-gray-800 p-4 hover:bg-gray-50 dark:hover:bg-gray-900">
-                    <span className="font-medium text-gray-900 dark:text-gray-100">{g.name}</span>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {GROUP_KIND_LABEL[g.kind]}{g.school_id && !activeSchools.some((s) => s.id === g.school_id) && schoolName.get(g.school_id) ? ` · ${schoolName.get(g.school_id)}` : ''}
-                      {' '}· {g.player_group_members?.[0]?.count ?? 0} aluno(s)
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
     </div>
   );
 }

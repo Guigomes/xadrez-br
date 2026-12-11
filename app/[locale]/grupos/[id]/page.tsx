@@ -6,7 +6,7 @@ import { localizedTitle } from '@/lib/utils/player-title';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
-import { AddMember, DeleteGroup, MemberNote, RemoveMember } from '@/components/groups/group-actions';
+import { AddMember, DeleteGroup, GroupDialogButton, MemberNote, RemoveMember } from '@/components/groups/group-actions';
 import {
   GROUP_KIND_LABEL, SORT_LABEL, groupSummary, memberAge, memberPct, sortMembers,
   type GroupKind, type GroupMemberRow, type SortKey,
@@ -45,15 +45,24 @@ export default async function GroupPage({
   const onlyPgn = sp.lances === '1';
 
   const supabase = await createClient();
-  const { data: group } = await supabase.from('player_groups').select('id, name, kind, teacher_schools(name)').eq('id', id).maybeSingle();
+  const { data: group } = await supabase.from('player_groups').select('id, name, kind, parent_id, city, state').eq('id', id).maybeSingle();
   if (!group) notFound();
-  const schoolName = (group.teacher_schools as { name: string } | null)?.name ?? null;
+  const kind = group.kind as GroupKind;
+  const isSchool = kind === 'school';
 
-  const [{ data: overview }, { data: recent }, { data: studentRows }] = await Promise.all([
+  const [{ data: overview }, { data: recent }, { data: studentRows }, { data: schoolRows }, { data: classRows }] = await Promise.all([
     supabase.rpc('get_group_overview', { p_group_id: id, p_days: days }),
     supabase.rpc('get_group_recent_games', { p_group_id: id, p_days: days, p_only_pgn: onlyPgn }),
     supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id).in('relation', ['student', 'other']).order('full_name'),
+    supabase.from('player_groups').select('id, name').eq('kind', 'school').order('name'),
+    isSchool
+      ? supabase.from('player_groups').select('id, name, player_group_members(count)').eq('parent_id', id).order('name')
+      : Promise.resolve({ data: [] }),
   ]);
+  const schools = (schoolRows ?? []) as { id: string; name: string }[];
+  const parent = group.parent_id ? schools.find((s) => s.id === group.parent_id) ?? null : null;
+  const classes = ((classRows ?? []) as { id: string; name: string; player_group_members: { count: number }[] }[])
+    .map((c) => ({ id: c.id, name: c.name, members: c.player_group_members?.[0]?.count ?? 0 }));
   const students = (studentRows ?? []) as AccountPlayer[];
   const members = sortMembers((overview ?? []) as GroupMemberRow[], sort);
   const games = (recent ?? []) as RecentGame[];
@@ -73,14 +82,46 @@ export default async function GroupPage({
   return (
     <div className="container-app max-w-5xl py-8 space-y-8">
       <PlayerAreaTabs />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/grupos" className="text-sm text-brand-600 dark:text-brand-400 hover:underline">← Meus grupos</Link>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{group.name}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{[GROUP_KIND_LABEL[group.kind as GroupKind], schoolName].filter(Boolean).join(' · ')}</p>
+      <header>
+        <Link href={parent ? `/grupos/${parent.id}` : '/grupos'} className="text-sm text-brand-600 dark:text-brand-400 hover:underline">
+          ← {parent ? parent.name : 'Área do professor'}
+        </Link>
+        <div className="mt-1 flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{group.name}</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {[parent ? `${GROUP_KIND_LABEL[kind]} da ${parent.name}` : GROUP_KIND_LABEL[kind], isSchool ? [group.city, group.state].filter(Boolean).join('/') : null].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <GroupDialogButton iconOnly label={isSchool ? 'Editar escola' : 'Editar grupo'} schools={schools.filter((s) => s.id !== id)}
+            group={{ id, name: group.name, kind, parent_id: group.parent_id, city: group.city, state: group.state }}
+            hasMembers={members.length > 0 && !isSchool} hasClasses={classes.length > 0} />
         </div>
-        <DeleteGroup groupId={id} name={group.name} />
       </header>
+
+      {isSchool && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Turmas</h2>
+            <GroupDialogButton label="Nova turma" variant="secondary" schools={schools} lockKind
+              group={{ name: '', kind: 'club', parent_id: id, city: null, state: null }} />
+          </div>
+          {classes.length === 0 ? (
+            <p className="text-sm text-gray-500 dark:text-gray-400">Crie as turmas da escola e inclua os alunos em cada uma. Esta página soma os alunos de todas as turmas.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+              {classes.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/grupos/${c.id}`} className="flex min-h-11 items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-900">
+                    <span className="font-medium text-gray-900 dark:text-gray-100">{c.name}</span>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">{c.members} aluno{c.members === 1 ? '' : 's'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Metric label="Alunos" value={String(summary.members)} />
@@ -102,7 +143,7 @@ export default async function GroupPage({
           </div>
         </div>
         {members.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Inclua alunos abaixo para montar o painel.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{isSchool ? 'As turmas ainda não têm alunos.' : 'Inclua alunos abaixo para montar o painel.'}</p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
             <table className="w-full text-sm">
@@ -111,11 +152,11 @@ export default async function GroupPage({
                   <th className="px-3 py-2 font-medium">#</th>
                   <th className="px-3 py-2 font-medium">Aluno</th>
                   <th className="px-3 py-2 font-medium text-right">Clássico</th>
-                  <th className="px-3 py-2 font-medium text-right">Rápido</th>
-                  <th className="px-3 py-2 font-medium text-right">Blitz</th>
+                  <th className="hidden px-3 py-2 font-medium text-right sm:table-cell">Rápido</th>
+                  <th className="hidden px-3 py-2 font-medium text-right sm:table-cell">Blitz</th>
                   <th className="px-3 py-2 font-medium text-right">Partidas</th>
                   <th className="px-3 py-2 font-medium text-right">Aprov.</th>
-                  <th className="px-3 py-2 font-medium">Último torneio</th>
+                  <th className="hidden px-3 py-2 font-medium md:table-cell">Último torneio</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,7 +167,7 @@ export default async function GroupPage({
                     <tr key={m.member_id} className="border-t border-gray-100 dark:border-gray-800 align-top">
                       <td className="px-3 py-2 tabular-nums text-gray-500">{i + 1}</td>
                       <td className="px-3 py-2">
-                        <div className="flex items-baseline gap-2">
+                        <div className="flex items-start justify-between gap-2">
                           {m.player_id ? (
                             <Link href={`/jogadores/${m.player_id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
                               {m.title ? `${localizedTitle(m.title, locale)} ` : ''}{m.full_name}
@@ -136,17 +177,17 @@ export default async function GroupPage({
                               {m.full_name} <span className="text-xs font-normal text-gray-400">(sem histórico ainda)</span>
                             </span>
                           )}
-                          <RemoveMember groupId={id} memberId={m.member_id} name={m.full_name} />
+                          {!isSchool && <RemoveMember groupId={id} memberId={m.member_id} name={m.full_name} />}
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{[age ? `${age} anos` : null, m.state, m.cbx_id ? `CBX ${m.cbx_id}` : null].filter(Boolean).join(' · ')}</p>
-                        <MemberNote groupId={id} memberId={m.member_id} note={m.note} />
+                        {!isSchool && <MemberNote groupId={id} memberId={m.member_id} note={m.note} />}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{m.rating_std ?? '—'}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{m.rating_rpd ?? '—'}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{m.rating_blz ?? '—'}</td>
+                      <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">{m.rating_rpd ?? '—'}</td>
+                      <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">{m.rating_blz ?? '—'}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{m.games}{m.pgn_games ? <span className="text-xs text-gray-400"> ({m.pgn_games} c/ lances)</span> : null}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{pct === null ? '—' : `${numberLabel(pct)}%`}</td>
-                      <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">{m.last_tournament_name ? `${m.last_tournament_name} (${fmt(m.last_tournament_date)})` : '—'}</td>
+                      <td className="hidden px-3 py-2 text-xs text-gray-600 dark:text-gray-400 md:table-cell">{m.last_tournament_name ? `${m.last_tournament_name} (${fmt(m.last_tournament_date)})` : '—'}</td>
                     </tr>
                   );
                 })}
@@ -156,16 +197,18 @@ export default async function GroupPage({
         )}
         <p className="mt-2 text-xs text-gray-400">
           Ratings atuais do cadastro. Partidas e aproveitamento contam só partidas jogadas no período (sem W.O.);
-          o aproveitamento só ordena quem jogou ao menos 3. As anotações são privadas: só você vê.
+          o aproveitamento só ordena quem jogou ao menos 3. {isSchool ? 'Para anotar ou tirar um aluno, abra a turma dele.' : 'As anotações são privadas: só você vê.'}
         </p>
       </section>
 
-      <section className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-        <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Incluir alunos</h2>
-        <AddMember groupId={id} students={students}
-          memberIds={members.flatMap((m) => (m.player_id ? [m.player_id] : []))}
-          memberAccountIds={members.flatMap((m) => (m.account_player_id ? [m.account_player_id] : []))} />
-      </section>
+      {!isSchool && (
+        <section className="card p-4 sm:p-5">
+          <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Incluir alunos</h2>
+          <AddMember groupId={id} students={students}
+            memberIds={members.flatMap((m) => (m.player_id ? [m.player_id] : []))}
+            memberAccountIds={members.flatMap((m) => (m.account_player_id ? [m.account_player_id] : []))} />
+        </section>
+      )}
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -199,6 +242,10 @@ export default async function GroupPage({
         )}
         {games.length >= 300 && <p className="mt-2 text-xs text-gray-400">Mostrando as 300 mais recentes. Diminua o período para ver o resto.</p>}
       </section>
+
+      <div className="border-t border-gray-200 pt-4 dark:border-gray-800">
+        <DeleteGroup groupId={id} name={group.name} kind={kind} classes={classes.length} />
+      </div>
     </div>
   );
 }

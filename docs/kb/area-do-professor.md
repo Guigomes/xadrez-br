@@ -11,9 +11,15 @@ Ela fica em Minha área, aba **Professor** (endereço `/grupos`), e também apar
 
 Na área do professor você organiza:
 
-- **Escolas** onde dá aula (nome, cidade e UF). Escola que não usa mais pode ser arquivada.
-- **Grupos**: cada grupo é uma **Escola**, uma **Turma** ou **Particulares**, e pode ficar dentro de uma escola.
+- **Grupos**, de três tipos (botão "Novo grupo"):
+  - **Escola** (nome, cidade e UF): reúne as turmas da escola. A escola não tem aluno direto; a página dela
+    soma os alunos de todas as turmas. Dentro dela, "Nova turma" cria uma turma já ligada à escola.
+  - **Turma**: alunos que treinam juntos. Pode ficar dentro de uma escola ou solta.
+  - **Particulares**: alunos de aula particular. Fica sempre solto.
 - **Alunos**: o mesmo aluno pode estar em vários grupos.
+
+Para mudar o nome, o tipo ou a escola de uma turma, use o lápis ao lado do nome do grupo. Excluir uma escola
+não apaga as turmas: elas continuam, sem escola. Excluir um grupo não apaga os alunos da conta.
 
 ## Como incluir alunos num grupo
 
@@ -30,9 +36,10 @@ primeira inscrição aprovada em torneio do site.
 
 Na Área do professor, **Meus alunos** (`/grupos/alunos`) lista todos os seus alunos, com os grupos de cada
 um. Dá para buscar por nome, CBX ou grupo, filtrar por grupo, editar os dados do aluno, incluir em outro
-grupo ("+ Incluir em grupo"), tirar de um grupo (o "×" ao lado do nome do grupo) ou remover o aluno. Remover
-tira de todos os grupos e apaga as anotações, mas as inscrições e o histórico dele no site continuam. Aluno
-novo se cadastra dentro do grupo, em "Novo aluno".
+grupo ("+ Incluir em grupo"), tirar de um grupo (o "×" ao lado do nome do grupo), editar (lápis) ou remover
+o aluno (lixeira). Remover tira de todos os grupos e apaga as anotações, mas as inscrições e o histórico dele
+no site continuam. "Cadastrar aluno" cadastra um aluno novo escolhendo a turma; também dá para cadastrar
+dentro do grupo, em "Novo aluno". Turma de escola aparece como "Escola › Turma".
 
 ## Painel do grupo
 
