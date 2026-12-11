@@ -64,11 +64,17 @@ export default async function TournamentLayout({ children, params }: Props) {
   // Grupos podem ter mais ou menos rodadas que o torneio (migration 20261210120000):
   // a aba mostra o maior número. Só nativo tem número próprio por grupo.
   const groupRounds = tournament.mode === 'native'
-    ? (await (await createClient()).from('pairing_groups').select('rounds_count').eq('tournament_id', tournament.id)).data ?? []
+    ? (await (await createClient()).from('pairing_groups').select('rounds_count, pairing_system').eq('tournament_id', tournament.id)).data ?? []
     : [];
   const tabRoundsCount = groupRounds.length
     ? Math.max(...groupRounds.map((g) => g.rounds_count ?? tournament.rounds_count))
     : tournament.rounds_count;
+  // Selo do sistema: "Suíço" só quando todos os grupos são suíços; misto quando algum grupo
+  // é todos contra todos e outro suíço.
+  const groupSystems = new Set(groupRounds.map((g) => g.pairing_system ?? tournament.tournament_type));
+  const systemBadge = groupSystems.size > 1 && groupSystems.has('swiss') && groupSystems.has('round_robin')
+    ? 'Suíço e todos contra todos'
+    : (groupSystems.size ? groupSystems.has('swiss') && groupSystems.size === 1 : tournament.tournament_type === 'swiss') ? 'Suíço' : null;
   // Transmissão ao vivo só enquanto o torneio acontece: encerrado/cancelado, a aba some.
   const showLiveBroadcast = !!tournament.live_broadcast_url
     && effectiveStatus !== 'finished' && effectiveStatus !== 'cancelled';
@@ -184,9 +190,9 @@ export default async function TournamentLayout({ children, params }: Props) {
                 )}
                 {startLabel ?? getTournamentStatusLabel(effectiveStatus)}
               </Badge>
-              {tournament.tournament_type === 'swiss' && (
+              {systemBadge && (
                 <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                  Suíço
+                  {systemBadge}
                 </Badge>
               )}
               <DevHomologatedBadge homologated={(tournament as { homologated?: boolean | null }).homologated} />

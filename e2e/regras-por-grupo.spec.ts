@@ -89,6 +89,8 @@ test('grupos com sistema e rodadas diferentes', async ({ browser }) => {
     await sub7.getByLabel('Sistema').selectOption('round_robin');
     await expect(sub7.getByText('5 enxadristas = 5 rodadas')).toBeVisible({ timeout: 30_000 });
     await expect(sub7.getByLabel('Desempate próprio deste grupo')).toBeChecked();
+    await expect(sub7.getByText('1º Sonneborn-Berger')).toBeVisible({ timeout: 30_000 });
+    await expect(sub7.getByText('2º Vitórias no tabuleiro (WON)')).toBeVisible();
     await sub9.getByLabel('Rodadas').fill('2');
     await sub9.getByLabel('Rodadas').blur();
     await expect.poll(async () => (await admin.from('pairing_groups').select('pairing_system, rounds_count, tiebreak_order')
@@ -127,7 +129,8 @@ test('grupos com sistema e rodadas diferentes', async ({ browser }) => {
             const { error } = await admin.from('pairing_groups').update({ pairing_system: 'swiss' }).eq('id', groups['Sub-7']);
             expect(error?.message).toContain('GROUP_SYSTEM_LOCKED');
             const { data: other } = await admin.from('tournament_players').select('id').eq('pairing_group_id', groups['Sub-9']).limit(1).single();
-            const moved = await admin.from('tournament_players').update({ pairing_group_id: groups['Sub-7'] }).eq('id', other!.id);
+            // Sem ranking inicial, como um inscrito novo (com ranking, a trava de ranking duplicado barra antes).
+            const moved = await admin.from('tournament_players').update({ pairing_group_id: groups['Sub-7'], initial_ranking: null }).eq('id', other!.id);
             expect(moved.error?.message).toContain('ROUND_ROBIN_STARTED');
           }
           await page.goto(`/admin/torneios/${slug}/rodadas/${roundId}/resultados`);
@@ -174,6 +177,8 @@ test('grupos com sistema e rodadas diferentes', async ({ browser }) => {
     await expect(page.getByText('2 a 5 rodadas')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Suíço e todos contra todos (por grupo)')).toBeVisible();
     await expect(page.getByText('Desempate do grupo Sub-7')).toBeVisible();
+    // Selo ao lado do status, no topo.
+    await expect(page.getByText('Suíço e todos contra todos', { exact: true })).toBeVisible();
     await shot(page, '07-pagina-publica');
     await page.goto(`/torneios/${slug}/classificacao`);
     await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 60_000 });

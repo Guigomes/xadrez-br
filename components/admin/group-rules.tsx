@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTournamentPlayers, useTournamentRounds } from '@/lib/hooks/use-tournament';
 import { useUpdateGroup } from '@/lib/hooks/use-native-rounds';
 import { Input } from '@/components/ui/input';
@@ -48,7 +47,7 @@ export function GroupRules({ tournamentId, tournamentType, tournamentRounds, tou
         const playerCount = (players ?? []).filter((p: any) => p.pairing_group_id === group.id).length;
         return (
           <GroupRow
-            key={`${group.id}:${group.updated_at}`}
+            key={group.id}
             tournamentId={tournamentId}
             group={group}
             tournament={tournament}
@@ -78,9 +77,6 @@ function GroupRow({
   const system = groupSystem(group, tournament);
   const systemLocked = lastPublished > 0;
   const ownTiebreaks = !!group.tiebreak_order?.length;
-  const [tiebreaks, setTiebreaks] = useState<TiebreakKey[]>(
-    group.tiebreak_order?.length ? group.tiebreak_order : tournament.tiebreak_order,
-  );
   const tournamentSystem = groupSystem(null, tournament);
 
   function save(patch: Parameters<typeof update.mutateAsync>[0]) {
@@ -175,7 +171,6 @@ function GroupRow({
           onChange={(e) => {
             if (e.target.checked) {
               const initial = system === 'round_robin' ? ROUND_ROBIN_TIEBREAKS : tournament.tiebreak_order;
-              setTiebreaks(initial.length ? initial : ['buchholz', 'buchholz_cut1', 'sonneborn_berger']);
               save({ id: group.id, tiebreak_order: initial.length ? initial : ['buchholz', 'buchholz_cut1', 'sonneborn_berger'] });
             } else {
               save({ id: group.id, tiebreak_order: null });
@@ -186,9 +181,8 @@ function GroupRow({
       </label>
       {ownTiebreaks && (
         <TiebreakOrderPicker
-          value={tiebreaks}
+          value={group.tiebreak_order ?? []}
           onChange={(next) => {
-            setTiebreaks(next);
             save({ id: group.id, tiebreak_order: next.length ? next : null });
           }}
         />
