@@ -42,12 +42,12 @@ describe('stepsForRoute', () => {
   it('retoma no passo salvo quando ele é da própria rota', () => {
     expect(stepsForRoute('new', 'gerenciamento').map((s) => s.id)).toEqual([
       'gerenciamento',
-      'visibilidade',
       'intro-classificacao',
       'pergunta-idade',
       'pergunta-rating',
       'pergunta-feminina',
       'gerar',
+      'visibilidade',
       'criar',
     ]);
   });

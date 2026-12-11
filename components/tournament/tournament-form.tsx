@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { forwardRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,15 +33,16 @@ const schema = z.object({
     .refine((v) => v === '' || /^https:\/\/\S+$/i.test(v), 'Cole o link completo, começando com https://')
     .optional().nullable(),
   live_broadcast_note: z.string().trim().max(200, 'Use até 200 caracteres').optional().nullable(),
-  city:            z.string().min(2, 'Cidade obrigatória'),
-  state:           z.string().length(2, 'Selecione um estado'),
+  // Cidade, UF, organizador e data de início são opcionais: o que não for informado não aparece.
+  city:            z.string().optional().nullable(),
+  state:           z.string().optional().nullable(),
   venue:           z.string().optional(),
-  organizer_name:  z.string().min(2, 'Nome do organizador obrigatório'),
+  organizer_name:  z.string().optional().nullable(),
   chief_arbiter:   z.string().optional(),
   time_control:    z.string().min(2, 'Ritmo obrigatório'),
   time_control_kind: z.enum(['bullet', 'blitz', 'rapid', 'classical', 'other']),
   tournament_type: z.enum(['swiss', 'round_robin']),
-  start_date:      z.string().min(1, 'Data de início obrigatória'),
+  start_date:      z.string().optional(),
   start_time:      z.string().optional(),
   end_date:        z.string().optional(),
   registration_start_date: z.string().optional(),
@@ -87,6 +88,13 @@ const schema = z.object({
     });
   }
 
+  if (values.end_date && !values.start_date) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['end_date'], message: 'Informe a data de início para usar a data de encerramento' });
+  }
+  if (values.end_date && values.start_date && values.end_date < values.start_date) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['end_date'], message: 'O encerramento deve ser no dia do início ou depois' });
+  }
+
   if (values.registration_end_date && values.start_date
     && values.registration_end_date > values.start_date) {
     ctx.addIssue({
@@ -125,19 +133,17 @@ function toLocalDateTime(value: string | undefined): string | undefined {
  * chips via setValue), então tem data-field no wrapper.
  */
 const FIELD_ORDER: Array<keyof TournamentFormValues> = [
-  'name', 'city', 'state', 'organizer_name', 'rounds_count',
-  'time_control', 'start_date', 'registration_start_date', 'registration_end_date',
+  'name', 'rounds_count',
+  'time_control', 'start_date', 'end_date', 'registration_start_date', 'registration_end_date',
   'is_free',
 ];
 
 const FIELD_LABELS: Partial<Record<keyof TournamentFormValues, string>> = {
   name: 'Nome do torneio',
-  city: 'Cidade',
-  state: 'Estado',
-  organizer_name: 'Organizador',
   rounds_count: 'Número de rodadas',
   time_control: 'Ritmo de jogo',
   start_date: 'Data de início',
+  end_date: 'Data de encerramento',
   registration_start_date: 'Início das inscrições',
   registration_end_date: 'Encerramento das inscrições',
   is_free: 'Inscrição gratuita',
@@ -166,14 +172,24 @@ interface Props {
    * form (atributo HTML5 `form`), logo fora do fieldset.
    */
   readOnly?: boolean;
+  /**
+   * Conteúdo extra antes das opções finais (ID CBX obrigatório, internacional, por cidade e
+   * público), que ficam sempre no fim. A criação põe a Classificação aqui.
+   */
+  children?: React.ReactNode;
 }
 
-export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false }: Props) {
+export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false, children }: Props) {
   const entitlements = useEntitlements();
   const lacksOnlinePayment = !entitlements.isLoading && !entitlements.can('registration.payment');
   const normalizedDefaults = stripNulls(defaultValues);
   normalizedDefaults.checkin_opens_at = toLocalDateTime(normalizedDefaults.checkin_opens_at);
   normalizedDefaults.checkin_closes_at = toLocalDateTime(normalizedDefaults.checkin_closes_at);
+  // Data a definir: a data gravada é só provisória e o campo aparece vazio.
+  if ((defaultValues as { start_date_pending?: boolean } | undefined)?.start_date_pending) {
+    normalizedDefaults.start_date = undefined;
+    normalizedDefaults.end_date = undefined;
+  }
   const {
     register, handleSubmit, watch, setValue, getValues,
     formState: { errors, isSubmitted },
@@ -210,7 +226,6 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
   });
 
   const isFree = watch('is_free');
-  const requireCbxId = watch('require_cbx_id');
   // Interruptor global: com o pagamento online desligado, o formulário mostra só o fluxo manual.
   const paymentFeature = useRegistrationPaymentEnabled().data === true;
   const acceptOnlinePayment = watch('accept_online_payment') && paymentFeature;
@@ -284,6 +299,10 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       onSubmit={handleSubmit((values) => {
         const payload: TournamentFormValues = {
           ...values,
+          city: values.city?.trim() || null,
+          state: values.state || null,
+          organizer_name: values.organizer_name?.trim() || null,
+          start_date: values.start_date || undefined,
           start_time: values.start_time || undefined,
           // null (não undefined) pra apagar o link ao editar — undefined não mexe na coluna.
           live_broadcast_url: values.live_broadcast_url?.trim() || null,
@@ -348,9 +367,9 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Cidade *" error={errors.city?.message} {...register('city')} />
-          <Select label="Estado *" error={errors.state?.message} {...register('state')}>
-            <option value="">Selecionar...</option>
+          <Input label="Cidade" error={errors.city?.message} {...register('city')} />
+          <Select label="Estado" error={errors.state?.message} {...register('state')}>
+            <option value="">Não informar</option>
             {BR_STATES.map((s) => <option key={s.uf} value={s.uf}>{s.uf}</option>)}
           </Select>
         </div>
@@ -374,7 +393,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       {/* Organizer */}
       <div className="card p-5 space-y-4" data-tour="organizacao">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Organização</h2>
-        <Input label="Organizador *" error={errors.organizer_name?.message} {...register('organizer_name')} />
+        <Input label="Organizador" error={errors.organizer_name?.message} {...register('organizer_name')} />
         <Input label="Árbitro-chefe" {...register('chief_arbiter')} />
       </div>
 
@@ -426,7 +445,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
 
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Data de início *" type="date" error={errors.start_date?.message}
+            label="Data de início" type="date" error={errors.start_date?.message}
             {...register('start_date', {
               // Maioria dos torneios começa e termina no mesmo dia — só
               // preenche sozinho enquanto o organizador não mexeu no campo
@@ -436,8 +455,11 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
               },
             })}
           />
-          <Input label="Data de encerramento" type="date" {...register('end_date')} />
+          <Input label="Data de encerramento" type="date" error={errors.end_date?.message} {...register('end_date')} />
         </div>
+        <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
+          Ainda não sabe a data? Deixe em branco: ela vira o dia em que você iniciar o torneio.
+        </p>
         <Select label="Horário de início (opcional)" {...register('start_time')}>
           <option value="">Não informado</option>
           {START_TIME_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -520,19 +542,6 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
           value={watch('tiebreak_order') as TiebreakKey[]}
           onChange={(v) => setValue('tiebreak_order', v, { shouldDirty: true })}
         />
-        <label className="flex items-start gap-3 cursor-pointer pt-2 border-t border-gray-100 dark:border-gray-800">
-          <input
-            type="checkbox"
-            className="h-4 w-4 mt-0.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-            {...register('require_cbx_id')}
-          />
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">ID CBX obrigatório</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              A inscrição pública só é aceita com o ID CBX preenchido.
-            </p>
-          </div>
-        </label>
         {checkinFeature && (
           <>
           <label className="flex items-start gap-3 cursor-pointer pt-2 border-t border-gray-100 dark:border-gray-800">
@@ -647,37 +656,15 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
         )}
       </div>
 
-      {/* Visibility */}
-      <div className="card p-5">
-        <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500" {...register('is_international')} />
-          <span>
-            <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Torneio internacional</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra o país dos enxadristas, o filtro por país e a aba de desempenho por país.</span>
-          </span>
-        </label>
-        <label className="mt-4 flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500" {...register('show_city_ranking')} />
-          <span>
-            <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Desempenho por cidade</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">Mostra a aba &quot;Por cidade&quot;, que soma os resultados pela cidade de cada enxadrista. Útil em festivais e circuitos regionais.</span>
-          </span>
-        </label>
-      </div>
-      <div className="card p-5" data-tour="visibilidade">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            className="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-            {...register('is_public')}
-          />
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Torneio público</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Torneios públicos aparecem na listagem do site. Se desmarcar essa opção seu torneio só será visualizado por quem possuir o link do torneio. 
-            </p>
-          </div>
-        </label>
+      {children}
+
+      {/* Opções finais: sempre no fim do formulário (depois da Classificação, na criação). */}
+      <div className="card p-5 space-y-4" data-tour="visibilidade">
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Inscrição e divulgação</h2>
+        <FinalOption label="ID CBX obrigatório" hint="A inscrição pública só é aceita com o ID CBX preenchido." {...register('require_cbx_id')} />
+        <FinalOption label="Torneio internacional" hint="Mostra o país dos enxadristas, o filtro por país e a aba de desempenho por país." {...register('is_international')} />
+        <FinalOption label="Desempenho por cidade" hint={'Mostra a aba "Por cidade", que soma os resultados pela cidade de cada enxadrista. Útil em festivais e circuitos regionais.'} {...register('show_city_ranking')} />
+        <FinalOption label="Torneio público" hint="Torneios públicos aparecem na listagem do site. Desmarcado, o torneio só é visto por quem tem o link." {...register('is_public')} />
       </div>
       </fieldset>
 
@@ -691,6 +678,20 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
     </form>
   );
 }
+
+/** Caixa de marcar das opções finais (nome + explicação). */
+const FinalOption = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint: string }>(
+  ({ label, hint, ...props }, ref) => (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input ref={ref} type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-brand-600 focus:ring-brand-500" {...props} />
+      <span>
+        <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">{label}</span>
+        <span className="block text-xs text-gray-500 dark:text-gray-400">{hint}</span>
+      </span>
+    </label>
+  ),
+);
+FinalOption.displayName = 'FinalOption';
 
 /** Mesmo estilo das perguntas Sim/Não da tela de Classificação (groups/page.tsx). */
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {

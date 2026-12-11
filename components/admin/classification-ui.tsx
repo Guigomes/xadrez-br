@@ -61,6 +61,10 @@ export function CustomRangeForm({
   onChange: (v: { name: string; min: string; max: string }) => void;
   onAdd: () => void;
 }) {
+  // Pode estar dentro do formulário do torneio (criação): Enter adiciona a faixa em vez de enviar tudo.
+  const addOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') { e.preventDefault(); onAdd(); }
+  };
   return (
     <div className="flex flex-wrap items-end gap-2 pt-1">
       <div className="flex-1 min-w-[8rem]">
@@ -69,15 +73,16 @@ export function CustomRangeForm({
           placeholder="Nome"
           value={value.name}
           onChange={(e) => onChange({ ...value, name: e.target.value })}
+          onKeyDown={addOnEnter}
         />
       </div>
       <div className="w-20">
-        <Input label="Mín." type="number" value={value.min} onChange={(e) => onChange({ ...value, min: e.target.value })} />
+        <Input label="Mín." type="number" value={value.min} onChange={(e) => onChange({ ...value, min: e.target.value })} onKeyDown={addOnEnter} />
       </div>
       <div className="w-20">
-        <Input label="Máx." type="number" value={value.max} onChange={(e) => onChange({ ...value, max: e.target.value })} />
+        <Input label="Máx." type="number" value={value.max} onChange={(e) => onChange({ ...value, max: e.target.value })} onKeyDown={addOnEnter} />
       </div>
-      <Button size="sm" variant="secondary" onClick={onAdd}>Adicionar</Button>
+      <Button type="button" size="sm" variant="secondary" onClick={onAdd}>Adicionar</Button>
     </div>
   );
 }

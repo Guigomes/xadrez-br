@@ -1,8 +1,8 @@
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
-import { formatDateRange } from '@/lib/utils/date';
 import type { TournamentListItem } from '@/types/database';
+import { tournamentDates, tournamentPlace } from '@/lib/tournament/display';
 
 interface TournamentCardProps {
   tournament: TournamentListItem;
@@ -29,9 +29,9 @@ export function TournamentCard({ tournament }: TournamentCardProps) {
           <h3 className="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2 text-sm sm:text-base">
             {tournament.name}
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            {tournament.city}, {tournament.state}
-          </p>
+          {tournamentPlace(tournament) && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{tournamentPlace(tournament)}</p>
+          )}
         </div>
         <div className="flex flex-col items-end gap-1.5 shrink-0">
           <Badge className={getTournamentStatusColor(tournament.status)}>
@@ -49,7 +49,7 @@ export function TournamentCard({ tournament }: TournamentCardProps) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          {formatDateRange(tournament.start_date, tournament.end_date)}
+          {tournamentDates(tournament) ?? 'Data a definir'}
         </span>
         <span className="flex items-center gap-1">
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

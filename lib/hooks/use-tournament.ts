@@ -39,7 +39,7 @@ export function useTournament(slug: string) {
         .rpc('get_tournament_by_slug', { p_slug: slug });
       if (error) throw error;
       // tiebreak_order é `text[]` no banco; a app restringe a TiebreakKey[].
-      return data as Tournament | null;
+      return data as unknown as Tournament | null;
     },
     staleTime: 60_000,
     // O status do torneio muda sozinho por baixo do usuário: por data
@@ -302,7 +302,7 @@ export function usePlayerHistory(tournamentId: string, tpId: string) {
 export function useUpdateTournament(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (values: Partial<TournamentFormValues>) => {
+    mutationFn: async (values: Omit<Partial<TournamentFormValues>, 'end_date'> & { start_date_pending?: boolean; end_date?: string | null }) => {
       const { data, error } = await supabase
         .from('tournaments')
         .update(values)

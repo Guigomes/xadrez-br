@@ -9,6 +9,7 @@ import { ClassificationSetup } from '@/components/admin/classification-setup';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
+import { resolveStartDate } from '@/lib/tournament/display';
 import type { TournamentFormValues, TournamentStatus } from '@/types/database';
 
 interface Props {
@@ -40,7 +41,8 @@ export default function EditTournamentPage({ params }: Props) {
     if (isLocked) return;
     setError('');
     try {
-      await updateTournament.mutateAsync(values);
+      // Data vazia = a definir (mantém a data gravada como provisória); preenchida = definida.
+      await updateTournament.mutateAsync({ ...values, ...resolveStartDate(values, tournament!) });
       // Volta pra Visão geral (de onde se chega aqui pelo botão "Editar
       // torneio"), não pro painel geral — Editar deixou de ser aba.
       router.push(`/admin/torneios/${slug}`);

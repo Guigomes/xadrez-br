@@ -5,7 +5,6 @@ import { useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { TournamentForm } from '@/components/tournament/tournament-form';
 import { TourTriggerButton } from '@/components/admin/tour-trigger-button';
-import { WhatsappFeedback } from '@/components/feedback/whatsapp-feedback';
 import { DimensionQuestion, Chip, CustomRangeForm } from '@/components/admin/classification-ui';
 import { applyClassificationDraft } from '@/lib/utils/create-tournament-setup';
 import { generateClassificationCells } from '@/lib/utils/classification-match';
@@ -16,6 +15,7 @@ import {
 import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { slugify } from '@/lib/utils/chess';
+import { resolveStartDate } from '@/lib/tournament/display';
 import type { TournamentFormValues } from '@/types/database';
 import { useUser, useProfile } from '@/lib/hooks/use-auth';
 import { useEntitlements } from '@/lib/hooks/use-entitlements';
@@ -102,12 +102,14 @@ export default function NewTournamentPage() {
     setError('');
     try {
       const supabase = createClient();
-      const slug = slugify(values.name) + '-' + values.start_date.replace(/-/g, '');
+      // Sem data de início: fica "a definir", com a data de hoje só como provisória (e no slug).
+      const dates = resolveStartDate(values);
+      const slug = slugify(values.name) + '-' + dates.start_date.replace(/-/g, '');
       // Torneio criado por aqui é sempre nativo — modo não é escolha do
       // organizador (torneios importados só existem via painel de dev).
       const { data: tournament, error: err } = await supabase
         .from('tournaments')
-        .insert({ ...values, mode: 'native', slug, created_by: user.id })
+        .insert({ ...values, ...dates, mode: 'native', slug, created_by: user.id })
         .select('id').single();
       if (err) throw err;
 
@@ -119,7 +121,7 @@ export default function NewTournamentPage() {
       // só ia notar a pendência ao tentar publicar e ver o botão travado.
       router.push(`/admin/torneios/${slug}/emparceiramento?criado=1`);
     } catch (err: any) {
-      // 23505 = chave duplicada: o slug é nome + data de início, então repetir os dois colide.
+      // 23505 = chave duplicada: o slug é nome + data de início (ou de criação), então repetir os dois colide.
       setError(
         err?.code === '23505'
           ? 'Já existe um torneio com esse nome e essa data de início. Mude o nome ou a data.'
@@ -140,16 +142,15 @@ export default function NewTournamentPage() {
         />
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Novo torneio</h1>
       </div>
-      <WhatsappFeedback className="mb-6" />
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
 
-      <TournamentForm onSubmit={handleSubmit} loading={loading} formId={FORM_ID} />
-
-      <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800 space-y-6">
+      <TournamentForm onSubmit={handleSubmit} loading={loading} formId={FORM_ID}>
+        {/* Classificação antes das opções finais do formulário (ID obrigatório, por cidade, por país, público). */}
+        <div className="space-y-4 pt-3">
         <div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Classificação</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -180,6 +181,7 @@ export default function NewTournamentPage() {
               </div>
             )}
             <CustomRangeForm label="idade" value={customAge} onChange={setCustomAge} onAdd={addCustomAge} />
+            {ageBands.length === 0 && <p className="text-xs text-amber-600 dark:text-amber-400">Escolha ao menos uma faixa de idade.</p>}
           </DimensionQuestion>
 
           <DimensionQuestion
@@ -206,6 +208,7 @@ export default function NewTournamentPage() {
               </div>
             )}
             <CustomRangeForm label="rating" value={customRating} onChange={setCustomRating} onAdd={addCustomRating} />
+            {ratingBands.length === 0 && <p className="text-xs text-amber-600 dark:text-amber-400">Escolha ao menos uma faixa de rating.</p>}
           </DimensionQuestion>
 
           <DimensionQuestion
@@ -258,7 +261,8 @@ export default function NewTournamentPage() {
             </div>
           )}
         </section>
-      </div>
+        </div>
+      </TournamentForm>
 
       <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800" data-tour="criar">
         {/* O erro do servidor também aparece aqui: o do topo fica fora da tela pra quem

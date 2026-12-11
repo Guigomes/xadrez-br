@@ -49,8 +49,8 @@ test.describe.serial('tour guiado de criação de torneio', () => {
     await page.locator('[data-tour="novo-torneio"]').click();
     await page.waitForURL(/\/admin\/torneios\/novo/);
 
-    // 7 passos em /new: info-basica, organizacao, formato, pergunta-gratuita,
-    // gerenciamento, visibilidade, criar.
+    // Passos em /new: info-basica, organizacao, formato, pergunta-gratuita, gerenciamento,
+    // classificação, visibilidade (opções finais), criar.
     await expect(popoverTitle(page)).toHaveText('Informações básicas');
     await nextBtn(page).click();
     await expect(popoverTitle(page)).toHaveText('Quem responde pelo torneio');
@@ -61,9 +61,6 @@ test.describe.serial('tour guiado de criação de torneio', () => {
     await nextBtn(page).click();
     await expect(popoverTitle(page)).toHaveText('Ranking e desempate');
     await nextBtn(page).click();
-    await expect(popoverTitle(page)).toHaveText('Quem pode ver');
-    await nextBtn(page).click();
-
     // Classificação mora na própria tela de criação — o bloco segue direto,
     // sem troca de rota.
     await expect(popoverTitle(page)).toHaveText('Duas coisas diferentes');
@@ -77,8 +74,10 @@ test.describe.serial('tour guiado de criação de torneio', () => {
 
     // Regressão-chave: sem marcar "Sim" em nenhuma pergunta, o card "Gerar
     // classificações" nunca existiu no DOM — skipMissingElement precisa pular
-    // esse passo e ir direto pro último, sem travar nem contar um passo a
+    // esse passo e ir direto para as opções finais, sem travar nem contar um passo a
     // mais na barra de progresso.
+    await expect(popoverTitle(page)).toHaveText('Inscrição e divulgação');
+    await nextBtn(page).click();
     await expect(popoverTitle(page)).toHaveText('Última etapa');
     // Último passo do bloco — o botão é "Entendi" (continues=true), não "Próximo".
     await page.locator('.driver-popover-next-btn', { hasText: 'Entendi' }).click();

@@ -2,9 +2,9 @@ import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
-import { formatDateRange } from '@/lib/utils/date';
 import { Gambito } from '@/components/mascot/gambito';
 import { filterByState } from '@/lib/utils/preferred-state';
+import { joinInfo, tournamentDates, tournamentPlace } from '@/lib/tournament/display';
 
 /**
  * Dashboard da conta logada (toda conta pode organizar) — os próprios torneios,
@@ -40,7 +40,7 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
 
   const { data: tournaments } = await supabase
     .from('tournaments')
-    .select('id, slug, name, status, start_date, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, created_at')
+    .select('id, slug, name, status, start_date, start_date_pending, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, created_at')
     .eq('created_by', userId)
     // Data de realização, não de cadastro: torneio antigo importado hoje não pode
     // ir pro topo.
@@ -166,7 +166,7 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
                   </div>
                   <p className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {t.city}, {t.state} · {formatDateRange(t.start_date, t.end_date)} · {t.rounds_count} rodadas
+                    {joinInfo([tournamentPlace(t), tournamentDates(t), `${t.rounds_count} rodadas`])}
                   </p>
                   <p className="mt-auto pt-4 text-sm font-semibold text-brand-600 dark:text-brand-400">
                     {action.label} <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 inline-block">→</span>

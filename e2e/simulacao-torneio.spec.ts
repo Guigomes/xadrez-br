@@ -91,13 +91,13 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
     await expect(page.getByText(new RegExp(`Prévia — ${CATEGORIES.length} classificações`))).toBeVisible();
     await page.getByLabel('Nome do torneio *').fill(`Simulação Escolar ${tag}`);
     await page.getByLabel('Número de rodadas *').fill(String(ROUNDS));
-    await page.getByLabel('Cidade *').fill('Campo Grande');
-    await page.getByLabel('Estado *').selectOption('MS');
-    await page.getByLabel('Organizador *').fill(organizer.name);
+    await page.getByLabel('Cidade', { exact: true }).fill('Campo Grande');
+    await page.getByLabel('Estado', { exact: true }).selectOption('MS');
+    await page.getByLabel('Organizador', { exact: true }).fill(organizer.name);
     await page.getByLabel('Ritmo de jogo *').selectOption('G/15+10');
-    await page.getByLabel('Data de início *').fill(START_DATE);
+    await page.getByLabel('Data de início', { exact: true }).fill(START_DATE);
     await page.locator('[data-tour="pergunta-gratuita"]').getByRole('button', { name: 'Sim', exact: true }).click();
-    const listed = page.locator('[data-tour="visibilidade"] input[type="checkbox"]');
+    const listed = page.getByRole('checkbox', { name: /Torneio público/ });
     if (await listed.isChecked()) await listed.uncheck();
     await page.getByRole('button', { name: 'Criar torneio' }).click();
     await page.waitForURL(/\/admin\/torneios\/[^/]+\/emparceiramento/, { waitUntil: 'commit', timeout: 90_000 });

@@ -12,11 +12,11 @@ import type { Page } from '@playwright/test';
 export async function createTournament(page: Page, name: string, opts: { timeControl?: string; startDate?: string; rounds?: number } = {}) {
   await page.getByLabel('Nome do torneio *').fill(name);
   if (opts.rounds) await page.getByLabel('Número de rodadas *').fill(String(opts.rounds));
-  await page.getByLabel('Cidade *').fill('São Paulo');
-  await page.getByLabel('Estado *').selectOption('SP');
-  await page.getByLabel('Organizador *').fill('E2E Test Organizer');
+  await page.getByLabel('Cidade', { exact: true }).fill('São Paulo');
+  await page.getByLabel('Estado', { exact: true }).selectOption('SP');
+  await page.getByLabel('Organizador', { exact: true }).fill('E2E Test Organizer');
   await page.getByLabel('Ritmo de jogo *').selectOption(opts.timeControl ?? 'G/15+10');
-  await page.getByLabel('Data de início *').fill(opts.startDate ?? futureDate(30));
+  await page.getByLabel('Data de início', { exact: true }).fill(opts.startDate ?? futureDate(30));
   await page.locator('[data-tour="pergunta-gratuita"]').getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: 'Criar torneio' }).click();
   // Pousa direto no Emparceiramento (?criado=1 abre o aviso lá), não em

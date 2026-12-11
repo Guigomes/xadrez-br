@@ -11,6 +11,7 @@ import { LinkifiedText } from '@/components/ui/linkified-text';
 import { MapsLink } from '@/components/tournament/maps-link';
 import { ROUND_STATUS_LABELS, ROUND_STATUS_COLORS, compareGroupNames } from '@/lib/utils/chess';
 import { formatDateRange } from '@/lib/utils/date';
+import { joinInfo, tournamentPlace } from '@/lib/tournament/display';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -82,17 +83,19 @@ export default function AdminTournamentOverviewPage({ params }: Props) {
           </div>
         </div>
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-          {(tournament.venue || tournament.city) && (
+          {(tournament.venue || tournamentPlace(tournament)) && (
             <InfoItem
               label="Local"
-              value={[tournament.venue, tournament.city && `${tournament.city}, ${tournament.state}`].filter(Boolean).join(' · ')}
+              value={joinInfo([tournament.venue, tournamentPlace(tournament)])}
               action={tournament.venue ? <MapsLink venue={tournament.venue} city={tournament.city} state={tournament.state} /> : undefined}
               icon="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"
             />
           )}
           <InfoItem
             label="Data"
-            value={`${formatDateRange(tournament.start_date, tournament.end_date)}${tournament.start_time ? ` às ${tournament.start_time.slice(0, 5)}` : ''}`}
+            value={tournament.start_date_pending
+              ? 'A definir: vira o dia em que o torneio for iniciado'
+              : `${formatDateRange(tournament.start_date, tournament.end_date)}${tournament.start_time ? ` às ${tournament.start_time.slice(0, 5)}` : ''}`}
             icon="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
           />
           <InfoItem label="Ritmo" value={tournament.time_control} icon="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -102,7 +105,9 @@ export default function AdminTournamentOverviewPage({ params }: Props) {
             value={tournament.tournament_type === 'swiss' ? 'Suíço' : 'Round robin'}
             icon="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
           />
-          <InfoItem label="Organização" value={tournament.organizer_name} icon="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          {tournament.organizer_name && (
+            <InfoItem label="Organização" value={tournament.organizer_name} icon="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          )}
           {tournament.chief_arbiter && (
             <InfoItem label="Árbitro-chefe" value={tournament.chief_arbiter} icon="M12 3v18m0-18l7 3m-7-3L5 6m0 0l-3 7a3 3 0 006 0L5 6zm14 0l-3 7a3 3 0 006 0l-3-7zM4 21h16" />
           )}

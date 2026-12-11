@@ -79,16 +79,22 @@ export interface Tournament {
   slug: string;
   name: string;
   description: string | null;
-  city: string;
-  state: string;
+  /** Cidade, UF e organizador são opcionais (migration 20261211190000): não informado = não aparece. */
+  city: string | null;
+  state: string | null;
   venue: string | null;
-  organizer_name: string;
+  organizer_name: string | null;
   chief_arbiter: string | null;
   time_control: string;
   /** Categoria do ritmo pra busca/estatística — migration 061. Texto exibido continua em time_control. */
   time_control_kind: TimeControlKind;
   tournament_type: TournamentType;
   start_date: string;
+  /**
+   * Data de início "a definir" (migration 20261211190000): start_date guarda a data de criação só
+   * como provisória e não é exibida; "Iniciar torneio" grava a data do dia e zera a marca.
+   */
+  start_date_pending: boolean;
   /** "HH:MM" (coluna `time`), opcional — entra na transição automática pra 'ongoing' (migration 047, next_status_by_date). */
   start_time: string | null;
   end_date: string | null;
@@ -467,15 +473,16 @@ export interface TournamentFormValues {
   description?: string;
   live_broadcast_url?: string | null;
   live_broadcast_note?: string | null;
-  city: string;
-  state: string;
+  city?: string | null;
+  state?: string | null;
   venue?: string;
-  organizer_name: string;
+  organizer_name?: string | null;
   chief_arbiter?: string;
   time_control: string;
   time_control_kind: TimeControlKind;
   tournament_type: TournamentType;
-  start_date: string;
+  /** Vazio = data a definir (ver Tournament.start_date_pending). */
+  start_date?: string;
   start_time?: string;
   end_date?: string;
   registration_start_date?: string;

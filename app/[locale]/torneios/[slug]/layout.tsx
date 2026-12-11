@@ -19,6 +19,7 @@ import { isInternationalTournament } from '@/lib/utils/federation';
 import { isPromoBannerEnabled } from '@/lib/data/promo';
 import { PromoBanner } from '@/components/promo/promo-banner';
 import type { Metadata } from 'next';
+import { tournamentPlace } from '@/lib/tournament/display';
 
 interface Props {
   children: React.ReactNode;
@@ -30,16 +31,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getTournamentPageData(slug);
   if (!data) return {};
   const { tournament } = data;
-  const when = describeDates(tournament.start_date, tournament.end_date);
+  const when = tournament.start_date_pending ? null : describeDates(tournament.start_date, tournament.end_date);
+  const place = tournamentPlace(tournament, '/');
   // Descrição única por torneio — é o que a busca mostra embaixo do título.
   // Não usa o texto livre do organizador (pode ser só uma lista de links).
-  const description = `Torneio de xadrez em ${tournament.city}/${tournament.state}, ${when}. ` +
+  const description = `Torneio de xadrez${place ? ` em ${place}` : ''}${when ? `, ${when}` : ''}. ` +
     `Participantes, pareamentos por rodada e classificação${tournament.status === 'ongoing' ? ' ao vivo' : ''}.`;
   // Canonical de cada idioma aponta pra ele mesmo (pt-BR sem prefixo) — um
   // /es canônico pro pt-BR contradiria o hreflang do sitemap.
   const canonical = `${locale === 'pt-BR' ? '' : `/${locale}`}/torneios/${slug}`;
   return {
-    title: `${tournament.name} — torneio de xadrez em ${tournament.city}/${tournament.state}`,
+    title: `${tournament.name} — torneio de xadrez${place ? ` em ${place}` : ''}`,
     description,
     alternates: { canonical },
     openGraph: { type: 'website', title: tournament.name, description, url: canonical },
@@ -96,12 +98,15 @@ export default async function TournamentLayout({ children, params }: Props) {
         .maybeSingle()).data?.last_message ?? null
     : null;
   const startLabel = currentRoundNumber == null && !['cancelled', 'finished'].includes(effectiveStatus)
+    && !tournament.start_date_pending
     ? getTournamentStartLabel(tournament.start_date)
     : null;
 
   // Dados estruturados de evento: é o que permite ao Google mostrar o torneio
   // com data e local direto na busca. Só pra torneio indexável.
-  const eventJsonLd = isIndexableTournament(tournament) ? {
+  const eventPlace = tournamentPlace(tournament, '/');
+  // Sem data definida não há evento datado para o Google.
+  const eventJsonLd = isIndexableTournament(tournament) && !tournament.start_date_pending ? {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
     name: tournament.name,
@@ -115,18 +120,18 @@ export default async function TournamentLayout({ children, params }: Props) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: {
       '@type': 'Place',
-      name: tournament.venue || `${tournament.city}/${tournament.state}`,
+      name: tournament.venue || eventPlace || tournament.name,
       address: {
         '@type': 'PostalAddress',
-        addressLocality: tournament.city,
-        addressRegion: tournament.state,
+        ...(tournament.city ? { addressLocality: tournament.city } : {}),
+        ...(tournament.state ? { addressRegion: tournament.state } : {}),
         addressCountry: 'BR',
       },
     },
     ...(tournament.organizer_name && tournament.organizer_name !== 'A confirmar'
       ? { organizer: { '@type': 'Organization', name: tournament.organizer_name } }
       : {}),
-    description: `Torneio de xadrez em ${tournament.city}/${tournament.state}, ${describeDates(tournament.start_date, tournament.end_date)}.`,
+    description: `Torneio de xadrez${eventPlace ? ` em ${eventPlace}` : ''}, ${describeDates(tournament.start_date, tournament.end_date)}.`,
     // Google pede imagem pra evento: banner do torneio, ou o ícone do site de reserva.
     image: [tournament.banner_url || `${siteUrl()}/icons/icon-512x512.png`],
     // Ingresso/inscrição só pra torneio nativo — no importado a taxa é do site de

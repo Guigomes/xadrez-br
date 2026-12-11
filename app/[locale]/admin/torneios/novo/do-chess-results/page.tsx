@@ -12,6 +12,7 @@ import { PageSpinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { TournamentFormValues } from '@/types/database';
 import type { ChessResultsPreview } from '@/app/api/admin/chess-results-preview/route';
+import { resolveStartDate } from '@/lib/tournament/display';
 
 type Step = 'url' | 'preview' | 'saving';
 
@@ -51,13 +52,14 @@ export default function NewFromChessResultsPage() {
     setSaveError('');
     try {
       const supabase = createClient();
-      const slug = slugify(values.name) + '-' + values.start_date.replace(/-/g, '');
+      const dates = resolveStartDate(values);
+      const slug = slugify(values.name) + '-' + dates.start_date.replace(/-/g, '');
 
       // Único lugar do sistema que cria torneios mode='imported' — exclusivo
       // do painel de desenvolvedor (torneio importado do chess-results).
       const { data: tournament, error: tErr } = await supabase
         .from('tournaments')
-        .insert({ ...values, mode: 'imported', slug, created_by: user.id })
+        .insert({ ...values, ...dates, mode: 'imported', slug, created_by: user.id })
         .select()
         .single();
       if (tErr) throw tErr;
