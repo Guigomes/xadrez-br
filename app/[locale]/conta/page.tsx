@@ -11,7 +11,7 @@ import { AccountPushToggle } from '@/components/notifications/account-push-toggl
 import { TeacherToggle } from '@/components/groups/teacher-actions';
 
 /**
- * Minha conta: só o nome da conta e os avisos. Dados de enxadrista ficam em "Meus
+ * Configurações (antes "Minha conta"): só o nome da conta e os avisos. Dados de enxadrista ficam em "Meus
  * enxadristas" (account_players, migration 20261130120000): a conta cadastra ela mesma
  * e outras pessoas, e escolhe o enxadrista na inscrição.
  */
@@ -56,7 +56,7 @@ export default function AccountPage() {
     <div className="container-app py-8 max-w-lg">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Minha conta</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Configurações</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{profile.email}</p>
         </div>
         <Gambito

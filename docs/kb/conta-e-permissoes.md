@@ -7,7 +7,7 @@ slug: conta-e-permissoes
 ## Capacidades da conta
 
 Uma mesma conta pode acumular três capacidades ao mesmo tempo, ativadas na
-página "Minha conta":
+página "Configurações" (menu da conta):
 
 - **Organizador**: pode criar e gerenciar torneios.
 - **Árbitro**: pode ser convidado a arbitrar torneios de outros

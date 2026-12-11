@@ -134,7 +134,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                       className="flex min-h-11 items-center justify-between gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                       onClick={() => setDropdownOpen(false)}
                     >
-                      Gerenciar torneios
+                      Meus torneios
                       {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
                     </Link>
                   )}
@@ -167,7 +167,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                     className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                     onClick={() => setDropdownOpen(false)}
                   >
-                    Minha conta
+                    {tAccount('settings')}
                   </Link>
                   <hr className="my-1 border-gray-200 dark:border-gray-800" />
                   <button
@@ -231,19 +231,9 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
           ))}
           {user && (
             <>
-              {canManage && (
-                <Link
-                  href="/admin"
-                  className="flex min-h-11 items-center gap-2 py-3 text-sm font-medium text-brand-600 dark:text-brand-400"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Gerenciar torneios
-                  {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
-                </Link>
-              )}
               {/* Seções da área logada (no celular, as abas da página somem e ficam só aqui). */}
               <p className="mt-2 border-t border-gray-100 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:border-gray-800 dark:text-gray-500">Sua área</p>
-              {playerAreaLinks(pathname, unread)
+              {playerAreaLinks(pathname, unread, invites)
                 .filter((link) => link.href !== '/grupos' || profile?.is_teacher || link.active)
                 .map((link) => (
                   <Link
@@ -267,7 +257,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                 className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
                 onClick={() => setMobileOpen(false)}
               >
-                {tAccount('myAccount')}
+                {tAccount('settings')}
               </Link>
               {/* Único caminho de logout no mobile depois que o dropdown do
                   avatar passou a ser md-only. */}
