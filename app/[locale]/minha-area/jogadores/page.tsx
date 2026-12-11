@@ -8,7 +8,7 @@ import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-player
 export const metadata: Metadata = { title: 'Meus enxadristas' };
 
 /**
- * Enxadristas da conta: ela mesma e outras pessoas (filhos, alunos). A inscrição em
+ * Enxadristas da conta: ela mesma e quem está sob a responsabilidade dela. A inscrição em
  * torneio oferece estes enxadristas para preencher o formulário.
  */
 export default async function AccountPlayersPage({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
@@ -23,7 +23,7 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
       <PlayerAreaTabs />
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus enxadristas</h1>
       <p className="mb-6 mt-1 text-sm text-gray-600 dark:text-gray-400">
-        Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o enxadrista.
+        Cadastre seus dados de enxadrista ou os dos enxadristas pelos quais você é responsável. Na inscrição, é só escolher o enxadrista.
       </p>
       <AccountPlayersManager
         initialPlayers={(data ?? []) as AccountPlayer[]}
