@@ -96,14 +96,14 @@ export default function AccountPage() {
       <div className="card mt-4 p-5">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Meus enxadristas</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Cadastre você e quem você inscreve em torneios — filhos, alunos. Na inscrição, é só escolher o enxadrista.
+          Cadastre seus dados de enxadrista ou os dos enxadristas pelos quais você é responsável. Na inscrição, é só escolher o enxadrista.
         </p>
         <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
           Gerenciar enxadristas →
         </Link>
       </div>
 
-      <div className="mt-4">
+      <div id="professor" className="mt-4 scroll-mt-24">
         <TeacherToggle isTeacher={!!profile.is_teacher} />
       </div>
 

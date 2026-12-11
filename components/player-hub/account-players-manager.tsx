@@ -15,7 +15,7 @@ interface Props {
 /** Lista, cadastro, edição e remoção dos enxadristas da conta (/minha-area/jogadores). */
 export function AccountPlayersManager({ initialPlayers, startWith = null }: Props) {
   const [players, setPlayers] = useState(() => sortAccountPlayers(initialPlayers));
-  const [editing, setEditing] = useState<string | 'new' | null>(startWith ? 'new' : initialPlayers.length ? null : 'new');
+  const [editing, setEditing] = useState<string | 'new' | null>(startWith ? 'new' : null);
   const [newRelation, setNewRelation] = useState<AccountPlayerRelation>(startWith ?? (initialPlayers.some((p) => p.relation === 'self') ? 'other' : 'self'));
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -45,6 +45,10 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
   return (
     <div className="space-y-4">
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
+
+      {players.length === 0 && editing !== 'new' && (
+        <p className="card p-5 text-sm text-gray-500 dark:text-gray-400">Nenhum enxadrista cadastrado ainda.</p>
+      )}
 
       {players.map((p) => (
         <article key={p.id} className="card p-4 sm:p-5">
@@ -86,15 +90,13 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
             defaultRelation={newRelation}
             selfTaken={hasSelf()}
             onSaved={saved}
-            onCancel={players.length ? () => setEditing(null) : undefined}
+            onCancel={() => setEditing(null)}
           />
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {!hasSelf() && (
-            <Button variant="secondary" onClick={() => { setNewRelation('self'); setEditing('new'); }}>+ Cadastrar eu mesmo</Button>
-          )}
-          <Button variant="secondary" onClick={() => { setNewRelation('other'); setEditing('new'); }}>+ Cadastrar outra pessoa</Button>
+        <div>
+          {/* Um botão só: no formulário escolhe-se "Eu mesmo" ou "Sob minha responsabilidade". */}
+          <Button onClick={() => { setNewRelation(hasSelf() ? 'other' : 'self'); setEditing('new'); }}>+ Cadastrar enxadrista</Button>
         </div>
       )}
     </div>

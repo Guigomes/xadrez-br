@@ -102,7 +102,7 @@ export default async function AdminDashboard({
       )}
       <PlayerAreaTabs />
       <StaffInvites />
-      {accountPlayers === 0 && <WhoPlaysCard />}
+      {accountPlayers === 0 && <WhoPlaysCard showTeacher={!profile?.is_teacher} />}
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus torneios</h1>
         <div className="flex flex-wrap items-center gap-2">
