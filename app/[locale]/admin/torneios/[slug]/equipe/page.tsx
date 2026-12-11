@@ -38,6 +38,9 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   if (!tournament) return <p>Torneio não encontrado.</p>;
 
   const isOrganizer = myRole === 'organizer';
+  // Mesas por árbitro só fazem sentido com alguém da equipe (aceito) além do dono do torneio.
+  const canAssignBoards = isOrganizer && tournament.mode === 'native'
+    && (staff ?? []).some((s) => s.status === 'accepted' && s.user_id !== tournament.created_by);
   const showSuggestions = !picked && (candidates?.length ?? 0) > 0;
 
   async function handleAdd(e: React.FormEvent) {
@@ -107,9 +110,10 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
         </form>
       )}
 
-      {/* Atribuição de mesas só depois de encerradas as inscrições: antes disso a lista de
+      {/* Atribuição de mesas só com alguém da equipe além do dono (senão não há a quem dividir as
+          mesas) e só depois de encerradas as inscrições: antes disso a lista de
           participantes (e o número de mesas de cada grupo) ainda muda. */}
-      {isOrganizer && tournament.mode === 'native' && !BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && tournament.status !== 'finished' && (
+      {canAssignBoards && !BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && tournament.status !== 'finished' && (
         <section className="card mb-6 p-4" aria-labelledby="mesas-por-arbitro">
           <h2 id="mesas-por-arbitro" className="text-sm font-semibold text-gray-900 dark:text-gray-100">Mesas por árbitro</h2>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -117,7 +121,7 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
           </p>
         </section>
       )}
-      {isOrganizer && tournament.mode === 'native' && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && (
+      {canAssignBoards && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && (
         <BoardAssignmentBatch
           tournamentId={tournament.id}
           ownerId={tournament.created_by}
