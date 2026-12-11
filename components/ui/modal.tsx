@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { IconButton } from '@/components/ui/action-icon';
 
 interface ModalProps {
   title: string;
@@ -24,14 +25,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
       <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-gray-900 shadow-xl p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 id="modal-title" className="font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-          >
-            ✕
-          </button>
+          <IconButton icon="close" size="sm" label="Fechar" onClick={onClose} className="-mr-2" />
         </div>
         {children}
       </div>

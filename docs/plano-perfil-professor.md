@@ -1,5 +1,7 @@
 # Plano — Perfil de professor
 
+**2026-12-11:** escola deixou de ser cadastro à parte. Tudo é grupo: Escola (reúne turmas, sem aluno direto), Turma (solta ou dentro de uma escola) e Particulares; migrations `20261211150000` e `20261211150100`. As referências a `teacher_schools` abaixo são históricas.
+
 Status (2026-12-02): **etapas 1 a 4 em produção; etapas 5 e 6 na homologa** (migrations `20261201230000_teacher_profile.sql`, `20261202090000_teacher_tournament_view.sql`, `20261202150000_teacher_batch_registration.sql` e `20261202190000_teacher_plan_launch.sql` aplicadas, testadas em transação desfeita). Falta ligar a cobrança (`teacher_billing_enabled`) junto com a publicação em produção. Decisões do dono em 2026-12-01.
 
 Entregue: `is_teacher` + `set_i_am_teacher`; ficha de aluno (`account_players.relation='student'`, `registrant_choice='student'`, aprovação liga a ficha ao cadastro sem criar `user_player_links`); `teacher_schools`; grupos com escola e membros por ficha; limite de alunos distintos (`private.teacher_students_limit`, só com `app_settings.teacher_billing_enabled=true`, hoje `false`); plano `teacher` oculto (`is_public=false`); área em `/grupos` (escolas, grupos por escola, incluir de "Meus alunos", "Novo aluno" ou cadastro); interruptor em Minha conta; link "Área do professor" no menu; base do chatbot `docs/kb/area-do-professor.md` (falta reindexar). Alunos não aparecem em Minha área > Jogadores.
