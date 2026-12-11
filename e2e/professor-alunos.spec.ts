@@ -51,8 +51,8 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
   const admin = adminClient();
   const teacher = await createAccount('Professor');
   const organizer = await createAccount('Organizador');
-  const { data: registryPlayer, error: playerError } = await admin.from('players')
-    .insert({ full_name: REGISTRY_PLAYER, state: 'MS', birth_year: 2015 }).select('id').single();
+  const { error: playerError } = await admin.from('players')
+    .insert({ full_name: REGISTRY_PLAYER, state: 'MS', birth_year: 2015 });
   if (playerError) throw new Error(`enxadrista do cadastro: ${playerError.message}`);
   const tournamentIds: string[] = [];
   try {
