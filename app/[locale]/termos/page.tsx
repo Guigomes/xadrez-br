@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Termos de Uso" updated="2 de dezembro de 2026">
+    <LegalPage title="Termos de Uso" updated="11 de dezembro de 2026">
       <p>
         Ao usar o Gambito Torneios (gambitotorneios.com.br) você concorda com estes termos. Se não concordar,
         não use o serviço.
@@ -47,11 +47,6 @@ export default function TermsPage() {
       <p>
         A inscrição em um torneio é um acordo entre o participante e a organização do evento, que define taxa,
         prazos e regras de reembolso. Os pagamentos online são processados por um provedor terceirizado.
-      </p>
-      <p>
-        O plano Professor libera alunos sem limite na área do professor, inscrição dos alunos em lote e o
-        acompanhamento dos alunos em cada torneio. Sem o plano, a área acompanha até 5 alunos; ao fim da
-        assinatura, os alunos, grupos e anotações já cadastrados continuam salvos.
       </p>
 
       <h2>5. Uso aceitável</h2>

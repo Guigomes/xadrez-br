@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { TiebreakOrderPicker } from '@/components/tournament/tiebreak-order-picker';
 import { Gambito } from '@/components/mascot/gambito';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { BR_STATES } from '@/lib/utils/chess';
 import { useEntitlements } from '@/lib/hooks/use-entitlements';
 import { useCheckinEnabled, useRegistrationPaymentEnabled } from '@/lib/hooks/use-tournament';
@@ -608,7 +609,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
                   <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Aceitar pagamento online na inscrição</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     O inscrito paga a taxa na hora via Pix/cartão (Asaas), sem precisar anexar comprovante.
-                    {lacksOnlinePayment && ' Requer plano com essa funcionalidade liberada.'}
+                    {BILLING_UI_VISIBLE && lacksOnlinePayment && ' Requer plano com essa funcionalidade liberada.'}
                   </p>
                 </div>
               </label>

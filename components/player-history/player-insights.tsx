@@ -8,6 +8,7 @@ import {
   STRENGTH_LABEL, byColor, byStrength, byTimeControl, streaks, tournamentPerformances,
   type StrengthBand, type Tally, type TournamentPerformance,
 } from '@/lib/player-history/insights';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 /** Estatísticas avançadas do perfil (premium: entitlement player.stats). */
 export function PlayerInsights({ games }: { games: HGame[] }) {
@@ -22,6 +23,7 @@ export function PlayerInsights({ games }: { games: HGame[] }) {
 
   if (entitlements.isLoading) return null;
   if (!entitlements.can('player.stats')) {
+    if (!BILLING_UI_VISIBLE) return null;
     return (
       <div className="card p-5 mb-6 text-center">
         <p className="font-medium text-gray-900 dark:text-gray-100">Estatísticas avançadas</p>

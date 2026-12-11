@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   allowed: false, accessError: false, historyError: null as unknown,
   history: vi.fn(), access: vi.fn(),
 }));
+// As telas de assinatura estão desligadas (lib/billing/visibility.ts); o teste as liga para continuar cobrindo.
+vi.mock('@/lib/billing/visibility', () => ({ BILLING_UI_VISIBLE: true }));
 vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithChildren<{ href: string }>) => React.createElement('a', props, children) }));
 vi.mock('@/lib/hooks/use-player', () => ({
   usePlayer: () => ({ data: { full_name: 'Enxadrista', rating_rpd: 1700, cbx_id: '123' } }),
