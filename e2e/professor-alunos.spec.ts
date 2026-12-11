@@ -1,0 +1,351 @@
+import { test, expect as baseExpect, type Browser, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { adminClient } from './utils/admin';
+import { loginByEmail } from './utils/auth';
+
+/**
+ * Fluxo do professor e dos alunos, pela interface:
+ * 1. Minha conta: liga a área do professor (exige a declaração dos termos).
+ * 2. /grupos: cadastra uma escola e cria a "Turma A" (Turma, na escola) e "Particulares".
+ * 3. Turma A: três alunos novos (fichas). Particulares: inclui um aluno já cadastrado
+ *    ("Meus alunos"), um enxadrista do cadastro do site ("Buscar no cadastro") e uma anotação.
+ * 4. /grupos/alunos (Meus alunos): busca, filtro por grupo, editar ficha, incluir em grupo e
+ *    tirar de grupo.
+ * 5. Torneio de outro organizador: "Inscrever alunos" da Turma A em lote (classificação pelo
+ *    ano de nascimento); de novo, aparecem como já inscritos. O organizador aprova e a ficha
+ *    passa a apontar para o cadastro do enxadrista.
+ * 6. Torneio do próprio professor: "Dos meus alunos" inclui todos direto como participantes.
+ * 7. Meus alunos: remover um aluno (some da conta, a participação no torneio continua) e
+ *    tirar o enxadrista do cadastro de todos os grupos.
+ *
+ * Fica fora da suíte normal: só roda com SIM_PROFESSOR=1. Escreve no banco do ambiente (duas
+ * contas, dois torneios, um enxadrista fictício no cadastro) e apaga tudo no fim, a menos que
+ * SIM_MANTER=1.
+ *   SIM_PROFESSOR=1 E2E_BROWSER_CHANNEL=msedge npx playwright test e2e/professor-alunos.spec.ts
+ */
+
+const PASSWORD = 'TesteJoyride2026!';
+const START_DATE = '2026-12-20';
+const SHOTS = 'test-results/professor-alunos';
+const tag = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, '');
+const P = `PA ${tag}`;
+const STUDENTS = [
+  { name: `${P} Ana Aluna`, year: 2017, sex: 'w', category: 'Sub-9' },
+  { name: `${P} Bruno Aluno`, year: 2016, sex: 'm', category: 'Sub-11' },
+  { name: `${P} Caio Aluno`, year: 2018, sex: 'm', category: 'Sub-9' },
+] as const;
+const REGISTRY_PLAYER = `${P} Davi Cadastro`;
+const SCHOOL = `Escola ${P}`;
+const TURMA = `Turma A ${tag}`;
+const PARTICULARES = `Particulares ${tag}`;
+
+test.skip(!process.env.SIM_PROFESSOR, 'roteiro manual: rode com SIM_PROFESSOR=1');
+test.use({ navigationTimeout: 480_000, actionTimeout: 90_000 });
+// Servidor local lento (compila cada rota na 1ª visita): espera longa por padrão.
+const expect = baseExpect.configure({ timeout: 60_000 });
+
+test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser }) => {
+  test.setTimeout(45 * 60_000);
+  mkdirSync(SHOTS, { recursive: true });
+  const admin = adminClient();
+  const teacher = await createAccount('Professor');
+  const organizer = await createAccount('Organizador');
+  const { data: registryPlayer, error: playerError } = await admin.from('players')
+    .insert({ full_name: REGISTRY_PLAYER, state: 'MS', birth_year: 2015 }).select('id').single();
+  if (playerError) throw new Error(`enxadrista do cadastro: ${playerError.message}`);
+  const tournamentIds: string[] = [];
+  try {
+    const page = await openAs(browser, teacher.email);
+    page.on('dialog', (d) => void d.accept());
+
+    // 1. Liga a área do professor.
+    await test.step('ligar área do professor', async () => {
+      await page.goto('/conta');
+      const card = page.locator('.card', { hasText: 'Professor de xadrez' });
+      await card.getByRole('button', { name: 'Sou professor' }).click();
+      await expect(card.getByText('Marque a declaração para ligar a área do professor.')).toBeVisible();
+      await card.getByRole('checkbox').check();
+      await card.getByRole('button', { name: 'Sou professor' }).click();
+      await expect(card.getByRole('link', { name: /Abrir área do professor/ })).toBeVisible({ timeout: 180_000 });
+      const { data: profile } = await admin.from('user_profiles').select('is_teacher, teacher_terms_accepted_at').eq('id', teacher.id).single();
+      expect(profile?.is_teacher).toBe(true);
+      expect(profile?.teacher_terms_accepted_at).toBeTruthy();
+    });
+
+    // 2. Escola e grupos.
+    const groupIds: Record<string, string> = {};
+    await test.step('escola e grupos', async () => {
+      await page.goto('/grupos');
+      await page.getByLabel('Nome da escola').fill(SCHOOL);
+      await page.getByLabel('Cidade', { exact: true }).fill('Campo Grande');
+      await page.getByLabel('UF', { exact: true }).selectOption('MS');
+      await page.getByRole('button', { name: 'Cadastrar escola' }).click();
+      await expect(page.locator('li', { hasText: SCHOOL })).toBeVisible({ timeout: 180_000 });
+
+      for (const [name, kind, school] of [[TURMA, 'Turma', SCHOOL], [PARTICULARES, 'Particulares', null]] as const) {
+        await page.goto('/grupos');
+        await page.getByLabel('Nome do grupo').fill(name);
+        await page.getByLabel('Tipo de grupo').selectOption({ label: kind });
+        await page.getByLabel('Escola do grupo').selectOption(school ? { label: school } : { label: 'Sem escola' });
+        await page.getByRole('button', { name: 'Criar grupo' }).click();
+        await page.waitForURL(/\/grupos\/[0-9a-f-]{36}/, { timeout: 120_000 });
+        groupIds[name] = page.url().match(/grupos\/([0-9a-f-]{36})/)![1];
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+      }
+    });
+
+    // 3. Turma A: três alunos novos.
+    await test.step('Turma A: alunos novos', async () => {
+      await page.goto(`/grupos/${groupIds[TURMA]}`);
+      await expect(page.getByText(`Turma · ${SCHOOL}`)).toBeVisible();
+      await expect(page.getByRole('tab', { name: 'Novo aluno' })).toHaveAttribute('aria-selected', 'true');
+      for (const s of STUDENTS) {
+        await page.getByLabel('Nome completo *').fill(s.name);
+        await page.getByLabel('Ano de nascimento').fill(String(s.year));
+        await page.getByLabel('Sexo').selectOption(s.sex);
+        await page.getByLabel('UF', { exact: true }).selectOption('MS');
+        await page.getByRole('button', { name: 'Cadastrar aluno' }).click();
+        await expect(page.getByText(`✓ ${s.name} entrou no grupo.`)).toBeVisible({ timeout: 180_000 });
+      }
+      for (const s of STUDENTS) await expect(page.getByRole('cell', { name: new RegExp(s.name) })).toBeVisible();
+      await expect(page.getByText('(sem histórico ainda)')).toHaveCount(3);
+      const { data: fichas } = await admin.from('account_players').select('full_name, relation, birth_year').eq('user_id', teacher.id).order('full_name');
+      expect(fichas).toEqual(STUDENTS.map((s) => ({ full_name: s.name, relation: 'student', birth_year: s.year })));
+      await shot(page, '03-turma-a');
+    });
+
+    // 4. Particulares: aluno já cadastrado, enxadrista do cadastro e anotação.
+    await test.step('Particulares: Meus alunos, cadastro e anotação', async () => {
+      await page.goto(`/grupos/${groupIds[PARTICULARES]}`);
+      await expect(page.getByRole('tab', { name: 'Meus alunos' })).toHaveAttribute('aria-selected', 'true');
+      const ana = page.locator('li', { hasText: STUDENTS[0].name });
+      await ana.getByRole('button', { name: 'Incluir' }).click();
+      await expect(ana.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
+
+      await page.getByRole('tab', { name: 'Buscar no cadastro' }).click();
+      await page.getByLabel('Buscar enxadrista').fill(REGISTRY_PLAYER);
+      const found = page.locator('li', { hasText: REGISTRY_PLAYER });
+      await found.getByRole('button', { name: 'Incluir' }).click();
+      await expect(found.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
+
+      const row = page.getByRole('row', { name: new RegExp(STUDENTS[0].name) });
+      await row.getByRole('button', { name: '+ anotação' }).click();
+      await row.getByLabel('Anotação privada sobre o enxadrista').fill('Treinar finais de torre');
+      await row.getByRole('button', { name: 'Salvar' }).click();
+      await expect(row.getByText('📝 Treinar finais de torre')).toBeVisible({ timeout: 180_000 });
+      await expect(page.getByRole('link', { name: REGISTRY_PLAYER })).toBeVisible();
+      await shot(page, '04-particulares');
+    });
+
+    // 5. Meus alunos: lista, busca, filtro, editar, incluir e tirar de grupo.
+    await test.step('Meus alunos', async () => {
+      await page.goto('/grupos');
+      await page.getByRole('link', { name: /Meus alunos/ }).click();
+      await page.waitForURL('**/grupos/alunos');
+      const status = page.getByRole('status');
+      await expect(status).toHaveText('4 aluno(s)', { timeout: 180_000 });
+      const card = (name: string) => page.getByRole('listitem', { name, exact: true });
+      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA })).toBeVisible();
+      await expect(card(STUDENTS[0].name).getByRole('link', { name: PARTICULARES })).toBeVisible();
+      await expect(card(REGISTRY_PLAYER).getByText('do cadastro do site')).toBeVisible();
+
+      await page.getByLabel('Buscar aluno').fill('bruno');
+      await expect(status).toHaveText('1 de 4 aluno(s)');
+      await page.getByLabel('Buscar aluno').fill('');
+      await page.getByLabel('Filtrar por grupo').selectOption({ label: PARTICULARES });
+      await expect(status).toHaveText('2 de 4 aluno(s)');
+      await page.getByLabel('Filtrar por grupo').selectOption({ label: 'Todos os grupos' });
+
+      // Editar a ficha do Bruno: cidade e escola.
+      await card(STUDENTS[1].name).getByRole('button', { name: `Editar ${STUDENTS[1].name}` }).click();
+      await card(STUDENTS[1].name).getByLabel('Cidade').fill('Dourados');
+      await card(STUDENTS[1].name).getByLabel('Escola / clube de xadrez').fill(SCHOOL);
+      await card(STUDENTS[1].name).getByRole('button', { name: 'Salvar' }).click();
+      await expect(card(STUDENTS[1].name).getByText(/Dourados\/MS/)).toBeVisible({ timeout: 180_000 });
+
+      // Caio entra também em Particulares; Ana sai da Turma A.
+      await card(STUDENTS[2].name).getByLabel(`Incluir ${STUDENTS[2].name} em um grupo`).selectOption({ label: PARTICULARES });
+      await expect(card(STUDENTS[2].name).getByRole('link', { name: PARTICULARES })).toBeVisible({ timeout: 180_000 });
+      await card(STUDENTS[0].name).getByRole('button', { name: `Tirar ${STUDENTS[0].name} do grupo ${TURMA}` }).click();
+      await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA })).toBeHidden({ timeout: 180_000 });
+
+      const members = await groupMembers(groupIds);
+      expect(members[TURMA]).toEqual([STUDENTS[1].name, STUDENTS[2].name].sort());
+      expect(members[PARTICULARES]).toEqual([STUDENTS[0].name, STUDENTS[2].name, REGISTRY_PLAYER].sort());
+      const { data: bruno } = await admin.from('account_players').select('city, club_or_school').eq('user_id', teacher.id).eq('full_name', STUDENTS[1].name).single();
+      expect(bruno).toEqual({ city: 'Dourados', club_or_school: SCHOOL });
+      await shot(page, '05-meus-alunos');
+    });
+
+    // 6. Torneio de outro organizador: inscrição em lote da Turma A.
+    const orgPage = await openAs(browser, organizer.email);
+    const other = await createTournament(orgPage, organizer, `Torneio Alunos ${tag}`, true);
+    tournamentIds.push(other.id);
+    await test.step('inscrição em lote (Turma A)', async () => {
+      await page.goto(`/torneios/${other.slug}/inscricao`);
+      const batch = page.locator('section', { has: page.getByRole('heading', { name: 'Inscrever alunos' }) });
+      await batch.getByRole('button', { name: 'Inscrever alunos' }).click();
+      await batch.getByLabel('Grupo').selectOption(TURMA);
+      await expect(batch.getByRole('checkbox')).toHaveCount(2);
+      await batch.getByRole('button', { name: 'Marcar todos do grupo' }).click();
+      for (const s of [STUDENTS[1], STUDENTS[2]]) {
+        await expect(batch.getByLabel(`Classificação de ${s.name}`).locator('option:checked')).toHaveText(s.category);
+      }
+      if (!(await batch.getByLabel('E-mail de contato').inputValue())) await batch.getByLabel('E-mail de contato').fill(teacher.email);
+      await batch.getByRole('button', { name: 'Inscrever 2 alunos' }).click();
+      for (const s of [STUDENTS[1], STUDENTS[2]]) {
+        await expect(batch.locator('li', { hasText: s.name }).getByText('Inscrito', { exact: true })).toBeVisible({ timeout: 180_000 });
+      }
+      await shot(page, '06-lote-resultado');
+      await batch.getByRole('button', { name: 'Inscrever mais alunos' }).click();
+      await batch.getByLabel('Grupo').selectOption('');
+      for (const s of [STUDENTS[1], STUDENTS[2]]) {
+        await expect(batch.locator('li', { hasText: s.name }).getByText('Já inscrito')).toBeVisible({ timeout: 180_000 });
+      }
+      await expect(batch.locator('li', { hasText: STUDENTS[0].name }).getByRole('checkbox')).toBeEnabled();
+
+      const { data: regs } = await admin.from('tournament_registrations')
+        .select('full_name, status, account_player_id, category_id').eq('tournament_id', other.id).order('full_name');
+      expect(regs?.map((r) => [r.full_name, r.status, !!r.account_player_id, !!r.category_id])).toEqual([
+        [STUDENTS[1].name, 'pending', true, true], [STUDENTS[2].name, 'pending', true, true],
+      ]);
+
+      // O organizador aprova as duas.
+      await orgPage.goto(`/admin/torneios/${other.slug}/inscricoes`);
+      for (let i = 0; i < 2; i++) {
+        const approve = orgPage.getByRole('button', { name: 'Aprovar', exact: true }).first();
+        await expect(approve).toBeEnabled({ timeout: 300_000 }); // espera a checagem do plano do organizador
+        await approve.click();
+        await expect(orgPage.getByRole('button', { name: 'Aprovar', exact: true })).toHaveCount(1 - i, { timeout: 180_000 });
+      }
+      await expect.poll(async () => (await admin.from('tournament_players').select('id', { count: 'exact', head: true }).eq('tournament_id', other.id)).count, { timeout: 180_000 }).toBe(2);
+      const { data: linked } = await admin.from('account_players').select('full_name, player_id').eq('user_id', teacher.id).in('full_name', [STUDENTS[1].name, STUDENTS[2].name]);
+      expect(linked?.every((f) => !!f.player_id)).toBe(true);
+      const { data: links } = await admin.from('user_player_links').select('id').eq('user_id', teacher.id);
+      expect(links ?? []).toHaveLength(0);
+    });
+
+    // 7. Torneio do próprio professor: "Dos meus alunos".
+    await test.step('"Dos meus alunos" no torneio do professor', async () => {
+      const own = await createTournament(page, teacher, `Torneio do Professor ${tag}`, false);
+      tournamentIds.push(own.id);
+      await page.goto(`/admin/torneios/${own.slug}/inscricoes`);
+      await expect(page.getByRole('button', { name: 'Dos meus alunos' })).toBeEnabled({ timeout: 300_000 });
+      await page.getByRole('button', { name: 'Dos meus alunos' }).click();
+      const modal = page.getByRole('dialog');
+      await expect(modal.getByRole('checkbox')).toHaveCount(4, { timeout: 180_000 });
+      await modal.getByRole('button', { name: 'Marcar todos' }).click();
+      await modal.getByRole('button', { name: 'Incluir 4 alunos' }).click();
+      await expect(modal.getByText('Incluído', { exact: true })).toHaveCount(4, { timeout: 120_000 });
+      await shot(page, '07-dos-meus-alunos');
+      await modal.getByRole('button', { name: 'Concluir' }).click();
+      const { data: players } = await admin.from('tournament_players').select('players(full_name)').eq('tournament_id', own.id);
+      expect(players?.map((p) => (p.players as unknown as { full_name: string }).full_name).sort())
+        .toEqual([...STUDENTS.map((s) => s.name), REGISTRY_PLAYER].sort());
+    });
+
+    // 8. Remover: Caio sai da conta (participação continua); Davi sai de todos os grupos.
+    await test.step('remover alunos', async () => {
+      await page.goto('/grupos/alunos');
+      const status = page.getByRole('status');
+      await expect(status).toHaveText('4 aluno(s)', { timeout: 180_000 });
+      await page.getByRole('button', { name: `Remover ${STUDENTS[2].name}` }).click();
+      await expect(status).toHaveText('3 aluno(s)', { timeout: 180_000 });
+      await page.getByRole('button', { name: `Remover ${REGISTRY_PLAYER}` }).click();
+      await expect(status).toHaveText('2 aluno(s)', { timeout: 180_000 });
+      await shot(page, '08-depois-de-remover');
+
+      const { data: fichas } = await admin.from('account_players').select('full_name').eq('user_id', teacher.id).order('full_name');
+      expect(fichas?.map((f) => f.full_name)).toEqual([STUDENTS[0].name, STUDENTS[1].name]);
+      const members = await groupMembers(groupIds);
+      expect(members[TURMA]).toEqual([STUDENTS[1].name]);
+      expect(members[PARTICULARES]).toEqual([STUDENTS[0].name]);
+      const { count } = await admin.from('tournament_players').select('id', { count: 'exact', head: true }).eq('tournament_id', other.id);
+      expect(count, 'a participação do Caio continua no torneio').toBe(2);
+    });
+  } finally {
+    if (!process.env.SIM_MANTER) {
+      for (const id of tournamentIds) await admin.from('tournaments').delete().eq('id', id);
+      await admin.from('player_groups').delete().eq('owner_id', teacher.id);
+      await admin.from('account_players').delete().eq('user_id', teacher.id);
+      await admin.from('teacher_schools').delete().eq('owner_id', teacher.id);
+      await admin.from('players').delete().like('full_name', `${P} %`);
+      await admin.auth.admin.deleteUser(teacher.id);
+      await admin.auth.admin.deleteUser(organizer.id);
+      console.log('dados de teste apagados');
+    }
+  }
+
+  async function groupMembers(ids: Record<string, string>) {
+    const out: Record<string, string[]> = {};
+    for (const [name, id] of Object.entries(ids)) {
+      const { data } = await admin.from('player_group_members')
+        .select('account_players(full_name), players(full_name)').eq('group_id', id);
+      out[name] = (data ?? []).map((m) => {
+        const row = m as unknown as { account_players: { full_name: string } | null; players: { full_name: string } | null };
+        return row.account_players?.full_name ?? row.players?.full_name ?? '?';
+      }).sort();
+    }
+    return out;
+  }
+});
+
+/** Cria um torneio nativo gratuito, não listado, com Sub-9 e Sub-11; com `open`, abre as inscrições. */
+async function createTournament(page: Page, owner: { id: string; name: string }, name: string, open: boolean) {
+  const admin = adminClient();
+  await page.goto('/admin/torneios/novo');
+  const age = page.locator('[data-tour="pergunta-idade"]');
+  await age.getByRole('button', { name: 'Sim', exact: true }).click();
+  for (const c of ['Sub-9', 'Sub-11']) await age.getByRole('button', { name: c, exact: true }).click();
+  await page.getByLabel('Nome do torneio *').fill(name);
+  await page.getByLabel('Número de rodadas *').fill('5');
+  await page.getByLabel('Cidade *').fill('Campo Grande');
+  await page.getByLabel('Estado *').selectOption('MS');
+  await page.getByLabel('Organizador *').fill(owner.name);
+  await page.getByLabel('Ritmo de jogo *').selectOption('G/15+10');
+  await page.getByLabel('Data de início *').fill(START_DATE);
+  await page.locator('[data-tour="pergunta-gratuita"]').getByRole('button', { name: 'Sim', exact: true }).click();
+  const listed = page.locator('[data-tour="visibilidade"] input[type="checkbox"]');
+  if (await listed.isChecked()) await listed.uncheck();
+  await page.getByRole('button', { name: 'Criar torneio' }).click();
+  await page.waitForURL(/\/admin\/torneios\/[^/]+\/emparceiramento/, { waitUntil: 'commit', timeout: 120_000 });
+  await page.getByRole('dialog').getByRole('button', { name: /Entendi|Fechar/ }).first().click();
+  const { data: t } = await admin.from('tournaments').select('id, slug').eq('created_by', owner.id).eq('name', name).single();
+  if (open) {
+    const status = async () => (await admin.from('tournaments').select('status').eq('id', t!.id).single()).data!.status as string;
+    await page.goto(`/admin/torneios/${t!.slug}`);
+    for (const [from, click, to] of [['draft', 'Publicar', 'published'], ['published', 'Abrir inscrições', 'registration']] as const) {
+      if (await status() !== from) continue;
+      await page.getByRole('button', { name: click, exact: true }).click();
+      await expect.poll(status, { timeout: 180_000 }).toBe(to);
+    }
+  }
+  console.log(`torneio: /torneios/${t!.slug}`);
+  return t as { id: string; slug: string };
+}
+
+async function createAccount(role: string) {
+  const name = `${role} ${P}`;
+  const email = `xbr.e2e.prof.${tag}.${randomUUID().slice(0, 6)}@gmail.com`;
+  const { data, error } = await adminClient().auth.admin.createUser({
+    email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: name, is_organizer: true },
+  });
+  if (error || !data.user) throw new Error(`conta: ${error?.message}`);
+  await adminClient().from('user_profiles').update({ full_name: name }).eq('id', data.user.id);
+  return { id: data.user.id, email, name };
+}
+
+async function openAs(browser: Browser, email: string): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-BR' });
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'pt-BR', url: test.info().project.use.baseURL! }]);
+  const page = await context.newPage();
+  await page.goto('/entrar?metodo=email');
+  await page.evaluate(() => localStorage.setItem('xbr_tour_criar_torneio_dispensado', '1'));
+  await loginByEmail(page, email, PASSWORD);
+  return page;
+}
+
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `${SHOTS}/${tag}-${name}.png`, fullPage: true });
+}
