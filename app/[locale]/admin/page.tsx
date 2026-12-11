@@ -26,7 +26,7 @@ export default async function AdminDashboard({
 
   // Usuário e perfil vêm memoizados do layout do admin (lib/data/session.ts) —
   // aqui não custa round-trip nenhum. Sobra só a lista de torneios.
-  const [user, profile, entitlements, uf] = await Promise.all([
+  const [user, profile, entitlements, preferredUf] = await Promise.all([
     getSessionUser(), getSessionProfile(), getEntitlements(), getPreferredState(),
   ]);
   const isAdmin = profile?.role === 'admin';
@@ -52,20 +52,28 @@ export default async function AdminDashboard({
   ]);
 
   // Torneios de outros donos em que a conta está na equipe (convite aceito).
+  // (O filtro de estado é aplicado depois: ver showStateFilter.)
   // Convite pendente não entra: fica no card de convites (StaffInvites).
   const { data: staffRows } = await supabase
     .from('tournament_staff')
     .select('role, tournaments(id, slug, name, status, start_date, start_date_pending, end_date, rounds_count, is_public, city, state, mode)')
     .eq('user_id', user!.id)
     .eq('status', 'accepted');
-  const staffOf = (staffRows ?? [])
+  const staffAll = (staffRows ?? [])
     .map((r) => ({ role: r.role, t: r.tournaments as unknown as {
       id: string; slug: string; name: string; status: TournamentStatus; start_date: string; end_date: string | null;
       rounds_count: number; is_public: boolean; city: string; state: string; mode: string;
     } | null }))
     .filter((r): r is { role: typeof r.role; t: NonNullable<typeof r.t> } => !!r.t)
-    .sort((a, b) => b.t.start_date.localeCompare(a.t.start_date))
-    .filter((r) => !uf || (r.t.state ?? '').toUpperCase() === uf);
+    .sort((a, b) => b.t.start_date.localeCompare(a.t.start_date));
+  // Filtro de estado só aparece quando há torneios em mais de um estado (o organizador
+  // costuma criar tudo no próprio estado). O admin vê torneios de todo o país: sempre tem.
+  // Sem o filtro na tela, a preferência guardada não filtra nada (não haveria como desfazer).
+  const ownStates = new Set([...(tournaments ?? []).map((t) => t.state), ...staffAll.map((r) => r.t.state)]
+    .map((st) => (st ?? '').trim().toUpperCase()).filter(Boolean));
+  const showStateFilter = isAdmin || ownStates.size > 1;
+  const uf = showStateFilter ? preferredUf : '';
+  const staffOf = staffAll.filter((r) => !uf || (r.t.state ?? '').toUpperCase() === uf);
 
   // Admin gerencia qualquer torneio (o banco já libera); sem esta lista ele só chegava no
   // torneio de outro organizador digitando a URL. Os 50 mais recentes por data de realização.
@@ -153,25 +161,19 @@ export default async function AdminDashboard({
         </div>
       </div>
 
-      <div className="mb-5">
-        <StateFilter value={uf} label="Estado:" />
-      </div>
+      {showStateFilter && (
+        <div className="mb-5">
+          <StateFilter value={uf} label="Estado:" />
+        </div>
+      )}
 
       {(!tournaments?.length) ? (
         <div className="card p-10 text-center">
           <p className="text-4xl mb-3">♟</p>
           <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhum torneio criado</p>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Crie seu primeiro torneio para começar.
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Use &quot;Novo torneio&quot;, acima, para criar o primeiro.
           </p>
-          {canCreateTournament && !atTournamentLimit && (
-            <Link
-              href="/admin/torneios/novo"
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
-            >
-              Criar torneio
-            </Link>
-          )}
         </div>
       ) : mine.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
