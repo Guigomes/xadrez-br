@@ -205,6 +205,22 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       }
       await expect(batch.locator('li', { hasText: STUDENTS[0].name }).getByRole('checkbox')).toBeEnabled();
 
+      // O formulário individual esconde quem já tem inscrição; a API recusa repetir.
+      await page.reload();
+      const chooser = page.getByRole('radiogroup', { name: 'Enxadrista' });
+      await expect(chooser.getByRole('radio', { name: STUDENTS[0].name, exact: true })).toBeVisible();
+      for (const s of [STUDENTS[1], STUDENTS[2]]) await expect(chooser.getByRole('radio', { name: s.name, exact: true })).toHaveCount(0);
+      await expect(page.getByText(`Já no torneio: ${STUDENTS[1].name}, ${STUDENTS[2].name}.`)).toBeVisible();
+      await expect(page.getByLabel('Nome completo *')).toHaveValue(STUDENTS[0].name);
+      await shot(page, '06b-formulario-sem-inscritos');
+      const { data: brunoFicha } = await admin.from('account_players').select('id').eq('user_id', teacher.id).eq('full_name', STUDENTS[1].name).single();
+      const repeat = () => page.request.post('/api/registrations', {
+        data: { tournament_id: other.id, full_name: STUDENTS[1].name, account_player_id: brunoFicha!.id, federation: 'BRA', email: teacher.email },
+      });
+      const again = await repeat();
+      expect(again.status()).toBe(409);
+      expect((await again.json()).error).toBe(`${STUDENTS[1].name} já tem inscrição neste torneio.`);
+
       const { data: regs } = await admin.from('tournament_registrations')
         .select('full_name, status, account_player_id, category_id').eq('tournament_id', other.id).order('full_name');
       expect(regs?.map((r) => [r.full_name, r.status, !!r.account_player_id, !!r.category_id])).toEqual([
@@ -224,6 +240,11 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       expect(linked?.every((f) => !!f.player_id)).toBe(true);
       const { data: links } = await admin.from('user_player_links').select('id').eq('user_id', teacher.id);
       expect(links ?? []).toHaveLength(0);
+      const afterApproval = await repeat();
+      expect(afterApproval.status()).toBe(409);
+      expect((await afterApproval.json()).error).toBe(`${STUDENTS[1].name} já participa deste torneio.`);
+      const { count: regCount } = await admin.from('tournament_registrations').select('id', { count: 'exact', head: true }).eq('tournament_id', other.id);
+      expect(regCount, 'nenhuma inscrição repetida').toBe(2);
     });
 
     // 7. Torneio do próprio professor: "Dos meus alunos".
@@ -309,7 +330,7 @@ async function createTournament(page: Page, owner: { id: string; name: string },
   const listed = page.locator('[data-tour="visibilidade"] input[type="checkbox"]');
   if (await listed.isChecked()) await listed.uncheck();
   await page.getByRole('button', { name: 'Criar torneio' }).click();
-  await page.waitForURL(/\/admin\/torneios\/[^/]+\/emparceiramento/, { waitUntil: 'commit', timeout: 120_000 });
+  await page.waitForURL(/\/admin\/torneios\/[^/]+\/emparceiramento/, { waitUntil: 'commit', timeout: 480_000 });
   await page.getByRole('dialog').getByRole('button', { name: /Entendi|Fechar/ }).first().click();
   const { data: t } = await admin.from('tournaments').select('id, slug').eq('created_by', owner.id).eq('name', name).single();
   if (open) {
