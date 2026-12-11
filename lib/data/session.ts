@@ -13,6 +13,7 @@ export interface SessionProfile {
   role: UserRole;
   full_name: string | null;
   is_participant: boolean;
+  is_teacher: boolean | null;
 }
 
 /**
@@ -50,7 +51,7 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
   const supabase = await createClient();
   const { data } = await supabase
     .from('user_profiles')
-    .select('role, full_name, is_participant')
+    .select('role, full_name, is_participant, is_teacher')
     .eq('id', user.id)
     .single();
 

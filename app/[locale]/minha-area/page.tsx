@@ -1,6 +1,6 @@
 import { Link } from '@/i18n/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
-import { getSessionUser, redirectToLogin } from '@/lib/data/session';
+import { getSessionProfile, getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { isCheckinEnabled } from '@/lib/data/checkin';
 import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { Badge } from '@/components/ui/badge';
@@ -101,7 +101,7 @@ export default async function PlayerHubPage() {
         <Gambito pose="classificacao" alt="" className="absolute -bottom-8 right-2 w-32 sm:right-8 sm:w-44" />
       </div>
 
-      {(accountPlayers ?? []).length === 0 ? <WhoPlaysCard /> : playerIds.length === 0 && (
+      {(accountPlayers ?? []).length === 0 ? <WhoPlaysCard showTeacher={!(await getSessionProfile())?.is_teacher} /> : playerIds.length === 0 && (
         <div className="card mb-6 p-5">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus enxadristas</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um enxadrista da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
