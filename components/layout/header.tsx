@@ -8,6 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { playerAreaLinks } from '@/components/player-hub/player-area-tabs';
 
 export function Header({ initialUser }: { initialUser?: InitialUser }) {
   const pathname = usePathname();
@@ -238,30 +239,27 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                   {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
                 </Link>
               )}
-              <Link
-                href="/minha-area"
-                className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
-                onClick={() => setMobileOpen(false)}
-              >
-                Minha área de enxadrista
-              </Link>
-              {profile?.is_teacher && (
-                <Link
-                  href="/grupos"
-                  className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Área do professor
-                </Link>
-              )}
-              <Link
-                href="/minha-area/mensagens"
-                className="flex min-h-11 items-center gap-2 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
-                onClick={() => setMobileOpen(false)}
-              >
-                Mensagens
-                {unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{unread}</span>}
-              </Link>
+              {/* Seções da área logada (no celular, as abas da página somem e ficam só aqui). */}
+              <p className="mt-2 border-t border-gray-100 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:border-gray-800 dark:text-gray-500">Sua área</p>
+              {playerAreaLinks(pathname, unread)
+                .filter((link) => link.href !== '/grupos' || profile?.is_teacher || link.active)
+                .map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={link.active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-11 items-center gap-2 py-3 text-sm font-medium',
+                      link.active ? 'text-brand-600 dark:text-brand-400' : 'text-gray-700 dark:text-gray-300',
+                    )}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    {link.active && <span aria-hidden="true" className="h-5 w-1 rounded-full bg-brand-600 dark:bg-brand-400" />}
+                    {link.menuLabel ?? link.label}
+                    {!!link.badge && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{link.badge}</span>}
+                  </Link>
+                ))}
+              <div className="mt-2 border-t border-gray-100 pt-1 dark:border-gray-800" />
               <Link
                 href="/conta"
                 className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
