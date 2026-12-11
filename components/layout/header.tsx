@@ -9,6 +9,7 @@ import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { playerAreaLinks } from '@/components/player-hub/player-area-tabs';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 export function Header({ initialUser }: { initialUser?: InitialUser }) {
   const pathname = usePathname();
@@ -50,7 +51,8 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
     { href: '/torneios', label: tNav('tournaments') },
     { href: '/series',      label: tNav('series') },
     { href: '/jogadores',     label: tNav('players') },
-    { href: '/planos',        label: tNav('plans') },
+    // Planos fora do menu enquanto as telas de assinatura estão desligadas (lib/billing/visibility.ts).
+    ...(BILLING_UI_VISIBLE ? [{ href: '/planos', label: tNav('plans') }] : []),
     // Agenda fora do menu por enquanto (pedido do dono, 2026-12-01): a página continua
     // no ar pelo endereço direto, sem indexação.
     // Histórico e Notícias fora do menu para todos (pedido do dono, 2026-10-28) — as

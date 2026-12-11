@@ -16,6 +16,7 @@ import { todayInBrazil } from '@/lib/utils/date';
 import { TOUR_STEPS } from '@/lib/tour/steps';
 import { writeProgress, TOUR_ENABLED } from '@/lib/tour/state';
 import type { TournamentMode, TournamentStatus, TablesUpdate } from '@/types/database';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 interface Props {
   id: string;
@@ -262,7 +263,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
           ) : <Badge className={getTournamentStatusColor(status)}>Fase: {phaseLabel}</Badge>}
           {/* No celular o botão da próxima fase ocupa a linha toda (abaixo do
               seletor); a partir de sm volta ao lado do seletor. */}
-          {isPremium && mode === 'native' && <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">Premium</Badge>}
+          {BILLING_UI_VISIBLE && isPremium && mode === 'native' && <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">Premium</Badge>}
           {primary && actionButton(primary, false, 'order-last w-full sm:order-none sm:w-auto')}
           <span role="status" className="text-xs font-medium text-green-700 dark:text-green-400">
             {statusSaved ? '✓ Salvo' : ''}

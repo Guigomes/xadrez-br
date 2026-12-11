@@ -7,6 +7,7 @@ import { GroupDialogButton } from '@/components/groups/group-actions';
 import { TeacherTermsNotice } from '@/components/groups/teacher-actions';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
 import { buildGroupTree, type GroupNode } from '@/lib/groups/hierarchy';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 export const metadata: Metadata = {
   title: 'Área do professor',
@@ -56,7 +57,7 @@ export default async function GruposPage() {
           Organize seus alunos em turmas, dentro de escolas ou soltas, e em particulares. O mesmo aluno pode estar em
           vários grupos.
           {' '}{studentCount ? <>Você tem <strong>{studentCount}</strong> aluno(s) cadastrado(s).</> : null}
-          {typeof limit === 'number' && (
+          {BILLING_UI_VISIBLE && typeof limit === 'number' && (
             <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
               <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
             </>

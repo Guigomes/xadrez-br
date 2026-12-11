@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import { useAvailablePlans } from '@/lib/hooks/use-plans';
 import { formatPlanPrice, TEACHER_PLAN_CODE } from '@/lib/billing/organizer';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 /** Declaração exigida ao ligar a área do professor (LGPD; gravada em teacher_terms_accepted_at). */
 export const TEACHER_TERMS_DECLARATION =
@@ -50,7 +51,7 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
   const [error, setError] = useState('');
   const [accepted, setAccepted] = useState(false);
   const { data: catalog } = useAvailablePlans();
-  const plan = catalog?.plans.find((p) => p.code === TEACHER_PLAN_CODE && p.onSale);
+  const plan = BILLING_UI_VISIBLE ? catalog?.plans.find((p) => p.code === TEACHER_PLAN_CODE && p.onSale) : undefined;
 
   async function toggle() {
     if (!isTeacher && !accepted) { setError('Marque a declaração para ligar a área do professor.'); return; }

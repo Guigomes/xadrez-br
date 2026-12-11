@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { load } from 'cheerio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrganizerSubscriptionStatus } from '../billing/organizer';
+// As telas de assinatura estão desligadas (lib/billing/visibility.ts); o teste as liga para continuar cobrindo.
+vi.mock('@/lib/billing/visibility', () => ({ BILLING_UI_VISIBLE: true }));
 vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithChildren<{ href: string }>) => React.createElement('a', props, children) }));
 import { OrganizerSubscriptionNotice } from '../../components/admin/organizer-subscription-notice';
 

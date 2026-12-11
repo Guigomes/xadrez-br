@@ -16,6 +16,7 @@ import {
   TIME_CONTROL_PRESETS, TIME_CONTROL_OTHER, findPresetByValue,
 } from '@/lib/utils/time-control';
 import type { TournamentFormValues, TiebreakKey } from '@/types/database';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 /** 06:00 até 22:00, de 30 em 30 min — faixa de horário de abertura de clube/federação. */
 const START_TIME_OPTIONS = Array.from({ length: (22 - 6) * 2 + 1 }, (_, i) => {
@@ -612,7 +613,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
                   <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Aceitar pagamento online na inscrição</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     O inscrito paga a taxa na hora via Pix/cartão (Asaas), sem precisar anexar comprovante.
-                    {lacksOnlinePayment && ' Requer plano com essa funcionalidade liberada.'}
+                    {BILLING_UI_VISIBLE && lacksOnlinePayment && ' Requer plano com essa funcionalidade liberada.'}
                   </p>
                 </div>
               </label>
@@ -661,7 +662,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       </div>
 
       {/* Premium: escolhido aqui ou depois (upgrade); nunca volta ao padrão. Só torneio nativo. */}
-      {!hidePremium && (defaultValues?.mode ?? 'native') === 'native' && (
+      {BILLING_UI_VISIBLE && !hidePremium && (defaultValues?.mode ?? 'native') === 'native' && (
         <div className="card p-5" data-tour="premium">
           <label className="flex cursor-pointer items-start gap-3">
             <input

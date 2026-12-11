@@ -22,6 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { getTournamentStatusColor, getTournamentStatusLabel, formatScore } from '@/lib/utils/chess';
 import { formatDate } from '@/lib/utils/date';
 import { cbxProfileUrl, fideProfileUrl } from '@/lib/utils/player-links';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 export function PlayerProfileView({ id }: { id: string }) {
   const { data: player, isLoading } = usePlayer(id);
@@ -124,7 +125,7 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
       )}
       {!!viewerId && access.isLoading && <PageSpinner />}
-      {!!viewerId && subscriptionRequired && !access.isError && (
+      {BILLING_UI_VISIBLE && !!viewerId && subscriptionRequired && !access.isError && (
         <div className="card p-5 mb-6 text-center border-brand-200 dark:border-brand-900">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico completo com o Enxadrista+</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
