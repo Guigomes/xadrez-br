@@ -4252,6 +4252,10 @@ export type Database = {
         Args: { p_tournament_id: string }
         Returns: undefined
       }
+      record_direct_registration: {
+        Args: { p_account_player_id?: string; p_tournament_player_id: string }
+        Returns: string
+      }
       refresh_tournament_categories: {
         Args: { p_tournament_id: string }
         Returns: number

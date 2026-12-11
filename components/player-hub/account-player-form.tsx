@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { CbxLookupHint } from '@/components/player/cbx-lookup-hint';
 import { useCbxLookup } from '@/lib/hooks/use-cbx-lookup';
+import { useParticipantNameSearch, type ParticipantNameMatch } from '@/lib/hooks/use-player';
 import { BR_STATES } from '@/lib/utils/chess';
 import type { AccountPlayer, AccountPlayerRelation } from '@/lib/account-players';
 
@@ -49,13 +50,53 @@ interface Props {
 
 /**
  * Formulário da ficha de um enxadrista da conta (Meus enxadristas). Digitar o ID CBX busca o
- * enxadrista e preenche o resto, como na inscrição.
+ * enxadrista e preenche o resto, como na inscrição. Aluno novo: o nome sugere enxadristas do
+ * cadastro do Gambito.
  */
 export function AccountPlayerForm({ player = null, defaultRelation = 'other', selfTaken = false, endpoint, onSaved, onCancel }: Props) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, selfTaken ? 'other' : defaultRelation));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+
+  // Aluno novo: digitar o nome (3 letras ou mais) sugere enxadristas do cadastro do Gambito
+  // (só a base do site, nada de CBX/FIDE). Escolher um preenche a ficha e já a liga ao cadastro.
+  const suggest = !player && draft.relation === 'student';
+  const [picked, setPicked] = useState<ParticipantNameMatch | null>(null);
+  const [typedName, setTypedName] = useState('');
+  const [debouncedName, setDebouncedName] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedName(typedName.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [typedName]);
+  const { data: nameMatches } = useParticipantNameSearch(suggest && !picked && typedName.trim() === debouncedName ? debouncedName : '');
+
+  function changeName(value: string) {
+    setTypedName(value);
+    if (picked) {
+      // Voltar a digitar deixa de apontar para o cadastro escolhido e limpa o que veio dele.
+      setPicked(null);
+      setDraft((d) => ({ ...toDraft(null, d.relation), club_or_school: d.club_or_school, full_name: value }));
+      return;
+    }
+    set('full_name', value);
+  }
+
+  function pick(found: ParticipantNameMatch) {
+    setPicked(found);
+    setTypedName('');
+    setDraft((d) => ({
+      ...d,
+      full_name: found.full_name,
+      birth_year: found.birth_year ? String(found.birth_year) : '',
+      sex: found.sex ?? '',
+      city: found.city ?? '',
+      state: found.state ?? '',
+      federation: found.federation ?? 'BRA',
+      cbx_id: found.cbx_id ?? '',
+      fide_id: found.fide_id ?? '',
+    }));
+  }
 
   const cbxLookup = useCbxLookup(draft.cbx_id, (found) => {
     setDraft((d) => ({
@@ -97,7 +138,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
       const res = await fetch(player ? `/api/me/account-players/${player.id}` : endpoint ?? '/api/me/account-players', {
         method: player ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(endpoint && !player ? { student: body } : body),
+        body: JSON.stringify(endpoint && !player ? { student: body, ...(picked ? { playerId: picked.id } : {}) } : body),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o enxadrista.');
@@ -140,7 +181,30 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
         </div>
         <Input label="ID FIDE" inputMode="numeric" value={draft.fide_id} onChange={(e) => set('fide_id', e.target.value.replace(/\D/g, ''))} />
       </div>
-      <Input label="Nome completo *" placeholder="Como consta na CBX/FIDE" value={draft.full_name} onChange={(e) => set('full_name', e.target.value)} />
+      <div className="space-y-2">
+        <Input label="Nome completo *" placeholder="Como consta na CBX/FIDE" autoComplete="off" value={draft.full_name}
+          onChange={(e) => (suggest ? changeName(e.target.value) : set('full_name', e.target.value))} />
+        {suggest && picked && (
+          <p className="text-xs text-green-700 dark:text-green-400">Ligado ao cadastro do Gambito. Volte a digitar o nome para cadastrar outra pessoa.</p>
+        )}
+        {suggest && !picked && !!nameMatches?.length && (
+          <ul aria-label="Enxadristas encontrados no Gambito" className="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-700">
+            {nameMatches.map((found) => (
+              <li key={found.id}>
+                <button type="button" onClick={() => pick(found)}
+                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50 dark:hover:bg-gray-800 dark:focus-visible:bg-gray-800">
+                  <span className="block font-medium text-gray-900 dark:text-gray-100">{found.full_name}</span>
+                  {(found.birth_year || found.state || found.cbx_id || found.fide_id) && (
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      {[found.birth_year, found.state, found.cbx_id && `CBX ${found.cbx_id}`, found.fide_id && `FIDE ${found.fide_id}`].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Ano de nascimento" type="number" inputMode="numeric" placeholder="2015" value={draft.birth_year} onChange={(e) => set('birth_year', e.target.value)} />
         <Select label="Sexo" value={draft.sex} onChange={(e) => set('sex', e.target.value as Draft['sex'])}>

@@ -27,6 +27,8 @@ No painel do grupo, em "Incluir alunos":
 
 - **Meus alunos**: alunos que você já cadastrou.
 - **Novo aluno**: cadastra o aluno (nome, ano de nascimento, sexo, cidade/UF, CBX e FIDE opcionais) e já inclui no grupo.
+  Ao digitar o nome (3 letras ou mais), aparecem enxadristas já cadastrados no Gambito; escolher um
+  preenche os dados e liga o aluno ao histórico dele no site.
 - **Buscar no cadastro**: procura um jogador que já existe no site, por nome, ID CBX ou FIDE.
 
 Com o ID CBX ou FIDE, as partidas do aluno aparecem no painel logo. Sem eles, aparecem depois da
@@ -65,7 +67,7 @@ online (Pix ou cartão na hora) não aceita inscrição em lote: inscreva um alu
 
 Se você também organiza o torneio, na aba **Inscrições** do painel aparece **Dos meus alunos**: os
 alunos marcados entram direto como participantes, com classificação e grupo de emparceiramento
-sugeridos pela idade e pelo sexo.
+sugeridos pela idade e pelo sexo. Cada um também aparece na lista de inscrições Aprovadas.
 
 ## Privacidade
 

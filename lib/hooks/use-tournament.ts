@@ -339,7 +339,11 @@ export function useDeleteTournament(slug: string) {
 export function useAddTournamentPlayer(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { player_id: string; category_id?: string; initial_ranking?: number; pairing_group_id?: string }) => {
+    mutationFn: async ({ account_player_id: accountPlayerId, ...payload }: {
+      player_id: string; category_id?: string; initial_ranking?: number; pairing_group_id?: string;
+      /** Ficha da conta (aluno) de onde veio o enxadrista: fica registrada na inscrição. */
+      account_player_id?: string;
+    }) => {
       const { data: tournament } = await supabase.from('tournaments').select('max_participants').eq('id', tournamentId).single();
       if (tournament?.max_participants) {
         const [{ count: active }, { count: pending }] = await Promise.all([
@@ -356,11 +360,18 @@ export function useAddTournamentPlayer(tournamentId: string) {
         .select()
         .single();
       if (error) throw error;
+      // Incluído direto pelo organizador: também aparece na aba Inscrições, já aprovada.
+      const { error: regError } = await supabase.rpc('record_direct_registration', {
+        p_tournament_player_id: data.id,
+        ...(accountPlayerId ? { p_account_player_id: accountPlayerId } : {}),
+      });
+      if (regError) throw new Error('O enxadrista entrou como participante, mas a inscrição aprovada não foi registrada. Tente de novo mais tarde.');
       return data;
     },
-    onSuccess: async () => {
+    onSettled: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }),
+        qc.invalidateQueries({ queryKey: ['registrations', tournamentId] }),
         qc.invalidateQueries({ queryKey: ['organizer-subscription', tournamentId] }),
       ]);
     },

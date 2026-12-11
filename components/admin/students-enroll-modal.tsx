@@ -98,7 +98,10 @@ export function StudentsEnrollModal({
           playerId = created;
         }
         const categoryId = selected[studentKey(s)] || undefined;
-        await addPlayer.mutateAsync({ player_id: playerId, category_id: categoryId, pairing_group_id: resolveGroupId(categoryId ?? '') });
+        await addPlayer.mutateAsync({
+          player_id: playerId, category_id: categoryId, pairing_group_id: resolveGroupId(categoryId ?? ''),
+          account_player_id: s.account_player_id ?? undefined,
+        });
         if (s.cbx_id) syncCbxRating.mutate(playerId);
         out.push({ ...base, outcome: 'registered' });
       } catch (err) {
