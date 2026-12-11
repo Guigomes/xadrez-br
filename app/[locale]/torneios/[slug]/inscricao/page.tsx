@@ -7,6 +7,7 @@ import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { RegistrationForm } from '@/components/tournament/registration-form';
 import { TeacherBatchRegistration } from '@/components/tournament/teacher-batch-registration';
 import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
+import { loadAccountPlayerSituations } from '@/lib/registration/account-player-situation';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
 import { registrationStatusClass, registrationStatusLabel } from '@/lib/utils/registration-status';
@@ -101,6 +102,9 @@ export default async function RegisterPage({ params }: Props) {
     : null;
 
   const accountPlayers = sortAccountPlayers((accountPlayerRows ?? []) as AccountPlayer[]);
+  // Quem da conta já está no torneio (inscrição de qualquer conta ou participante) sai da escolha
+  // do formulário. Falha na leitura não bloqueia a inscrição: a API confere de novo ao enviar.
+  const situations = await loadAccountPlayerSituations(admin, tournament.id, accountPlayers).catch(() => new Map());
 
   const today = todayISO();
   const beforeWindow =
@@ -177,9 +181,10 @@ export default async function RegisterPage({ params }: Props) {
           accountPlayers={accountPlayers}
           accountEmail={user?.email ?? null}
           accountPhone={accountProfile?.phone ?? null}
-          registeredAccountPlayerIds={(myRegistrations ?? [])
-            .filter((r) => r.status !== 'rejected' && r.account_player_id)
-            .map((r) => r.account_player_id as string)}
+          registeredAccountPlayerIds={[...new Set([
+            ...situations.keys(),
+            ...(myRegistrations ?? []).filter((r) => r.status !== 'rejected' && r.account_player_id).map((r) => r.account_player_id as string),
+          ])]}
           maxParticipants={tournament.max_participants}
           reservedParticipants={(pendingCount ?? 0) + (playerCount ?? 0)}
           waitlistEnabled={tournament.waitlist_enabled}

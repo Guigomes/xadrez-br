@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { loadAccountPlayerSituations } from '@/lib/registration/account-player-situation';
 
 const optionalText = z.string().nullable().optional();
 const schema = z.object({
@@ -36,6 +37,24 @@ export async function POST(request: NextRequest) {
   const { save_to_account: saveToAccount, ...fields } = parsed.data;
   const { data: { user } } = await supabase.auth.getUser();
   const signedIn = !!user && !user.is_anonymous;
+
+  // Enxadrista da conta que já está no torneio (inscrição de qualquer conta ou participante):
+  // não cria outra inscrição. O formulário já o esconde; isto cobre a tela aberta há tempo.
+  if (signedIn && fields.account_player_id) {
+    const admin = createAdminClient();
+    const { data: ficha } = await admin.from('account_players').select('id, full_name, player_id, cbx_id, fide_id')
+      .eq('id', fields.account_player_id).eq('user_id', user!.id).maybeSingle();
+    if (ficha) {
+      const situation = (await loadAccountPlayerSituations(admin, fields.tournament_id, [ficha]).catch(() => null))?.get(ficha.id);
+      if (situation) {
+        return NextResponse.json({
+          error: situation === 'participant'
+            ? `${ficha.full_name} já participa deste torneio.`
+            : `${ficha.full_name} já tem inscrição neste torneio.`,
+        }, { status: 409 });
+      }
+    }
+  }
 
   // "Outra pessoa" com "salvar na conta": vira enxadrista da conta antes da inscrição, para a
   // aprovação ligar o enxadrista a esta conta (migration 20261130120000).

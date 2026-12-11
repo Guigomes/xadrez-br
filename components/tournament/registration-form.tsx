@@ -87,7 +87,7 @@ interface Props {
   accountEmail?: string | null;
   /** Telefone da conta (user_profiles.phone): preenche o contato; a inscrição salva o que for enviado. */
   accountPhone?: string | null;
-  /** Enxadristas da conta já inscritos neste torneio (não rejeitados): marcados e fora da pré-seleção. */
+  /** Enxadristas da conta que já estão no torneio (inscrição não rejeitada de qualquer conta ou participante): ficam fora da escolha. */
   registeredAccountPlayerIds?: string[];
   maxParticipants?: number | null;
   reservedParticipants?: number;
@@ -120,6 +120,8 @@ export function RegistrationForm({
   const registered = new Set([...registeredAccountPlayerIds, ...justRegistered]);
   const nextToRegister = (done: Set<string>) => accountPlayers.find((p) => !done.has(p.id))?.id ?? 'other';
   const [chosen, setChosen] = useState<string>(() => nextToRegister(new Set(registeredAccountPlayerIds)));
+  const available = accountPlayers.filter((p) => !registered.has(p.id));
+  const alreadyIn = accountPlayers.filter((p) => registered.has(p.id));
   // Desmarcado por padrão: muita inscrição de "outra pessoa" é única (um amigo) e não precisa ficar na conta.
   const [saveToAccount, setSaveToAccount] = useState(false);
   const chosenPlayer = accountPlayers.find((p) => p.id === chosen) ?? null;
@@ -143,6 +145,13 @@ export function RegistrationForm({
       setValue(key, value as never, { shouldValidate: false, shouldDirty: true });
     }
   }
+
+  // A lista do servidor mudou (inscrição em lote, outra aba): o escolhido já inscrito dá lugar ao próximo.
+  const registeredKey = [...registered].sort().join(',');
+  useEffect(() => {
+    if (chosen !== 'other' && registered.has(chosen)) choose(nextToRegister(registered));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registeredKey]);
 
   const watchedSex = watch('sex');
   const watchedBirthYear = watch('birth_year');
@@ -374,18 +383,17 @@ export function RegistrationForm({
         </p>
       )}
 
-      {(accountPlayers.length > 0 || signedIn) && (
+      {(available.length > 0 || signedIn) && (
         <div className="card p-5 space-y-3">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Quem você vai inscrever?</h2>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Enxadrista">
-            {accountPlayers.map((p) => (
+            {available.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={chosen === p.id} onClick={() => choose(p.id)}
                 className={'min-h-11 rounded-lg border px-3 py-2 text-left text-sm ' + (chosen === p.id
                   ? 'border-brand-500 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-950/40 dark:text-brand-200'
                   : 'border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800')}>
                 {p.full_name}
                 {p.relation === 'self' && <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">({relationLabel(p.relation)})</span>}
-                {registered.has(p.id) && <span className="ml-1 text-xs font-normal text-green-700 dark:text-green-400">· já inscrito</span>}
               </button>
             ))}
             <button type="button" role="radio" aria-checked={chosen === 'other'} onClick={() => choose('other')}
@@ -395,6 +403,11 @@ export function RegistrationForm({
               + Outra pessoa
             </button>
           </div>
+          {alreadyIn.length > 0 && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Já no torneio: {alreadyIn.map((p) => p.full_name).join(', ')}.
+            </p>
+          )}
           {chosenPlayer ? (
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Dados preenchidos com a ficha de {chosenPlayer.full_name}. Mudanças aqui valem só para esta inscrição — para corrigir a ficha, use{' '}
