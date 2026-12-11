@@ -140,7 +140,8 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
         await page.getByRole('button', { name: 'Cadastrar aluno' }).click();
         await expect(page.getByText(`✓ ${s.name} entrou no grupo.`)).toBeVisible({ timeout: 180_000 });
       }
-      for (const s of STUDENTS) await expect(page.getByRole('cell', { name: new RegExp(s.name) })).toBeVisible();
+      const memberList = page.getByRole('list', { name: 'Alunos do grupo' });
+      for (const s of STUDENTS) await expect(memberList.getByText(s.name)).toBeVisible();
       await expect(page.getByText('(sem histórico ainda)')).toHaveCount(3);
       const { data: fichas } = await admin.from('account_players').select('full_name, relation, birth_year').eq('user_id', teacher.id).order('full_name');
       expect(fichas).toEqual(STUDENTS.map((s) => ({ full_name: s.name, relation: 'student', birth_year: s.year })));
@@ -161,7 +162,7 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       await found.getByRole('button', { name: 'Incluir' }).click();
       await expect(found.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
 
-      const row = page.getByRole('row', { name: new RegExp(STUDENTS[0].name) });
+      const row = page.getByRole('list', { name: 'Alunos do grupo' }).getByRole('listitem').filter({ hasText: STUDENTS[0].name });
       await row.getByRole('button', { name: 'Adicionar anotação' }).click();
       await row.getByLabel('Anotação privada sobre o enxadrista').fill('Treinar finais de torre');
       await row.getByRole('button', { name: 'Salvar' }).click();
