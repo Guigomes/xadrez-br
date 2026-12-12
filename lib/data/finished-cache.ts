@@ -15,7 +15,8 @@ import type { Database, StandingRow } from '@/types/database';
  * para ler cookies e o resultado é dividido entre todos os visitantes.
  *
  * Correção feita direto no banco num torneio encerrado leva até `FINISHED_CACHE_SECONDS`
- * para aparecer (ou `revalidateTag(tournamentCacheTag(id))`).
+ * para aparecer (ou `purgeTournamentCache(id)`, de lib/data/purge-tournament-cache.ts, que
+ * também renova a cópia da CDN).
  */
 export const FINISHED_CACHE_SECONDS = 6 * 60 * 60;
 

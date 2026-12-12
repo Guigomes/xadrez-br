@@ -24,6 +24,7 @@
     "@tanstack/react-query": "^5.62.16",
     "@tanstack/react-query-devtools": "^5.62.16",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/functions": "^4.0.0",
     "cheerio": "^1.1.0",
     "chess-viewer-cron-import": "github:Guigomes/xadrez-br-cron#4bb05b059f1f8bbafe769d5877449a0f71abca5c",
     "chess.js": "^1.4.0",
