@@ -34,12 +34,14 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
 
   if (!tournament) notFound();
 
-  const [{ data: rounds }, { data: categories }, { data: pairingGroups }, { data: participantGroups }] = await Promise.all([
+  const [{ data: rounds }, { data: categories }, { data: pairingGroups }, { data: participantGroups }, { data: summaryNews }] = await Promise.all([
     supabase.from('rounds').select('round_number, status').eq('tournament_id', tournament.id).order('round_number'),
     supabase.from('tournament_categories').select('id, name').eq('tournament_id', tournament.id),
     supabase.from('pairing_groups').select('id, name, pairing_system, rounds_count, tiebreak_order').eq('tournament_id', tournament.id).order('sort_order'),
     // Grupo de cada participante: contagem total e rodadas dos grupos em todos contra todos.
     supabase.from('tournament_players').select('pairing_group_id').eq('tournament_id', tournament.id),
+    // Resumo escrito do torneio: notícia publicada com o slug fixo resumo-<slug> (rascunho não aparece).
+    supabase.from('news').select('slug, title, summary').eq('slug', `resumo-${slug}`).eq('status', 'published').maybeSingle(),
   ]);
   const participantCount = participantGroups?.length ?? 0;
   const playersByGroup = new Map<string, number>();
@@ -136,6 +138,20 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
             <svg className="h-5 w-5 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
+          </Link>
+        )}
+
+        {summaryNews && (
+          <Link
+            href={`/noticias/${summaryNews.slug}`}
+            className="card p-4 block hover:border-gray-300 dark:hover:border-gray-600 transition-colors group"
+          >
+            <p className="text-xs font-medium text-brand-700 dark:text-brand-400">Resumo do torneio</p>
+            <h2 className="mt-1 font-semibold text-gray-900 dark:text-gray-100 group-hover:underline">{summaryNews.title}</h2>
+            {summaryNews.summary && (
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{summaryNews.summary}</p>
+            )}
+            <p className="mt-2 text-xs font-medium text-brand-700 dark:text-brand-400">Ler o resumo →</p>
           </Link>
         )}
 
