@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useUser } from '@/lib/hooks/use-auth';
 
-export function Footer() {
+/** `showGuide`: há artigo do Guia publicado (o layout lê no servidor); sem nenhum, o link não aparece. */
+export function Footer({ showGuide = false }: { showGuide?: boolean }) {
   const { user } = useUser();
   const t = useTranslations('footer');
 
@@ -25,7 +26,12 @@ export function Footer() {
           <Link href={user ? '/admin' : '/entrar'} className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
             {t('organizers')}
           </Link>
-          <Link href="/sobre" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+          {showGuide && (
+            <Link href="/guia" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+              {t('guide')}
+            </Link>
+          )}
+          <Link href="/sobre"className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
             {t('about')}
           </Link>
           <Link href="/privacidade" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">

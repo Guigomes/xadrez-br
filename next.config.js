@@ -27,6 +27,9 @@ const nextConfig = {
     '/api/admin/tournaments/[slug]/groups/[groupId]/rounds/generate': [
       './lib/pairing/wasm/**',
     ],
+    // Artigos do Guia (lib/guia.ts lê do disco): o layout raiz decide o link do
+    // rodapé, então toda rota precisa dos arquivos (são poucos KB).
+    '/**': ['./content/guia/**/*'],
   },
 
   // A rota pública era /tournaments; virou /torneios. Redirect permanente pra

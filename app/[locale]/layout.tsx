@@ -16,6 +16,7 @@ import dynamic from 'next/dynamic';
 import { getSessionUser } from '@/lib/data/session';
 import { routing } from '@/i18n/routing';
 import { siteUrl } from '@/lib/seo';
+import { hasPublishedArticles } from '@/lib/guia';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-geist-sans' });
 
@@ -128,7 +129,7 @@ export default async function RootLayout({
           <Providers>
             <Header initialUser={initialUser} />
             <main className="flex-1">{children}</main>
-            <Footer />
+            <Footer showGuide={hasPublishedArticles()} />
             <ChatWidget initialUser={initialUser} />
           </Providers>
         </NextIntlClientProvider>

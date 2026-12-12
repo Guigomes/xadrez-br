@@ -41,7 +41,12 @@ export function Markdown({ children }: { children: string }) {
           ul: ({ children }) => <ul className="my-3 ml-5 list-disc space-y-1">{children}</ul>,
           ol: ({ children }) => <ol className="my-3 ml-5 list-decimal space-y-1">{children}</ol>,
           li: ({ children }) => <li className="pl-1">{children}</li>,
-          a: ({ href, children }) => (
+          // Link interno ("/guia/…"): mesma aba e sem nofollow, para o Google seguir entre as páginas do site.
+          a: ({ href, children }) => href?.startsWith('/') && !href.startsWith('//') ? (
+            <a href={href} className="text-brand-600 hover:underline dark:text-brand-400">
+              {children}
+            </a>
+          ) : (
             <a
               href={href}
               target="_blank"
