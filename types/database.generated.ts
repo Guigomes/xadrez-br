@@ -3553,6 +3553,7 @@ export type Database = {
           teacher_terms_accepted_at: string | null
           trial_email_opt_out: boolean
           updated_at: string
+          welcome_seen_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3581,6 +3582,7 @@ export type Database = {
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
+          welcome_seen_at?: string | null
         }
         Update: {
           asaas_customer_id?: string | null
@@ -3608,6 +3610,7 @@ export type Database = {
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
           updated_at?: string
+          welcome_seen_at?: string | null
         }
         Relationships: [
           {
