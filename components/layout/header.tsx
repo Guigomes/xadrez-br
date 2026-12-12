@@ -10,6 +10,20 @@ import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { playerAreaLinks } from '@/components/player-hub/player-area-tabs';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
+import { getLocalePrefix, stripLocale } from '@/i18n/routing';
+
+/** Páginas que só existem para quem está logado: ao sair, vai para a página inicial. */
+const LOGGED_ONLY = /^\/(admin|minha-area|conta|grupos|alertas|relatorios)(\/|$)|^\/torneios\/[^/]+\/(favoritos|meus-alunos)(\/|$)/;
+
+/**
+ * Depois de sair, recarrega a página inteira: as partes renderizadas no servidor (abas,
+ * cartões, botões de logado) só somem assim. Página de logado vai para a inicial.
+ */
+function reloadAfterSignOut() {
+  const path = window.location.pathname;
+  if (LOGGED_ONLY.test(stripLocale(path))) window.location.assign(getLocalePrefix(path) || '/');
+  else window.location.reload();
+}
 
 export function Header({ initialUser }: { initialUser?: InitialUser }) {
   const pathname = usePathname();
@@ -171,7 +185,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                   </Link>
                   <hr className="my-1 border-gray-200 dark:border-gray-800" />
                   <button
-                    onClick={() => { signOut.mutate(); setDropdownOpen(false); }}
+                    onClick={() => { signOut.mutate(undefined, { onSuccess: reloadAfterSignOut }); setDropdownOpen(false); }}
                     className="block min-h-11 w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                   >
                     {tAccount('signOut')}
@@ -262,7 +276,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
               {/* Único caminho de logout no mobile depois que o dropdown do
                   avatar passou a ser md-only. */}
               <button
-                onClick={() => { signOut.mutate(); setMobileOpen(false); }}
+                onClick={() => { signOut.mutate(undefined, { onSuccess: reloadAfterSignOut }); setMobileOpen(false); }}
                 className="block min-h-11 w-full py-3 text-left text-sm font-medium text-red-600 dark:text-red-400"
               >
                 {tAccount('signOut')}
