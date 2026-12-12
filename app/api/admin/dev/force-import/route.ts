@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/api/guards';
 import { createAdminClient } from '@/lib/supabase/server';
+import { purgeTournamentCache } from '@/lib/data/purge-tournament-cache';
 import {
   acquireLock,
   notifyTournamentSummary,
@@ -91,6 +92,9 @@ export async function POST(request: NextRequest) {
   } finally {
     await releaseLock(robot);
   }
+  // Torneio já encerrado tem a classificação em cache (servidor e CDN) por horas:
+  // sem renovar, a sincronização entrava no banco e o público seguia vendo a antiga.
+  await purgeTournamentCache(tournamentId);
 
   results.sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '', 'pt-BR', { numeric: true }));
   return NextResponse.json({
