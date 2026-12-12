@@ -1,7 +1,7 @@
 ---
 title: Como organizar um torneio escolar de xadrez
 description: Passo a passo para organizar um torneio escolar de xadrez - planejamento, material, categorias, inscrições, arbitragem, cronograma e premiação.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 9
 ---
@@ -68,8 +68,8 @@ Escreva um regulamento curto e claro, publicado junto com a divulgação. Ele de
 - quem pode participar e como se inscrever;
 - ritmo de jogo, número de rodadas e sistema de emparceiramento;
 - categorias, critérios de desempate e premiação;
-- tolerância de atraso;
-- regras sobre celulares e presença de pais na área de jogo;
+- tolerância de atraso (se o regulamento não disser nada, vale a regra da FIDE: tolerância zero);
+- regras sobre celulares (pelas Leis da FIDE, o jogador não pode ter o aparelho na área de jogo, a não ser que o regulamento permita deixá-lo desligado numa bolsa) e presença de pais na área de jogo;
 - autorização de uso de imagem, se houver fotos ou transmissão.
 
 Lembre que a maioria dos participantes é menor de idade. Colete só os dados necessários (nome, data de nascimento, escola ou cidade) e trate com cuidado fotos e informações pessoais.
@@ -134,3 +134,9 @@ Algumas dicas práticas:
 - Publique um regulamento curto com categorias, desempates e premiação.
 - Tenha pelo menos um árbitro e use um programa de emparceiramento.
 - Cuide dos dados das crianças e capriche na premiação.
+
+## Fontes
+
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))
+- [FIDE: Regras básicas dos sistemas suíços (C.04.1)](https://handbook.fide.com/chapter/C0401202507) (em inglês)
+- [FIDE: Regulamento de desempates (C.07), em vigor desde 1º de março de 2026](https://handbook.fide.com/chapter/TieBreakRegulations032026) (em inglês)

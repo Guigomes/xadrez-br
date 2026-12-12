@@ -1,7 +1,7 @@
 ---
 title: "Desempates no xadrez: Buchholz, Sonneborn-Berger e outros"
 description: Por que dois jogadores com os mesmos pontos ficam em posições diferentes? Veja como funcionam Buchholz, Sonneborn-Berger, confronto direto e vitórias.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 2
 ---
@@ -47,29 +47,31 @@ Esse critério é o desempate clássico dos torneios **todos contra todos**, em 
 
 ## Confronto direto
 
-Quando dois jogadores empatados se enfrentaram durante o torneio, o **confronto direto** coloca na frente quem venceu essa partida. É intuitivo e muito usado, principalmente em todos contra todos. Quando há três ou mais jogadores empatados, considera-se a pontuação de cada um apenas nas partidas entre eles, e o critério só resolve se todos tiverem se enfrentado.
+Quando dois jogadores empatados se enfrentaram durante o torneio, o **confronto direto** coloca na frente quem fez mais pontos nessa partida. É intuitivo e muito usado, principalmente em todos contra todos. Quando há três ou mais jogadores empatados, monta-se uma mini-tabela só com as partidas entre eles. Se todos se enfrentaram, essa mini-tabela ordena o grupo. Num suíço em que nem todos se enfrentaram, o regulamento da FIDE só coloca na frente quem fica sozinho no topo da mini-tabela qualquer que fosse o resultado das partidas que não aconteceram; os demais seguem para o próximo critério. Vitórias por W.O. ficam fora dessa conta, a não ser que o regulamento do torneio diga o contrário.
 
 ## Número de vitórias
 
-Outro critério simples: **quem venceu mais partidas** fica na frente. Ele favorece o jogo mais combativo: quem fez 4 pontos com 4 vitórias e 1 derrota passa à frente de quem fez 4 pontos com 3 vitórias e 2 empates. Algumas versões contam apenas as vitórias jogadas no tabuleiro, sem incluir byes ou W.O.
+Outro critério simples: **quem venceu mais partidas** fica na frente. Ele favorece o jogo mais combativo: quem fez 4 pontos com 4 vitórias e 1 derrota passa à frente de quem fez 4 pontos com 3 vitórias e 2 empates. O regulamento da FIDE tem duas versões: o **número de vitórias**, que inclui os pontos de vitória recebidos sem jogar (bye, W.O.), e o **número de partidas vencidas**, que conta só as vitórias no tabuleiro.
 
 ## Progressivo (cumulativo)
 
-O progressivo soma a pontuação acumulada ao fim de cada rodada. Exemplo: um jogador que fez 1, 1, 0, 1, 1 nas cinco rodadas tem acumulados 1, 2, 2, 3, 4, e o progressivo é 1 + 2 + 2 + 3 + 4 = 12. Quem pontuou mais cedo tem progressivo maior, porque provavelmente enfrentou os líderes nas rodadas seguintes.
+O progressivo soma a pontuação acumulada ao fim de cada rodada. Exemplo: um jogador que fez 1, 1, 0, 1, 1 nas cinco rodadas tem acumulados 1, 2, 2, 3, 4, e o progressivo é 1 + 2 + 2 + 3 + 4 = 12. Quem pontuou mais cedo tem progressivo maior, porque provavelmente enfrentou os líderes nas rodadas seguintes. Também existe a versão com corte, que ignora a primeira rodada.
 
 ## Média de rating dos adversários
 
-Alguns regulamentos usam a **média de rating dos adversários**, chamada em inglês de ARO. Quem enfrentou adversários com rating médio mais alto fica na frente. É um critério mais comum em torneios com muitos jogadores com rating.
+Alguns regulamentos usam a **média de rating dos adversários**, chamada em inglês de ARO. Quem enfrentou adversários com rating médio mais alto fica na frente. É um critério mais comum em torneios com muitos jogadores com rating. Pelo regulamento da FIDE, os critérios baseados em rating deixam de ser usados quando há jogadores sem rating no torneio, a não ser que o regulamento diga o contrário.
 
 ## E as partidas não jogadas?
 
 Byes, folgas e vitórias por W.O. complicam os desempates. Se uma vitória por W.O. contasse como uma partida comum, um jogador poderia subir no desempate sem ter jogado. Por isso as regras da FIDE tratam as partidas não jogadas de forma especial no cálculo do Buchholz e de outros critérios, para que nem quem recebeu o ponto sem jogar nem seus adversários sejam favorecidos ou prejudicados injustamente.
 
-Os detalhes dessa regra são técnicos e mudaram ao longo dos anos. Para o jogador, o importante é saber que o sistema de emparceiramento e de classificação aplica essas regras automaticamente.
+Na versão em vigor desde 1º de março de 2026, a ideia geral no suíço é esta: no desempate dos **adversários**, um bye ou W.O. conta com o resultado que foi dado (um bye pedido na última rodada, por exemplo, conta como empate); no desempate do **próprio jogador**, cada rodada sem partida vira um jogo contra um adversário fictício, com um limite para não inflar a conta. No todos contra todos, os W.O. contam como partidas normais na maioria dos critérios.
+
+Os detalhes são técnicos e mudaram ao longo dos anos. Para o jogador, o importante é saber que o programa de classificação aplica essas regras automaticamente.
 
 ## Qual ordem de desempate usar
 
-Não existe uma ordem única. Algumas combinações comuns:
+Não existe uma ordem única: o regulamento de desempates da FIDE deixa a escolha da lista para o organizador, que a publica no regulamento do torneio. Algumas combinações comuns:
 
 - **Torneio suíço aberto:** Buchholz Cut 1, Buchholz, Sonneborn-Berger, vitórias.
 - **Torneio todos contra todos:** confronto direto, Sonneborn-Berger, vitórias.
@@ -94,3 +96,7 @@ No Gambito, o organizador escolhe a ordem de desempate do torneio e, quando o to
 - Partidas não jogadas têm tratamento especial para não distorcer a conta.
 
 Com esses conceitos, fica bem mais fácil entender a tabela final de qualquer torneio e explicar o resultado para quem está começando.
+
+## Fontes
+
+- [FIDE: Regulamento de desempates (C.07), em vigor desde 1º de março de 2026](https://handbook.fide.com/chapter/TieBreakRegulations032026) (em inglês)

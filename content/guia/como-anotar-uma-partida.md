@@ -1,7 +1,7 @@
 ---
 title: "Como anotar uma partida de xadrez (notação algébrica)"
 description: Aprenda a notação algébrica em português: nomes das casas, letras das peças, capturas, xeque, roque e promoção, com um exemplo de súmula preenchida.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 7
 ---
@@ -30,7 +30,7 @@ Em português, cada peça é representada pela inicial maiúscula do nome:
 - **C** = cavalo
 - o **peão** não tem letra.
 
-Em livros e programas em inglês, as letras são K (king), Q (queen), R (rook), B (bishop) e N (knight). A lógica é a mesma, só muda a letra. Nos torneios brasileiros, a súmula pode ser preenchida em português.
+Em livros e programas em inglês, as letras são K (king), Q (queen), R (rook), B (bishop) e N (knight). A lógica é a mesma, só muda a letra. As Leis da FIDE permitem usar as letras do próprio idioma, então a súmula pode ser preenchida em português.
 
 ## Como escrever um lance
 
@@ -66,8 +66,11 @@ Na captura en passant, escreve-se como uma captura de peão comum, indicando a c
 - **#** indica xeque-mate: **Dxf7#**
 - **O-O** é o roque pequeno (do lado do rei)
 - **O-O-O** é o roque grande (do lado da dama)
+- **(=)** marca uma oferta de empate, anotada pelos dois jogadores
 
-Na promoção do peão, escreve-se a casa e a peça escolhida: **e8=D** (peão chega a e8 e vira dama). Algumas súmulas aceitam **e8D**.
+Na promoção do peão, escreve-se a casa e, logo depois, a letra da peça escolhida: **e8D** (peão chega a e8 e vira dama). É a forma das Leis da FIDE; muitos livros e programas escrevem **e8=D**.
+
+As Leis da FIDE escrevem os roques com zeros (0-0 e 0-0-0), e muitos livros usam a letra O. As duas formas são entendidas.
 
 ## Quando duas peças podem ir para a mesma casa
 
@@ -141,5 +144,9 @@ Depois do quarto lance das brancas, as pretas estão em xeque-mate. É um bom ex
 
 - Casas: letra da coluna (a a h) + número da fileira (1 a 8), sempre pelo lado das brancas.
 - Peças: R, D, T, B, C; o peão não tem letra.
-- **x** captura, **+** xeque, **#** mate, **O-O** e **O-O-O** roques, **=D** promoção.
+- **x** captura, **+** xeque, **#** mate, **O-O** e **O-O-O** roques, **e8D** (ou e8=D) promoção.
 - Primeiro jogue, depois anote, e confira a súmula no fim.
+
+## Fontes
+
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))
