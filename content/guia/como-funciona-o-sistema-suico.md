@@ -1,7 +1,7 @@
 ---
 title: Como funciona um torneio suíço de xadrez
 description: Entenda o sistema suíço: como as rodadas são emparceiradas, por que você não enfrenta todos e como a classificação é formada rodada a rodada.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 1
 ---
@@ -28,7 +28,7 @@ Mais rodadas deixam a classificação mais justa, porque cada jogador enfrenta a
 
 ## Como a primeira rodada é montada
 
-Antes da primeira rodada, os jogadores são ordenados num **ranking inicial**, normalmente pelo rating (a pontuação que mede a força de cada enxadrista). Quem não tem rating fica depois dos que têm.
+Antes da primeira rodada, os jogadores são ordenados num **ranking inicial**, normalmente pelo rating (a pontuação que mede a força de cada enxadrista); em caso de igualdade, pelo título FIDE e depois pela ordem alfabética. Quem não tem rating costuma ficar depois dos que têm, e o árbitro pode estimar uma força para ele.
 
 Essa lista é dividida ao meio. O primeiro da metade de cima enfrenta o primeiro da metade de baixo, o segundo enfrenta o segundo, e assim por diante. Num torneio com 40 jogadores, o número 1 do ranking joga contra o número 21, o número 2 contra o 22. Por isso é comum ver, na primeira rodada, partidas bem desequilibradas: é proposital, para que os mais fortes não se enfrentem logo de cara.
 
@@ -38,19 +38,19 @@ A partir da segunda rodada, o emparceiramento segue três princípios:
 
 1. **Pontuação parecida.** Os jogadores são separados em grupos de mesma pontuação (todos com 2 pontos, todos com 1,5 e assim por diante) e emparceirados dentro do grupo. Se um grupo tem número ímpar, alguém "desce" ou "sobe" para o grupo vizinho.
 2. **Nunca repetir confronto.** Dois jogadores não se enfrentam duas vezes no mesmo torneio suíço.
-3. **Equilíbrio de cores.** O sistema tenta alternar brancas e pretas e evita que alguém jogue muitas vezes seguidas com a mesma cor. Ao fim do torneio, quase todo mundo terá jogado um número parecido de partidas com cada cor.
+3. **Equilíbrio de cores.** O sistema tenta alternar brancas e pretas. Pelas regras básicas da FIDE, a diferença entre partidas de brancas e de pretas não passa de 2, e ninguém joga três vezes seguidas com a mesma cor (o sistema holandês só abre exceção na última rodada, para quem disputa as primeiras posições). Ao fim do torneio, quase todo mundo terá jogado um número parecido de partidas com cada cor.
 
 Esses princípios às vezes entram em conflito, e as regras oficiais da FIDE definem qual tem prioridade em cada caso. A variante mais usada é o **sistema holandês** (Dutch). Na prática, ninguém monta isso à mão: os árbitros usam programas homologados. No Gambito, o emparceiramento dos torneios organizados no site usa o bbpPairings, uma implementação do sistema holandês.
 
 ## E quando sobra um jogador? O bye
 
-Se o número de jogadores presentes numa rodada for ímpar, alguém fica sem adversário. Esse jogador recebe o **bye**: não joga a rodada e ganha um ponto, como se tivesse vencido. O sistema escolhe para o bye, em geral, um jogador da parte de baixo da classificação, e ninguém recebe bye duas vezes no mesmo torneio.
+Se o número de jogadores presentes numa rodada for ímpar, alguém fica sem adversário. Esse jogador recebe o **bye**: não joga a rodada e ganha um ponto, como se tivesse vencido. Pelas regras da FIDE, o bye vale os pontos de uma vitória, a não ser que o regulamento diga outra coisa. O sistema escolhe para o bye um jogador da parte de baixo da classificação, e quem já recebeu um bye, ou já ganhou uma partida por W.O., não recebe outro.
 
-Existe também a folga pedida: o jogador avisa antes que não poderá jogar uma rodada (por viagem ou compromisso). Nesse caso ele não entra no emparceiramento daquela rodada e recebe a pontuação prevista no regulamento, que costuma ser zero ou meio ponto. Vale conferir o regulamento de cada torneio.
+Existe também a folga pedida: o jogador avisa antes que não poderá jogar uma rodada (por viagem ou compromisso). Nesse caso ele não entra no emparceiramento daquela rodada e recebe a pontuação prevista no regulamento. Pelas regras gerais da FIDE, é zero, a não ser que o regulamento preveja outro valor (meio ponto é comum). Vale conferir o regulamento de cada torneio.
 
 ## W.O.: quando alguém não comparece
 
-Se um jogador não aparece para a partida dentro do tempo de tolerância, o adversário vence por **W.O.** (walkover). Quem falta sem avisar normalmente é retirado das rodadas seguintes, para não prejudicar outros jogadores com novos W.O. Se você souber que vai faltar, avise o organizador ou o árbitro o quanto antes.
+Se um jogador não aparece para a partida dentro do tempo de tolerância, o adversário vence por **W.O.** (walkover). Muitos regulamentos retiram das rodadas seguintes quem falta sem avisar, para não prejudicar outros jogadores com novos W.O. Se você souber que vai faltar, avise o organizador ou o árbitro o quanto antes.
 
 ## Empatou em pontos? Entram os desempates
 
@@ -88,3 +88,10 @@ O suíço não é perfeito. Como cada um enfrenta só uma parte dos inscritos, d
 - Pontuações iguais no fim são separadas pelos desempates do regulamento.
 
 Entendendo essas regras, fica muito mais fácil acompanhar um torneio, seja jogando, torcendo por um filho ou organizando o evento.
+
+## Fontes
+
+- [FIDE: Regras básicas dos sistemas suíços (C.04.1)](https://handbook.fide.com/chapter/C0401202507) (em inglês)
+- [FIDE: Regras gerais para torneios suíços (C.04.2)](https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602) (em inglês)
+- [FIDE: Sistema holandês (C.04.3)](https://handbook.fide.com/chapter/C0403202602) (em inglês)
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))

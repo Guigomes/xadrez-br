@@ -1,7 +1,7 @@
 ---
 title: "Todos contra todos ou suíço: qual formato escolher para o seu torneio"
 description: Compare o todos contra todos e o sistema suíço em número de rodadas, justiça do resultado e duração, e veja quando vale misturar os dois por categoria.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 8
 ---
@@ -33,7 +33,7 @@ Existe ainda o **todos contra todos em dois turnos** (ida e volta), em que cada 
 
 ### Desempates usuais
 
-Como todos enfrentam os mesmos adversários, o Buchholz não diferencia ninguém. Os critérios mais usados são o **confronto direto**, o **Sonneborn-Berger** (que valoriza vitórias contra os mais bem colocados) e o **número de vitórias**. Veja os detalhes em [Desempates no xadrez](/guia/desempates-no-xadrez).
+Como todos enfrentam os mesmos adversários, o Buchholz não diferencia ninguém. Os critérios mais usados são o **confronto direto**, o **Sonneborn-Berger** (que valoriza vitórias contra os mais bem colocados) e o **número de vitórias**. Pelo regulamento de desempates da FIDE, no todos contra todos as vitórias e derrotas por W.O. contam como partidas normais na maioria dos critérios. Veja os detalhes em [Desempates no xadrez](/guia/desempates-no-xadrez).
 
 ## Sistema suíço
 
@@ -104,3 +104,8 @@ Existem outros formatos, menos comuns em torneios abertos:
 - **Suíço:** escala para centenas de jogadores em poucas rodadas, com partidas equilibradas e desempates para separar empatados.
 - Escolha pelo número de jogadores, pelo tempo disponível e pelo público.
 - Em eventos com categorias de tamanhos diferentes, misturar formatos por grupo costuma ser a melhor solução.
+
+## Fontes
+
+- [FIDE: Regulamento de desempates (C.07), em vigor desde 1º de março de 2026](https://handbook.fide.com/chapter/TieBreakRegulations032026) (em inglês)
+- [FIDE: Regras básicas dos sistemas suíços (C.04.1)](https://handbook.fide.com/chapter/C0401202507) (em inglês)

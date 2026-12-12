@@ -1,7 +1,7 @@
 ---
 title: "Rating CBX e FIDE: o que são e como conseguir o seu"
 description: O que é rating no xadrez, a diferença entre o rating da CBX e o da FIDE, como o número sobe e desce e o caminho para ter o seu primeiro rating.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 3
 ---
@@ -31,31 +31,35 @@ A FIDE mantém um rating internacional para três ritmos de jogo, cada um com se
 
 Um jogador pode ter rating FIDE num ritmo e não ter em outro. Para entender a diferença entre os ritmos, veja o artigo [Ritmos de jogo: clássico, rápido e blitz](/guia/ritmos-de-jogo-classico-rapido-blitz).
 
-Só contam para o rating FIDE as partidas de torneios **registrados na FIDE** para aquele ritmo, e só contra adversários que também tenham rating FIDE ou estejam participando do cálculo para obter o primeiro rating. Um torneio "vale rating FIDE" quando o organizador cumpre as exigências e registra o evento por meio da federação nacional.
+Só contam para o rating FIDE as partidas de torneios **registrados na FIDE** para aquele ritmo, e, para quem já tem rating, só as partidas contra adversários que também tenham rating FIDE. Um torneio "vale rating FIDE" quando o organizador cumpre as exigências e registra o evento por meio da federação nacional.
 
 ### Como conseguir o primeiro rating FIDE
 
 Para aparecer na lista da FIDE, o jogador precisa:
 
-1. ter um **ID FIDE**, obtido por meio da federação do seu país (no Brasil, pela CBX, normalmente quando o jogador participa do primeiro torneio que vale rating FIDE);
+1. ter um **ID FIDE**, registrado por meio da federação do seu país (no Brasil, a CBX). Se tiver dúvida sobre como conseguir o seu, pergunte ao organizador do torneio ou à CBX;
 2. jogar partidas em torneios válidos para rating FIDE contra adversários com rating;
 3. atingir o número mínimo de partidas contra adversários com rating e um resultado mínimo exigido pelo regulamento da FIDE.
 
-<!-- conferir: número mínimo de partidas (5, desde 2024) e piso de rating inicial (1400, desde março de 2024) no regulamento de rating da FIDE em vigor -->
-As regras atuais da FIDE exigem resultados contra um número mínimo de adversários com rating, e o primeiro rating publicado parte de um valor mínimo definido pela FIDE. Essas regras passaram por mudanças recentes, então vale consultar o regulamento em vigor no site da FIDE ou perguntar ao árbitro do torneio.
+Pelo regulamento de rating da FIDE em vigor desde março de 2024, o primeiro rating sai quando o jogador soma **pelo menos 5 partidas contra adversários com rating FIDE**, que podem vir de torneios diferentes disputados num período de até 26 meses. O rating inicial é de no mínimo 1400 e no máximo 2200. Se o jogador fizer zero ponto no primeiro torneio, esse torneio é desconsiderado. As regras são as mesmas no rápido e no blitz, cada um com sua própria lista.
 
 ### Velocidade das mudanças: o fator K
 
-No Elo, o quanto o rating muda depende do **fator K**. Jogadores novos e jovens têm K mais alto, então o número deles se ajusta mais rápido, para refletir a evolução natural de quem está aprendendo. Jogadores experientes e de rating alto têm K menor, e o número muda mais devagar.
+No Elo, o quanto o rating muda depende do **fator K**. Na FIDE, o K é:
+
+- **40** para quem é novo na lista, até completar 30 partidas, e para jogadores até o fim do ano em que fazem 18 anos, enquanto o rating estiver abaixo de 2300;
+- **20** para os demais com rating abaixo de 2400;
+- **10** para quem já chegou a 2400.
+
+Por isso o rating de crianças e iniciantes se ajusta mais rápido, acompanhando a evolução natural de quem está aprendendo.
 
 ## Rating CBX
 
 A CBX mantém o rating nacional brasileiro, também baseado no sistema Elo e também separado por ritmo. Ele é calculado a partir dos torneios **homologados pela CBX**, que podem ser estaduais, regionais ou nacionais.
 
-Para ter rating CBX, o jogador precisa estar **cadastrado na CBX**, com um ID CBX, e participar de torneios homologados. Em geral, o cadastro é feito por intermédio da federação estadual ou diretamente no sistema da CBX, e muitos torneios exigem o ID CBX já na inscrição.
+Para ter rating CBX, o jogador precisa estar **cadastrado na CBX**, com um ID CBX, e participar de torneios homologados. O cadastro é feito no próprio site da CBX, informando o estado em que o jogador pratica xadrez. Depois que a CBX confirma o cadastro, a taxa é emitida no mesmo site. Nos torneios homologados, o jogador precisa estar em dia com o cadastro, e muitos torneios pedem o ID CBX já na inscrição.
 
-<!-- conferir: forma atual de cadastro na CBX, se há anuidade/taxa e valores, e se a vinculação passa obrigatoriamente pela federação estadual -->
-Dependendo da situação, pode haver anuidade ou taxa de cadastro. As regras e os valores mudam de tempos em tempos e variam conforme a federação estadual, então confirme no site da CBX ou com a federação do seu estado antes do torneio.
+O valor da taxa não aparece na página de cadastro e pode mudar de um ano para outro, então confirme no site da CBX ou com a federação do seu estado antes do torneio.
 
 ### CBX e FIDE são números diferentes
 
@@ -79,7 +83,7 @@ Pode. A maioria dos torneios abertos e escolares aceita jogadores sem rating. El
 
 ### Em quanto tempo o rating sai?
 
-As listas de rating são publicadas periodicamente pelas federações. Depois de um torneio válido, a atualização aparece na lista seguinte, desde que o torneio tenha sido enviado e processado. O organizador e o árbitro são responsáveis por enviar o resultado.
+A FIDE publica uma lista nova no dia 1º de cada mês, e a CBX também publica listas periódicas. Depois de um torneio válido, a atualização aparece na lista seguinte, desde que o torneio tenha sido enviado e processado. O organizador e o árbitro são responsáveis por enviar o resultado.
 
 ### O rating de sites de xadrez online vale?
 
@@ -96,3 +100,10 @@ Faz parte. Todo jogador oscila. Para crianças e iniciantes, o mais importante �
 - A CBX mantém o rating nacional, calculado a partir de torneios homologados no Brasil.
 - Para ter rating, é preciso estar cadastrado (ID CBX, ID FIDE) e jogar torneios válidos contra adversários com rating.
 - Regras de cadastro, taxas e mínimos mudam com o tempo: confira sempre com a CBX, a federação estadual ou o árbitro do torneio.
+
+## Fontes
+
+- [FIDE: Regulamento de rating (clássico), em vigor desde 1º de março de 2024](https://handbook.fide.com/chapter/B022024) (em inglês)
+- [FIDE: Regulamento de rating de rápido e blitz, em vigor desde 1º de março de 2024](https://handbook.fide.com/chapter/B02RBRegulations2024) (em inglês)
+- [CBX: Cadastro de jogadores](https://www.cbx.org.br/cadastro)
+- [CBX: Caderno de Encargos e apêndices (Comunicado nº 001/2026)](https://www.cbx.org.br/comunicado/4346/comunicado-cbx-n-0012026-caderno-de-encargos-e-apendices)

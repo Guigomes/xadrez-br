@@ -1,7 +1,7 @@
 ---
 title: "Ritmos de jogo no xadrez: clássico, rápido e blitz"
 description: O que significam 90+30, 15+10 e 3+2, como funciona o incremento e a diferença entre partidas clássicas, rápidas e blitz em torneios oficiais.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 5
 ---
@@ -10,7 +10,7 @@ Todo regulamento de torneio de xadrez informa o **ritmo de jogo**: quanto tempo 
 
 ## O relógio de xadrez
 
-Em torneios, cada jogador tem um tempo total controlado por um **relógio de xadrez**, com dois mostradores. Depois de fazer o lance, o jogador aperta o botão do seu lado: o seu tempo para e o do adversário começa a correr. Se o tempo de alguém acabar, ele perde a partida, a não ser que o adversário não tenha material suficiente para dar mate. Nesse caso, a partida termina empatada.
+Em torneios, cada jogador tem um tempo total controlado por um **relógio de xadrez**, com dois mostradores. Depois de fazer o lance, o jogador aperta o botão do seu lado: o seu tempo para e o do adversário começa a correr. Se o tempo de alguém acabar, ele perde a partida, a não ser que o adversário não consiga dar mate com nenhuma sequência de lances legais (por exemplo, quando só tem o rei). Nesse caso, a partida termina empatada.
 
 Os relógios digitais permitem configurar dois elementos:
 
@@ -35,13 +35,13 @@ As Leis do Xadrez da FIDE classificam as partidas pelo tempo total previsto para
 
 ### Blitz
 
-Partidas em que cada jogador tem **até 10 minutos** no total, considerando os 60 lances. Exemplos: 3+2, 5+0, 5+3.
+Partidas em que cada jogador tem **até 10 minutos** no total, considerando os 60 lances. Exemplos: 3+2, 5+0, 5+3. Para valer rating FIDE de blitz, o total precisa passar de 3 minutos: um 3+0 não vale rating, um 3+2 vale.
 
 Características:
 
 - muito rápidas, terminam em poucos minutos;
 - exigem reflexos e conhecimento de padrões;
-- os jogadores não anotam os lances;
+- as Leis do Xadrez não exigem anotar os lances;
 - erros são frequentes, o que torna o jogo divertido e imprevisível.
 
 ### Rápido
@@ -52,7 +52,7 @@ Características:
 
 - é o ritmo mais comum em torneios escolares, infantis e de um dia só;
 - dá tempo para pensar, mas sem a longa duração do clássico;
-- em geral, não é obrigatório anotar os lances;
+- as Leis do Xadrez não exigem anotar os lances (o jogador pode pedir uma súmula ao árbitro, se quiser);
 - permite várias rodadas num único dia.
 
 Exemplo: no 15+10, a conta dá 15 + (60 × 10 segundos = 10 minutos) = 25 minutos por jogador, dentro da faixa de rápido.
@@ -64,11 +64,10 @@ Partidas com **60 minutos ou mais** por jogador, no total. Exemplos: 60+30, 90+3
 Características:
 
 - partidas longas, que podem durar quatro horas ou mais;
-- **é obrigatório anotar os lances** na súmula (com exceções quando o tempo fica muito curto, conforme as regras);
+- **é obrigatório anotar os lances** na súmula, com uma exceção: quem tem menos de 5 minutos no relógio, num ritmo sem incremento de 30 segundos ou mais, pode parar de anotar até o fim daquele período;
 - exigem concentração prolongada e preparo físico;
 - é o ritmo dos campeonatos mais tradicionais, como os brasileiros absolutos e os títulos internacionais.
 
-<!-- conferir: limites exatos das categorias nas Leis do Xadrez da FIDE em vigor (blitz ≤ 10 min; rápido > 10 e < 60; clássico ≥ 60) -->
 
 ## Por que o ritmo importa
 
@@ -90,11 +89,9 @@ Para torneios escolares, o ritmo rápido costuma ser o ideal: as crianças jogam
 
 Algumas regras se aplicam de forma diferente:
 
-- **Anotação dos lances**: obrigatória no clássico, em geral dispensada no rápido e no blitz.
-- **Lance ilegal**: no clássico e no rápido, a punição costuma ser tempo extra para o adversário e, na reincidência, derrota; no blitz, as regras são mais rígidas.
-- **Arbitragem**: em partidas rápidas e blitz, o árbitro acompanha várias mesas ao mesmo tempo, e muitas situações dependem de o jogador reclamar na hora.
-
-<!-- conferir: punições de lance ilegal por ritmo no texto atual das Leis do Xadrez (artigo 7.5 e apêndices A e B) -->
+- **Anotação dos lances**: obrigatória no clássico e não exigida pelas Leis no rápido e no blitz.
+- **Lance ilegal**: no clássico, o primeiro lance ilegal dá 2 minutos a mais ao adversário; no rápido e no blitz, 1 minuto. Nos três ritmos, o segundo lance ilegal do mesmo jogador dá derrota.
+- **Arbitragem**: no rápido e no blitz, o árbitro acompanha várias mesas ao mesmo tempo. Ele corrige um lance ilegal se o vir antes de o adversário jogar; se não vir, o adversário precisa reclamar antes de fazer o próprio lance, e depois disso o lance fica valendo. A queda de bandeira, o árbitro anuncia quando vê.
 
 ## Qual ritmo escolher
 
@@ -109,3 +106,8 @@ Algumas regras se aplicam de forma diferente:
 - **Blitz**: até 10 minutos; **rápido**: mais de 10 e menos de 60; **clássico**: 60 minutos ou mais.
 - Cada ritmo tem seu próprio rating e algumas regras próprias.
 - O rápido é o mais usado em torneios escolares e de um dia só.
+
+## Fontes
+
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))
+- [FIDE: Regulamento de rating de rápido e blitz, em vigor desde 1º de março de 2024](https://handbook.fide.com/chapter/B02RBRegulations2024) (em inglês)

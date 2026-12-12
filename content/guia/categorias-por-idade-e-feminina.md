@@ -1,7 +1,7 @@
 ---
 title: "Categorias por idade (Sub-8, Sub-10…) e classificação feminina"
 description: Entenda como funcionam as categorias Sub-8, Sub-10 e outras, como a idade é contada, o que é a classificação feminina e a diferença entre categoria e grupo.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 10
 ---
@@ -12,7 +12,7 @@ Em quase todo torneio de xadrez com crianças e jovens, a classificação é div
 
 "Sub" vem de "abaixo de". **Sub-10** é a categoria dos jogadores com menos de 10 anos. A dúvida comum é: menos de 10 anos **em que data**?
 
-Em xadrez, a referência mais usada é o **ano de nascimento**, e não o dia do aniversário. Nas competições da FIDE, a idade é considerada em 1º de janeiro do ano do torneio: um jogador é "Sub-10" naquele ano se ainda não tinha completado 10 anos em 1º de janeiro. Na prática, isso significa que todas as crianças nascidas no mesmo ano ficam na mesma categoria durante o ano inteiro, independentemente do mês de aniversário.
+Em xadrez, a referência mais usada é o **ano de nascimento**, e não o dia do aniversário. Nas competições da FIDE, vale a idade antes de 1º de janeiro do ano do torneio: um jogador é "Sub-10" naquele ano se não tinha completado 10 anos antes de 1º de janeiro. Na prática, isso significa que todas as crianças nascidas no mesmo ano ficam na mesma categoria durante o ano inteiro, independentemente do mês de aniversário.
 
 Exemplo para um torneio em 2026, seguindo essa regra:
 
@@ -20,9 +20,8 @@ Exemplo para um torneio em 2026, seguindo essa regra:
 - **Sub-10**: nascidos em 2016 ou 2017;
 - **Sub-12**: nascidos em 2014 ou 2015.
 
-<!-- conferir: regra de corte por ano de nascimento usada pela CBX/FIDE em competições de base e se as faixas são exclusivas (Sub-10 = 2016–2017) ou acumulativas (Sub-10 = 2016 em diante) -->
 
-Cada regulamento define as faixas que valem para aquele evento. Alguns torneios usam faixas de dois em dois anos (Sub-8, Sub-10, Sub-12…); outros usam faixas anuais (Sub-7, Sub-8, Sub-9…), principalmente nos campeonatos de base. Confira sempre a tabela de anos de nascimento no regulamento.
+Cada regulamento define as faixas que valem para aquele evento. Alguns torneios usam faixas de dois em dois anos (Sub-8, Sub-10, Sub-12…); outros usam faixas anuais (Sub-7, Sub-8, Sub-9…), principalmente nos campeonatos de base. Nos campeonatos nacionais de base da CBX, por exemplo, as faixas mudam conforme o ano: em anos pares há Sub-6, Sub-8, Sub-10 e Sub-12; em anos ímpares, Sub-7, Sub-9 e Sub-11. Confira sempre a tabela de anos de nascimento no regulamento.
 
 ## Faixas exclusivas ou acumulativas
 
@@ -31,7 +30,7 @@ Um detalhe que muda bastante o resultado:
 - **Faixas exclusivas:** cada jogador pertence a uma única categoria, a da sua idade. Uma criança de 9 anos concorre só no Sub-10.
 - **Faixas acumulativas:** uma criança mais nova também pode concorrer nas categorias acima. Uma criança de 7 anos que jogou muito bem poderia ser premiada no Sub-10, porque também tem "menos de 10 anos".
 
-A maioria dos torneios escolares usa faixas exclusivas, mais simples de entender. Se houver possibilidade de um jogador aparecer em mais de uma classificação, o regulamento deve dizer se ele pode **acumular prêmios** ou se recebe apenas o maior.
+Muitos torneios escolares usam faixas exclusivas, mais simples de entender. Se houver possibilidade de um jogador aparecer em mais de uma classificação, o regulamento deve dizer se ele pode **acumular prêmios** ou se recebe apenas o maior.
 
 ## Categoria não é o mesmo que grupo de jogo
 
@@ -92,3 +91,8 @@ Depende do regulamento. Alguns torneios permitem que o jogador escolha jogar num
 - Categoria (com quem disputa prêmio) não é o mesmo que grupo (contra quem joga).
 - A classificação feminina é um ranking adicional das jogadoras, que podem jogar normalmente no torneio misto.
 - Data de nascimento e sexo corretos na inscrição evitam a categoria errada.
+
+## Fontes
+
+- [FIDE: Regulamento das competições mundiais Sub-8, Sub-10 e Sub-12 (2026)](https://events.fide.com/wp-content/uploads/2026/08/World-CH-U8-12.pdf) (em inglês, PDF)
+- [CBX: Caderno de Encargos e apêndices (Comunicado nº 001/2026)](https://www.cbx.org.br/comunicado/4346/comunicado-cbx-n-0012026-caderno-de-encargos-e-apendices)

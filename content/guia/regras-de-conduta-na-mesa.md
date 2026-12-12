@@ -1,7 +1,7 @@
 ---
 title: "Regras de conduta na mesa: toque-mexe, relógio e anotação"
 description: Peça tocada é peça jogada, como usar o relógio, quando anotar, como oferecer empate e o que fazer se algo der errado durante uma partida de torneio.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 6
 ---
@@ -10,13 +10,11 @@ Jogar xadrez em casa e jogar num torneio são experiências diferentes. No torne
 
 ## Antes da partida
 
-- **Chegue no horário.** O regulamento define uma tolerância de atraso. Quem chega depois dela perde a partida por W.O.
+- **Chegue no horário.** O regulamento define a tolerância de atraso. Se ele não disser nada, vale a regra da FIDE: tolerância zero, e quem não está na mesa no início da rodada perde por W.O., a não ser que o árbitro decida de outra forma.
 - **Confira a mesa e a cor.** Brancas ficam do lado indicado no emparceiramento. Se você sentar do lado errado e a partida começar, o árbitro decide como corrigir.
 - **Confira o tabuleiro.** A casa do canto direito de cada jogador deve ser branca, e a dama fica na casa da própria cor (dama branca na casa branca, dama preta na casa preta).
 - **Cumprimente o adversário.** O aperto de mão antes e depois da partida é tradição e sinal de respeito.
-- **Desligue o celular.** Na maioria dos torneios, o jogador não pode ter celular ligado com ele na área de jogo. Se o aparelho tocar ou for usado durante a partida, a punição pode ser a perda da partida.
-
-<!-- conferir: regra de celular desligado vs. proibição de portar (art. 11.3 das Leis da FIDE e regulamento do torneio) -->
+- **Deixe o celular de fora.** Pelas Leis da FIDE, o jogador não pode ter celular nem outro aparelho eletrônico na área de jogo, a não ser que o regulamento permita deixá-lo totalmente desligado numa bolsa, num lugar combinado com o árbitro. Se ficar evidente que o jogador está com o aparelho, ele perde a partida (o regulamento pode prever uma punição mais leve).
 
 ## Peça tocada, peça jogada
 
@@ -34,11 +32,9 @@ Encostar sem querer, por exemplo esbarrando com a manga, não obriga a mover a p
 
 Um lance ilegal é aquele que as regras não permitem: mover o rei para uma casa atacada, deixar o próprio rei em xeque, mover uma peça de forma errada.
 
-Se um lance ilegal for completado (o jogador soltou a peça e apertou o relógio), a posição volta a como estava antes do lance ilegal e o jogo continua. Além disso, o adversário costuma receber tempo extra no relógio. Se o mesmo jogador fizer um segundo lance ilegal na partida, em geral ele perde.
+Se um lance ilegal for completado (o jogador soltou a peça e apertou o relógio), a posição volta a como estava antes do lance ilegal e o jogo continua. Além disso, o adversário recebe tempo extra: 2 minutos no clássico e 1 minuto no rápido e no blitz. Se o mesmo jogador completar um segundo lance ilegal na partida, ele perde (a não ser que o adversário não consiga mais dar mate de jeito nenhum; aí é empate).
 
-As punições exatas variam entre partidas clássicas, rápidas e blitz. Em partidas rápidas e blitz, é comum que o árbitro só intervenha se o adversário reclamar. Por isso é importante saber o que fazer: parar o relógio e chamar o árbitro.
-
-<!-- conferir: tempo extra e reincidência para lance ilegal por ritmo (art. 7.5.5 e apêndices A/B das Leis da FIDE) -->
+No rápido e no blitz, o árbitro corrige o lance ilegal se o vir antes de o adversário jogar. Se ele não vir, o adversário precisa reclamar antes de fazer o próprio lance; depois disso, o lance ilegal fica valendo. Por isso é importante saber o que fazer: parar o relógio e chamar o árbitro.
 
 ## O relógio
 
@@ -46,7 +42,7 @@ As punições exatas variam entre partidas clássicas, rápidas e blitz. Em part
 - **Não deixe a mão em cima do relógio** nem fique com o dedo perto do botão.
 - **Não bata no relógio com força.** Relógio é equipamento, não instrumento de pressão psicológica.
 - **Só pare o relógio para chamar o árbitro.** Parar o relógio sem motivo pode ser punido.
-- **Seu tempo é sua responsabilidade.** Se o seu tempo acabar, você perde, a menos que o adversário não tenha material suficiente para dar mate. O árbitro pode apontar a queda de tempo, mas em muitos torneios cabe ao jogador reclamar.
+- **Seu tempo é sua responsabilidade.** Se o seu tempo acabar, você perde, a menos que o adversário não consiga dar mate com nenhuma sequência de lances legais (aí é empate). O árbitro anuncia a queda de bandeira quando a vê, e o adversário também pode reclamar.
 
 ## Anotação dos lances
 
@@ -60,9 +56,9 @@ Algumas regras práticas:
 
 - o lance deve ser feito no tabuleiro **antes** de ser anotado (não vale escrever primeiro e depois decidir);
 - a súmula não pode ser usada para anotar ideias, variantes ou lembretes;
-- com pouco tempo no relógio, as regras permitem parar de anotar em certas situações.
+- quem tem menos de 5 minutos no relógio, num ritmo sem incremento de 30 segundos ou mais, pode parar de anotar até o fim daquele período.
 
-Em partidas rápidas e blitz, a anotação normalmente não é obrigatória. Para aprender a anotar, veja [Como anotar uma partida](/guia/como-anotar-uma-partida).
+Em partidas rápidas e blitz, as Leis não exigem anotação. Para aprender a anotar, veja [Como anotar uma partida](/guia/como-anotar-uma-partida).
 
 ## Oferecendo empate
 
@@ -72,7 +68,7 @@ A forma correta de oferecer empate é:
 2. dizer claramente "ofereço empate";
 3. apertar o relógio.
 
-O adversário pode aceitar, recusar dizendo "não" ou simplesmente fazendo o próximo lance. Oferecer empate várias vezes seguidas para incomodar o adversário é considerado conduta inadequada. Alguns torneios proíbem acordos de empate antes de um número mínimo de lances; veja o regulamento.
+O adversário pode aceitar, recusar dizendo "não" ou simplesmente tocar numa peça para jogar. A oferta não pode ser retirada, e os dois anotam na súmula o sinal (=). Oferecer empate várias vezes seguidas para incomodar o adversário é considerado conduta inadequada. Alguns torneios proíbem acordos de empate antes de um número mínimo de lances; veja o regulamento.
 
 ## Silêncio e comportamento
 
@@ -103,3 +99,7 @@ No fim da partida, os dois jogadores conferem o resultado e, quando há súmula,
 - No ritmo clássico, anote todos os lances depois de jogá-los.
 - Ofereça empate depois de fazer o lance e antes de apertar o relógio.
 - Em caso de dúvida, pare o relógio e chame o árbitro. Nunca discuta com o adversário.
+
+## Fontes
+
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))

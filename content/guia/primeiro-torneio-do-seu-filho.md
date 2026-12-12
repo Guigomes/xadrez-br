@@ -1,7 +1,7 @@
 ---
 title: "Primeiro torneio de xadrez do seu filho: guia para pais"
 description: O que levar, como funciona o dia, como ler o emparceiramento e como apoiar seu filho antes, durante e depois das partidas no primeiro torneio de xadrez.
-updated: 2026-12-11
+updated: 2026-12-12
 draft: true
 order: 4
 ---
@@ -19,7 +19,7 @@ Leia o regulamento. Ele informa:
 - os horários de cada rodada;
 - o ritmo de jogo (quanto tempo cada jogador tem);
 - as categorias e a premiação;
-- a tolerância de atraso, ou seja, quanto tempo depois do início a criança ainda pode chegar sem perder a partida.
+- a tolerância de atraso, ou seja, quanto tempo depois do início a criança ainda pode chegar sem perder a partida (se o regulamento não disser nada, a regra da FIDE é tolerância zero).
 
 ### Converse com a criança
 
@@ -45,7 +45,7 @@ Se a criança nunca jogou com relógio de xadrez, vale praticar em casa ou no cl
 - **Algo para passar o tempo** entre as rodadas: livro, jogo de cartas, um tabuleiro para analisar com amigos.
 - **Paciência.** Haverá intervalos entre as rodadas, que variam conforme as partidas terminam.
 
-Celular dentro da sala de jogo costuma ser proibido para os jogadores. Em muitos torneios, um celular que toca ou é usado durante a partida pode significar derrota. Se a criança tiver celular, combine que ele fica com você.
+Pelas Leis da FIDE, o jogador não pode ter celular na área de jogo, a não ser que o regulamento permita deixá-lo totalmente desligado numa bolsa. Se ficar evidente que a criança está com o aparelho, a punição pode ser a derrota. Se a criança tiver celular, combine que ele fica com você.
 
 ## No dia do torneio
 
@@ -118,3 +118,7 @@ Muitos torneios infantis premiam por categoria de idade, e alguns têm classific
 - Valorize o esforço e deixe a análise detalhada para depois.
 
 O primeiro torneio raramente é o melhor resultado de um enxadrista, mas pode ser o começo de um hábito que ensina concentração, paciência e respeito ao adversário.
+
+## Fontes
+
+- [FIDE: Leis do Xadrez, em vigor desde 1º de janeiro de 2023](https://handbook.fide.com/chapter/E012023) (em inglês; [tradução em português](https://arbiters.fide.com/wp-content/uploads/Publications/VariousContributions/20230101-FIDE_Laws_2023-POR.pdf))
