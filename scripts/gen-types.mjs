@@ -24,7 +24,19 @@ const migrationFile = process.argv[2] === '--migration' ? process.argv[3] : unde
 if (process.argv[2] && (!migrationFile || !/^\d+_[a-z0-9_]+\.sql$/.test(migrationFile))) {
   throw new Error('Uso: gen-types.mjs [--migration <arquivo.sql de supabase/migrations>]');
 }
-const from = process.env.TYPEGEN_FROM ? resolve(process.env.TYPEGEN_FROM) : join(here, '..');
+// Sem TYPEGEN_FROM: usa o próprio projeto se tiver o @supabase/typegen, senão
+// a pasta irmã ../pgtool (onde ele fica instalado nesta máquina).
+function pickTypegenDir() {
+  if (process.env.TYPEGEN_FROM) return resolve(process.env.TYPEGEN_FROM);
+  for (const dir of [join(here, '..'), join(here, '..', '..', 'pgtool')]) {
+    try {
+      createRequire(join(dir, 'package.json')).resolve('@supabase/typegen');
+      return dir;
+    } catch {}
+  }
+  return join(here, '..');
+}
+const from = pickTypegenDir();
 const req = createRequire(join(from, 'package.json'));
 const { Client } = req('pg');
 const typegen = req('@supabase/typegen');

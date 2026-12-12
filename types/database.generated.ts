@@ -4039,7 +4039,7 @@ export type Database = {
           checkin_enabled: boolean
           checkin_opens_at: string | null
           chief_arbiter: string | null
-          city: string
+          city: string | null
           classification_dimensions: string[]
           created_at: string
           created_by: string
@@ -4059,7 +4059,7 @@ export type Database = {
           max_participants: number | null
           mode: Database["public"]["Enums"]["tournament_mode"]
           name: string
-          organizer_name: string
+          organizer_name: string | null
           pairing_mode: Database["public"]["Enums"]["pairing_mode"]
           pairing_split: string | null
           premium_since: string | null
@@ -4077,8 +4077,9 @@ export type Database = {
           show_city_ranking: boolean
           slug: string
           start_date: string
+          start_date_pending: boolean
           start_time: string | null
-          state: string
+          state: string | null
           status: Database["public"]["Enums"]["tournament_status"]
           tiebreak_order: string[]
           time_control: string
@@ -4323,6 +4324,7 @@ export type Database = {
           rounds_count: number
           slug: string
           start_date: string
+          start_date_pending: boolean
           state: string
           status: Database["public"]["Enums"]["tournament_status"]
           time_control: string
