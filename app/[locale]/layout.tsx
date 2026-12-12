@@ -28,6 +28,10 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-geist-sans' });
 const ChatWidget = dynamic(() =>
   import('@/components/chat/chat-widget').then((m) => m.ChatWidget)
 );
+// Boas-vindas do primeiro login (some sozinho para visitante e conta que já viu).
+const WelcomeModal = dynamic(() =>
+  import('@/components/onboarding/welcome-modal').then((m) => m.WelcomeModal)
+);
 
 // Um param por locale — habilita geração estática das rotas de cada idioma
 // em vez de tudo cair em SSR dinâmico. Ver docs/plano-i18n.md §2.2.
@@ -131,6 +135,7 @@ export default async function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer showGuide={hasPublishedArticles()} />
             <ChatWidget initialUser={initialUser} />
+            <WelcomeModal />
           </Providers>
         </NextIntlClientProvider>
         <PwaRegister />

@@ -49,6 +49,8 @@ export interface UserProfile {
   teacher_since: string | null;
   created_at: string;
   updated_at: string;
+  /** Popup de boas-vindas: nulo = ainda não visto (migration 20261212120000). */
+  welcome_seen_at?: string | null;
 }
 
 export interface Player {
