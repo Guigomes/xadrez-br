@@ -17,6 +17,7 @@ const AD_PATHS = [
   /^\/series\/[^/]+$/,
   /^\/noticias(\/[^/]+)?$/,
   /^\/sobre$/,
+  /^\/guia(\/[^/]+)?$/,
 ];
 
 export function adsAllowed(pathname: string): boolean {

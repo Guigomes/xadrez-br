@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { adsAllowed } from '@/components/ads/adsense';
 
 describe('adsense only on content pages', () => {
-  it.each(['/', '/torneios', '/torneios/copa-2026', '/en/torneios/copa-2026', '/es', '/sobre', '/noticias/x', '/agenda', '/series/festival'])(
+  it.each(['/', '/torneios', '/torneios/copa-2026', '/en/torneios/copa-2026', '/es', '/sobre', '/noticias/x', '/agenda', '/series/festival', '/guia', '/guia/sistema-suico', '/en/guia/sistema-suico'])(
     'allows %s', (path) => expect(adsAllowed(path)).toBe(true),
   );
   it.each([
