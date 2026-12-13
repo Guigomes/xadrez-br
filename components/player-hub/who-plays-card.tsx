@@ -10,7 +10,7 @@ const DISMISS_KEY = 'gambito:who-plays-dismissed';
  * Boas-vindas de quem ainda não cadastrou nenhum enxadrista na conta: um botão leva ao
  * cadastro (lá se escolhe você ou outra pessoa). Para quem ainda não ligou a área do
  * professor, oferece também essa opção. O × esconde neste navegador; tudo continua em
- * Meus enxadristas e em Configurações.
+ * Meus enxadristas e em Minha conta.
  */
 export function WhoPlaysCard({ showTeacher = false }: { showTeacher?: boolean }) {
   const [hidden, setHidden] = useState(true);

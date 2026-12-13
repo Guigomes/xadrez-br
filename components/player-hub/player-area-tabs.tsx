@@ -12,18 +12,20 @@ export interface PlayerAreaLink { href: string; label: string; menuLabel?: strin
 export function playerAreaLinks(pathname: string, unread = 0, invites = 0): PlayerAreaLink[] {
   return [
     { href: '/minha-area', label: 'Minha área', active: pathname === '/minha-area' },
-    // Torneios que a conta organiza ou arbitra (/admin); o selo conta os convites de equipe pendentes.
-    { href: '/admin', label: 'Meus torneios', active: pathname === '/admin', badge: invites },
+    // Torneios que a conta organiza (/admin).
+    { href: '/admin', label: 'Meus torneios', active: pathname === '/admin' },
     { href: '/minha-area/jogadores', label: 'Enxadristas', menuLabel: 'Meus enxadristas', active: pathname.startsWith('/minha-area/jogadores') },
     { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
     // Alertas (/alertas) e Relatórios (/relatorios) ficam fora das abas até estarem prontos.
     { href: '/grupos', label: 'Professor', menuLabel: 'Área do professor', active: pathname.startsWith('/grupos') },
+    // Convites de equipe e torneios que a conta arbitra; o selo conta os convites pendentes.
+    { href: '/admin/arbitro', label: 'Árbitro', menuLabel: 'Área do árbitro', active: pathname.startsWith('/admin/arbitro'), badge: invites },
   ];
 }
 
 /**
  * Abas da área logada: Minha área · Meus torneios · Enxadristas · Mensagens (com selo de não
- * lidas) · Professor (grupos). Mesmo desenho das abas do torneio. No celular as abas não cabem:
+ * lidas) · Professor (grupos) · Árbitro (com selo de convites). Mesmo desenho das abas do torneio. No celular as abas não cabem:
  * somem e as mesmas seções ficam no menu ☰ do cabeçalho ("Sua área").
  */
 export function PlayerAreaTabs() {
