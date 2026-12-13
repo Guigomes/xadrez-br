@@ -2,7 +2,7 @@
 title: Como organizar um torneio escolar de xadrez
 description: Passo a passo para organizar um torneio escolar de xadrez - planejamento, material, categorias, inscrições, arbitragem, cronograma e premiação.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 9
 ---
 

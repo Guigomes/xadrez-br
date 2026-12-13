@@ -2,7 +2,7 @@
 title: "Regras de conduta na mesa: toque-mexe, relógio e anotação"
 description: Peça tocada é peça jogada, como usar o relógio, quando anotar, como oferecer empate e o que fazer se algo der errado durante uma partida de torneio.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 6
 ---
 

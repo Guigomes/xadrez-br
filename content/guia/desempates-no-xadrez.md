@@ -2,7 +2,7 @@
 title: "Desempates no xadrez: Buchholz, Sonneborn-Berger e outros"
 description: Por que dois jogadores com os mesmos pontos ficam em posições diferentes? Veja como funcionam Buchholz, Sonneborn-Berger, confronto direto e vitórias.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 2
 ---
 

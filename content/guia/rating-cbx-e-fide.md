@@ -2,7 +2,7 @@
 title: "Rating CBX e FIDE: o que são e como conseguir o seu"
 description: O que é rating no xadrez, a diferença entre o rating da CBX e o da FIDE, como o número sobe e desce e o caminho para ter o seu primeiro rating.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 3
 ---
 

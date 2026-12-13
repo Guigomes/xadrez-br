@@ -2,7 +2,7 @@
 title: "Como anotar uma partida de xadrez (notação algébrica)"
 description: Aprenda a notação algébrica em português: nomes das casas, letras das peças, capturas, xeque, roque e promoção, com um exemplo de súmula preenchida.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 7
 ---
 

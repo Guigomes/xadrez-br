@@ -2,7 +2,7 @@
 title: "Ritmos de jogo no xadrez: clássico, rápido e blitz"
 description: O que significam 90+30, 15+10 e 3+2, como funciona o incremento e a diferença entre partidas clássicas, rápidas e blitz em torneios oficiais.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 5
 ---
 

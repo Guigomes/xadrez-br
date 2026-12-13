@@ -2,7 +2,7 @@
 title: "Todos contra todos ou suíço: qual formato escolher para o seu torneio"
 description: Compare o todos contra todos e o sistema suíço em número de rodadas, justiça do resultado e duração, e veja quando vale misturar os dois por categoria.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 8
 ---
 

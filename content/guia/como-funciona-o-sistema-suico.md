@@ -2,7 +2,7 @@
 title: Como funciona um torneio suíço de xadrez
 description: Entenda o sistema suíço: como as rodadas são emparceiradas, por que você não enfrenta todos e como a classificação é formada rodada a rodada.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 1
 ---
 
