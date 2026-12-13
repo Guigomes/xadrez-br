@@ -6,15 +6,14 @@ import { stripLocale } from '@/i18n/routing';
 
 const ADSENSE_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3737758644488199';
 
-// Páginas com conteúdo do site. A política do AdSense proíbe anúncio em tela sem conteúdo
+// Páginas com texto próprio do site. A política do AdSense proíbe anúncio em tela sem conteúdo
 // (login, conta, inscrição, arbitragem, TV, admin) e o revisor recusa o site inteiro por isso.
-// Subpáginas do torneio são tabelas (noindex): só a visão geral recebe anúncio.
+// Páginas que são só tabela ou lista de dados (visão geral do torneio, lista de torneios, agenda,
+// série) ficam de fora enquanto o site passa pela revisão: o texto do torneio mora na notícia de
+// resumo. Para liberar de novo depois da aprovação, volte `/torneios`, `/torneios/<slug>`,
+// `/agenda` e `/series/<slug>` para a lista.
 const AD_PATHS = [
   /^\/$/,
-  /^\/torneios$/,
-  /^\/torneios\/[^/]+$/,
-  /^\/agenda$/,
-  /^\/series\/[^/]+$/,
   /^\/noticias(\/[^/]+)?$/,
   /^\/sobre$/,
   /^\/guia(\/[^/]+)?$/,

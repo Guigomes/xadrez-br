@@ -53,6 +53,15 @@ export default function AboutPage() {
         </li>
       </ul>
 
+      <h2>Como produzimos o conteúdo</h2>
+      <p>
+        Os artigos do <Link href="/guia">Guia</Link> explicam regras e termos do xadrez de torneio e citam, no fim de
+        cada um, as fontes oficiais (como as Leis do Xadrez e os regulamentos da FIDE e da CBX). Os resumos das{' '}
+        <Link href="/noticias">notícias</Link> são escritos a partir dos dados publicados de cada torneio:
+        classificação, rodadas e resultados. Se você achar um erro em um artigo ou em um resumo, avise pelo{' '}
+        <Link href="/contato">contato</Link> que a correção entra no texto.
+      </p>
+
       <h2>Dados de crianças e adolescentes</h2>
       <p>
         Grande parte dos enxadristas é menor de idade. O site mostra só o necessário para acompanhar o torneio

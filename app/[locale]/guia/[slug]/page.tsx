@@ -45,6 +45,7 @@ export default async function GuiaArticlePage({ params }: Props) {
     description: article.description || undefined,
     dateModified: article.updated ?? undefined,
     inLanguage: 'pt-BR',
+    author: { '@type': 'Organization', name: 'Gambito Torneios', url: siteUrl() },
     mainEntityOfPage: `${siteUrl()}/guia/${article.slug}`,
     publisher: { '@type': 'Organization', name: 'Gambito Torneios', url: siteUrl() },
   };
@@ -64,9 +65,10 @@ export default async function GuiaArticlePage({ params }: Props) {
           {article.draft && (
             <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Rascunho</Badge>
           )}
+          <span className="text-xs text-gray-400 dark:text-gray-500">Por Gambito Torneios</span>
           {article.updated && (
             <span className="text-xs text-gray-400 dark:text-gray-500">
-              Atualizado em {formatDate(article.updated)}
+              · Atualizado em {formatDate(article.updated)}
             </span>
           )}
         </div>
