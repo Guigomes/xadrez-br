@@ -40,8 +40,6 @@ interface Props {
   /** Ficha a editar; sem ela, cria uma nova. */
   player?: AccountPlayer | null;
   defaultRelation?: AccountPlayerRelation;
-  /** Já existe um "eu" na conta (fora esta ficha): a opção "eu" fica desligada. */
-  selfTaken?: boolean;
   /** Rota que cria a ficha (padrão: /api/me/account-players). O grupo do professor cria e já inclui o aluno. */
   endpoint?: string;
   onSaved: (player: AccountPlayer) => void;
@@ -53,8 +51,10 @@ interface Props {
  * enxadrista e preenche o resto, como na inscrição. Aluno novo: o nome sugere enxadristas do
  * cadastro do Gambito.
  */
-export function AccountPlayerForm({ player = null, defaultRelation = 'other', selfTaken = false, endpoint, onSaved, onCancel }: Props) {
-  const [draft, setDraft] = useState<Draft>(() => toDraft(player, selfTaken ? 'other' : defaultRelation));
+export function AccountPlayerForm({ player = null, defaultRelation = 'other', endpoint, onSaved, onCancel }: Props) {
+  // Sem a pergunta "Eu mesmo / sob minha responsabilidade" (não mudava nada): ficha nova é 'other';
+  // a que já é 'self' continua assim ao editar.
+  const [draft, setDraft] = useState<Draft>(() => toDraft(player, defaultRelation));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -153,26 +153,6 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', se
   return (
     <form onSubmit={submit} className="space-y-4">
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
-
-      {draft.relation !== 'student' && <fieldset>
-        <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Quem é?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {([['self', 'Eu mesmo'], ['other', 'Enxadrista sob minha responsabilidade']] as const).map(([value, label]) => {
-            const disabled = value === 'self' && selfTaken;
-            return (
-              <label key={value}
-                className={'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm '
-                  + (draft.relation === value ? 'border-brand-500 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-950/40 dark:text-brand-200' : 'border-gray-300 dark:border-gray-700')
-                  + (disabled ? ' cursor-not-allowed opacity-50' : '')}>
-                <input type="radio" name="relation" value={value} checked={draft.relation === value} disabled={disabled}
-                  onChange={() => set('relation', value)} className="h-4 w-4" />
-                {label}
-              </label>
-            );
-          })}
-        </div>
-        {selfTaken && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sua conta já tem um enxadrista marcado como “eu”.</p>}
-      </fieldset>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

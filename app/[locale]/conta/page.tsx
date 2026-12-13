@@ -106,7 +106,7 @@ export default function AccountPage() {
       <div className="card mt-4 p-5">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Área do árbitro</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          É árbitro? Avise o organizador que você já tem conta no Gambito: ele envia um convite, que aparece na área do árbitro.
+          É árbitro? Peça ao organizador do torneio que convide você pelo nome ou e-mail da conta. O convite aparece na área do árbitro.
         </p>
         <Link href="/admin/arbitro" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
           Abrir área do árbitro →

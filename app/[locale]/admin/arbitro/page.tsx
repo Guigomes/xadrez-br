@@ -51,7 +51,7 @@ export default async function ArbiterAreaPage() {
       <PlayerAreaTabs />
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do árbitro</h1>
       <p className="mb-6 mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Já tem conta no Gambito? Avise o organizador do torneio: ele envia um convite para você, que aparece aqui.
+        Peça ao organizador do torneio que convide você pelo nome ou e-mail da sua conta. O convite aparece aqui.
       </p>
 
       <section className="mb-10">

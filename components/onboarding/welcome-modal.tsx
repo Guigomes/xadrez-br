@@ -70,7 +70,7 @@ export function WelcomeModal() {
     },
     {
       title: 'É árbitro?',
-      text: 'Diga ao organizador que você já tem conta no Gambito: ele pode enviar um convite para você. Os convites aparecem na área do árbitro.',
+      text: 'Peça ao organizador do torneio que convide você. Os convites aparecem na área do árbitro.',
       href: '/admin/arbitro',
       link: 'Ver meus convites →',
     },
