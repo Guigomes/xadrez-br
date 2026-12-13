@@ -96,7 +96,7 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
           return (
             <li key={item.key} className="card p-4 sm:p-5" aria-label={item.name}>
               {editing === item.key && ficha ? (
-                <AccountPlayerForm player={ficha} selfTaken onSaved={() => { setEditing(null); router.refresh(); }} onCancel={() => setEditing(null)} />
+                <AccountPlayerForm player={ficha} onSaved={() => { setEditing(null); router.refresh(); }} onCancel={() => setEditing(null)} />
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">

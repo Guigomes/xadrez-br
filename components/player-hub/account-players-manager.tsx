@@ -4,22 +4,20 @@ import { useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
-import { relationLabel, sortAccountPlayers, type AccountPlayer, type AccountPlayerRelation } from '@/lib/account-players';
+import { relationLabel, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 
 interface Props {
   initialPlayers: AccountPlayer[];
-  /** Vindo das boas-vindas (?novo=eu|outro): abre o formulário já com essa escolha. */
-  startWith?: AccountPlayerRelation | null;
+  /** Vindo de um link com ?novo=: abre já o formulário de cadastro. */
+  startOpen?: boolean;
 }
 
 /** Lista, cadastro, edição e remoção dos enxadristas da conta (/minha-area/jogadores). */
-export function AccountPlayersManager({ initialPlayers, startWith = null }: Props) {
+export function AccountPlayersManager({ initialPlayers, startOpen = false }: Props) {
   const [players, setPlayers] = useState(() => sortAccountPlayers(initialPlayers));
-  const [editing, setEditing] = useState<string | 'new' | null>(startWith ? 'new' : null);
-  const [newRelation, setNewRelation] = useState<AccountPlayerRelation>(startWith ?? (initialPlayers.some((p) => p.relation === 'self') ? 'other' : 'self'));
+  const [editing, setEditing] = useState<string | 'new' | null>(startOpen ? 'new' : null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const hasSelf = (exceptId?: string) => players.some((p) => p.relation === 'self' && p.id !== exceptId);
 
   function saved(player: AccountPlayer) {
     setPlayers((list) => sortAccountPlayers([...list.filter((p) => p.id !== player.id), player]));
@@ -53,15 +51,16 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
       {players.map((p) => (
         <article key={p.id} className="card p-4 sm:p-5">
           {editing === p.id ? (
-            <AccountPlayerForm player={p} selfTaken={hasSelf(p.id)} onSaved={saved} onCancel={() => setEditing(null)} />
+            <AccountPlayerForm player={p} onSaved={saved} onCancel={() => setEditing(null)} />
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{p.full_name}</h3>
-                  <span className={'rounded-full px-2 py-0.5 text-xs font-medium ' + (p.relation === 'self'
-                    ? 'bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200'
-                    : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300')}>{relationLabel(p.relation)}</span>
+                  {/* Só fichas antigas marcadas como "eu" levam selo; o cadastro não pergunta mais. */}
+                  {p.relation === 'self' && (
+                    <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800 dark:bg-brand-900/50 dark:text-brand-200">{relationLabel(p.relation)}</span>
+                  )}
                 </div>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                   {[p.birth_year && `Nascido(a) em ${p.birth_year}`, [p.city, p.state].filter(Boolean).join('/'), p.club_or_school,
@@ -86,17 +85,13 @@ export function AccountPlayersManager({ initialPlayers, startWith = null }: Prop
         <div className="card p-4 sm:p-5">
           <h3 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo enxadrista</h3>
           <AccountPlayerForm
-            key={newRelation}
-            defaultRelation={newRelation}
-            selfTaken={hasSelf()}
             onSaved={saved}
             onCancel={() => setEditing(null)}
           />
         </div>
       ) : (
         <div>
-          {/* Um botão só: no formulário escolhe-se "Eu mesmo" ou "Sob minha responsabilidade". */}
-          <Button onClick={() => { setNewRelation(hasSelf() ? 'other' : 'self'); setEditing('new'); }}>+ Cadastrar enxadrista</Button>
+          <Button onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
         </div>
       )}
     </div>

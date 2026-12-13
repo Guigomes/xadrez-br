@@ -27,7 +27,7 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
       </p>
       <AccountPlayersManager
         initialPlayers={(data ?? []) as AccountPlayer[]}
-        startWith={novo === 'eu' ? 'self' : novo === 'outro' ? 'other' : null}
+        startOpen={!!novo}
       />
     </div>
   );
