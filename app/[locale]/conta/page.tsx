@@ -11,7 +11,7 @@ import { AccountPushToggle } from '@/components/notifications/account-push-toggl
 import { TeacherToggle } from '@/components/groups/teacher-actions';
 
 /**
- * Configurações (antes "Minha conta"): só o nome da conta e os avisos. Dados de enxadrista ficam em "Meus
+ * Minha conta: nome da conta, avisos, área do professor e atalhos para enxadristas e área do árbitro. Dados de enxadrista ficam em "Meus
  * enxadristas" (account_players, migration 20261130120000): a conta cadastra ela mesma
  * e outras pessoas, e escolhe o enxadrista na inscrição.
  */
@@ -56,7 +56,7 @@ export default function AccountPage() {
     <div className="container-app py-8 max-w-lg">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Configurações</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Minha conta</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{profile.email}</p>
         </div>
         <Gambito
@@ -100,6 +100,16 @@ export default function AccountPage() {
         </p>
         <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
           Gerenciar enxadristas →
+        </Link>
+      </div>
+
+      <div className="card mt-4 p-5">
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Área do árbitro</h2>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          É árbitro? Avise o organizador que você já tem conta no Gambito: ele envia um convite, que aparece na área do árbitro.
+        </p>
+        <Link href="/admin/arbitro" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">
+          Abrir área do árbitro →
         </Link>
       </div>
 

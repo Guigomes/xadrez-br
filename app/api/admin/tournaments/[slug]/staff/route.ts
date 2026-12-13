@@ -58,7 +58,7 @@ export async function POST(
       await sendUserNotification(row.user_id, {
         title: 'Convite para a equipe',
         body: `Você foi convidado para ser ${role === 'arbiter' ? 'árbitro' : 'organizador'} do ${tournament.name}. Toque para aceitar ou recusar.`,
-        url: '/admin',
+        url: '/admin/arbitro',
       });
     } catch (err) {
       console.error('[staff/invite] push falhou:', err);

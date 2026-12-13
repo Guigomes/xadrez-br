@@ -1,25 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useMyStaffInvites, useRespondStaffInvite } from '@/lib/hooks/use-staff';
 import { Button } from '@/components/ui/button';
 import { AccountPushToggle } from '@/components/notifications/account-push-toggle';
 
 /**
- * Convites de equipe pendentes (migration 20261116120000). Fica no topo do
- * Painel, que é para onde o push do convite leva. Quem não ativou as
- * notificações também acha o convite aqui. Aceitar recarrega a página para
- * o torneio entrar na lista "Equipe".
+ * Convites de equipe pendentes (migration 20261116120000). Ficam na Área do árbitro
+ * (/admin/arbitro), para onde o push do convite leva. Quem não ativou as notificações
+ * também acha o convite ali. Aceitar recarrega a página para o torneio entrar na lista.
+ * `emptyText`: mensagem quando não há convite (sem ela, não mostra nada).
  */
-export function StaffInvites() {
+export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
   const router = useRouter();
   const { data: invites } = useMyStaffInvites();
   const respond = useRespondStaffInvite();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  if (!invites?.length) return null;
+  if (!invites?.length) {
+    return emptyText && invites ? <p className="text-sm text-gray-500 dark:text-gray-400">{emptyText}</p> : null;
+  }
 
   async function answer(staffId: string, accept: boolean) {
     setError('');
@@ -81,5 +83,21 @@ export function StaffInvites() {
         promptText="Ative as notificações neste aparelho para receber os próximos convites na hora."
       />
     </section>
+  );
+}
+
+/** Aviso curto em Meus torneios quando há convite pendente: os convites ficam na Área do árbitro. */
+export function StaffInvitesNotice() {
+  const { data: invites } = useMyStaffInvites();
+  const count = invites?.length ?? 0;
+  if (!count) return null;
+  return (
+    <Link
+      href="/admin/arbitro"
+      className="card mb-6 block border-amber-200 bg-amber-50/60 p-4 text-sm text-gray-900 hover:border-amber-300 dark:border-amber-900 dark:bg-amber-950/20 dark:text-gray-100"
+    >
+      {count === 1 ? 'Você tem 1 convite para a equipe de um torneio.' : `Você tem ${count} convites para a equipe de torneios.`}{' '}
+      <span className="font-semibold text-brand-600 dark:text-brand-400">Responder na área do árbitro →</span>
+    </Link>
   );
 }

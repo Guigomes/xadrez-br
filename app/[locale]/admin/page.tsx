@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { FlashMessage } from '@/components/ui/flash-message';
 import { TourLauncher } from '@/components/admin/tour-launcher';
 import { TourTriggerButton } from '@/components/admin/tour-trigger-button';
-import { StaffInvites } from '@/components/admin/staff-invites';
+import { StaffInvitesNotice } from '@/components/admin/staff-invites';
 import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 import { getTournamentStatusColor, getTournamentStatusLabel } from '@/lib/utils/chess';
 import type { TournamentStatus } from '@/types/database';
@@ -51,13 +51,15 @@ export default async function AdminDashboard({
     supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user!.id),
   ]);
 
-  // Torneios de outros donos em que a conta está na equipe (convite aceito).
+  // Torneios de outros donos em que a conta é organizadora da equipe (convite aceito).
+  // Os que ela arbitra ficam na Área do árbitro (/admin/arbitro).
   // (O filtro de estado é aplicado depois: ver showStateFilter.)
-  // Convite pendente não entra: fica no card de convites (StaffInvites).
+  // Convite pendente não entra: fica na Área do árbitro (StaffInvites).
   const { data: staffRows } = await supabase
     .from('tournament_staff')
     .select('role, tournaments(id, slug, name, status, start_date, start_date_pending, end_date, rounds_count, is_public, city, state, mode)')
     .eq('user_id', user!.id)
+    .eq('role', 'organizer')
     .eq('status', 'accepted');
   const staffAll = (staffRows ?? [])
     .map((r) => ({ role: r.role, t: r.tournaments as unknown as {
@@ -101,7 +103,7 @@ export default async function AdminDashboard({
         <FlashMessage message={`Torneio "${excluido}" excluído com sucesso.`} />
       )}
       <PlayerAreaTabs />
-      <StaffInvites />
+      <StaffInvitesNotice />
       {accountPlayers === 0 && <WhoPlaysCard showTeacher={!profile?.is_teacher} />}
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus torneios</h1>
@@ -204,25 +206,20 @@ export default async function AdminDashboard({
 
       {staffOf.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Torneios em que você é da equipe</h2>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Torneios que você organiza com outras pessoas</h2>
           <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
-            Convites que você aceitou.
+            Convites de organizador que você aceitou. Os torneios que você arbitra ficam na{' '}
+            <Link href="/admin/arbitro" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">área do árbitro</Link>.
           </p>
           <div className="space-y-3">
-            {staffOf.map(({ role, t }) => (
+            {staffOf.map(({ t }) => (
               <Link
                 key={t.id}
-                // Árbitro com torneio em andamento vai direto às mesas da rodada.
-                href={role !== 'organizer' && t.status === 'ongoing' && t.mode === 'native'
-                  ? `/admin/torneios/${t.slug}/mesas`
-                  : `/admin/torneios/${t.slug}`}
+                href={`/admin/torneios/${t.slug}`}
                 className="card p-4 flex flex-col gap-1 hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
               >
                 <div className="flex flex-wrap items-center gap-2 mb-1">
                   <Badge className={getTournamentStatusColor(t.status)}>{getTournamentStatusLabel(t.status)}</Badge>
-                  <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                    {role === 'organizer' ? 'Organizador' : 'Árbitro'}
-                  </Badge>
                 </div>
                 <p className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">

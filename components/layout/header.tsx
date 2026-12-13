@@ -41,7 +41,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
   const canManage = !!profile;
   // Selo de mensagens da equipe não lidas (caixa em /minha-area/mensagens).
   const { data: unread = 0 } = useUnreadChatCount(!!user);
-  // Convites de equipe pendentes (card no topo do /admin). Número no Painel
+  // Convites de equipe pendentes (Área do árbitro, /admin/arbitro). Número no Painel
   // para quem não ativou as notificações também perceber o convite.
   const { data: inviteList } = useMyStaffInvites(!!user);
   const invites = inviteList?.length ?? 0;
@@ -112,7 +112,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
 
           {user && canManage && (
             <Link
-              href="/admin"
+              href={invites > 0 ? '/admin/arbitro' : '/admin'}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
             >
               {tNav('panel')}
@@ -138,7 +138,8 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                   {user.email?.[0]?.toUpperCase()}
                   {(unread > 0 || invites > 0) && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white dark:ring-gray-950" aria-label="Avisos pendentes" />}
                 </span>
-                <span className="hidden sm:inline">{tAccount('myAccount')}</span>
+                {/* Primeiro nome no botão: "Minha conta" já é um item do menu. */}
+                <span className="hidden max-w-32 truncate sm:inline">{(profile?.full_name ?? '').trim().split(/\s+/)[0] || tAccount('myAccount')}</span>
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900">
@@ -149,7 +150,6 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                       onClick={() => setDropdownOpen(false)}
                     >
                       Meus torneios
-                      {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
                     </Link>
                   )}
                   <Link
@@ -169,6 +169,14 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                     </Link>
                   )}
                   <Link
+                    href="/admin/arbitro"
+                    className="flex min-h-11 items-center justify-between gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    onClick={() => setDropdownOpen(false)}
+                  >
+                    Área do árbitro
+                    {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
+                  </Link>
+                  <Link
                     href="/minha-area/mensagens"
                     className="flex min-h-11 items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                     onClick={() => setDropdownOpen(false)}
@@ -181,7 +189,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                     className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                     onClick={() => setDropdownOpen(false)}
                   >
-                    {tAccount('settings')}
+                    {tAccount('myAccount')}
                   </Link>
                   <hr className="my-1 border-gray-200 dark:border-gray-800" />
                   <button
@@ -271,7 +279,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
                 className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
                 onClick={() => setMobileOpen(false)}
               >
-                {tAccount('settings')}
+                {tAccount('myAccount')}
               </Link>
               {/* Único caminho de logout no mobile depois que o dropdown do
                   avatar passou a ser md-only. */}

@@ -158,7 +158,7 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
         await expect(page.getByRole('button', { name: 'Convidar' })).toBeEnabled({ timeout: 180_000 });
       }
       if ((await staffOf(arbiter.id)) !== 'accepted') {
-        await ctx.page.goto('/admin');
+        await ctx.page.goto('/admin/arbitro');
         const invites = ctx.page.getByRole('region', { name: 'Convites para equipe' });
         await invites.getByRole('button', { name: 'Aceitar' }).click();
         await expect.poll(() => staffOf(arbiter.id), { timeout: 30_000 }).toBe('accepted');
