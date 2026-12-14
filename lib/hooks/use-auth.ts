@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
+import type { AccountInterest } from '@/lib/account-interests';
 import { isLocallyFollowed, toggleLocalFollow, getLocalFollowedPlayerIds } from '@/lib/utils/local-follows';
 import type { User } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/database';
@@ -180,6 +182,32 @@ export function useUpdateMyName() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['profile'] }),
+  });
+}
+
+export function useUpdateAccountInterests() {
+  const qc = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: async ({ profile, interests }: { profile: UserProfile; interests: AccountInterest[] }) => {
+      const { data, error } = await getClient()
+        .from('user_profiles')
+        .update({
+          account_interests: interests,
+          ...(profile.welcome_seen_at === null ? { welcome_seen_at: new Date().toISOString() } : {}),
+        })
+        .eq('id', profile.id)
+        .select('account_interests, welcome_seen_at')
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data, { profile }) => {
+      const queryKey = ['profile', profile.id];
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, ...data } : old);
+      router.refresh();
+    },
   });
 }
 

@@ -1,23 +1,10 @@
 import { getSessionUser, getSessionProfile } from '@/lib/data/session';
+import { hasAccountInterest } from '@/lib/account-interests';
 import { MarketingHome } from '@/components/home/marketing-home';
 import { OrganizerDashboard } from '@/components/home/organizer-dashboard';
 import { getPreferredState } from '@/lib/data/preferred-state';
 
-/**
- * Home única pra todo mundo. Antes ela ROTEAVA entre duas telas: organizador
- * logado via a própria lista de torneios (e mais nada), anônimo e logado-não-
- * organizador viam a landing. Pedido do usuário: o organizador quer a página
- * inicial COM o dashboard embutido, não em vez dela — trocar a página inteira
- * fazia ele perder torneios ao vivo, notícias e recursos.
- *
- * Agora todos recebem `MarketingHome`; o organizador recebe também o slot
- * `dashboard`, que entra no lugar do hero (o hero é o discurso de venda, sem
- * função pra quem já usa o produto). Toda conta logada pode criar torneio
- * (migration 20261116120000): logado vai direto criar, anônimo vai logar.
- *
- * Middleware garante que logado nunca é sequestrado pro último torneio, então
- * essa home sempre aparece pra ele.
- */
+/** A lista pública é compartilhada; o dashboard acompanha a preferência da conta. */
 export default async function HomePage() {
   // getSessionUser já foi chamado pelo layout raiz neste mesmo request
   // (lib/data/session.ts) — aqui volta do cache, sem ida à rede.
@@ -25,6 +12,7 @@ export default async function HomePage() {
 
   if (user) {
     const profile = await getSessionProfile();
+    if (!hasAccountInterest(profile, 'organizer')) return <MarketingHome uf={uf} />;
     return (
       <MarketingHome
         ctaHref="/admin/torneios/novo"

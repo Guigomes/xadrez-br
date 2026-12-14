@@ -3528,6 +3528,7 @@ export type Database = {
       }
       user_profiles: {
         Row: {
+          account_interests: string[] | null
           asaas_customer_id: string | null
           avatar_url: string | null
           birth_year: number | null
@@ -3557,6 +3558,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_interests?: string[] | null
           asaas_customer_id?: string | null
           avatar_url?: string | null
           birth_year?: number | null
@@ -3585,6 +3587,7 @@ export type Database = {
           welcome_seen_at?: string | null
         }
         Update: {
+          account_interests?: string[] | null
           asaas_customer_id?: string | null
           avatar_url?: string | null
           birth_year?: number | null
