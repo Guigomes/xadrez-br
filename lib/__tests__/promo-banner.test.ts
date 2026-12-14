@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  GUIDE_VIDEO_SLUGS,
   PROMO_PLAY_URL,
   isAppleMobile,
   isExcludedPromoPath,
@@ -85,5 +88,13 @@ describe('banner do jogo', () => {
     // iPhone/iPad: só o vídeo.
     expect(pickPromoVariant(true, null, null, none, now)).toBe('video');
     expect(pickPromoVariant(true, 'video', null, { game: null, video: promoCooldownUntil(now) }, now + 1)).toBeNull();
+  });
+});
+
+describe('vídeo nos guias', () => {
+  it('só aponta para guias que existem', () => {
+    for (const slug of GUIDE_VIDEO_SLUGS) {
+      expect(existsSync(join(process.cwd(), 'content', 'guia', `${slug}.md`)), slug).toBe(true);
+    }
   });
 });
