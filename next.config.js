@@ -11,7 +11,17 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 // service worker. Having next-pwa generate and register a Workbox sw.js in
 // production created a competing registration that caused stale manifest/icon
 // caching (showing "T" fallback) and broke the PWA install prompt on Android.
+// Slugs dos artigos do Guia (nomes de arquivo em content/guia), embutidos no build para o
+// middleware responder 404 de verdade a /guia/<slug-que-não-existe>: o loading.tsx do layout
+// já envia a página com status 200 antes de a página chamar notFound() (soft 404).
+const guiaSlugs = require('node:fs')
+  .readdirSync('./content/guia')
+  .filter((f) => f.endsWith('.md'))
+  .map((f) => f.slice(0, -3))
+  .join(',');
+
 const nextConfig = {
+  env: { GUIA_SLUGS: guiaSlugs },
   typescript: {
     ignoreBuildErrors: true,
   },

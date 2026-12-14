@@ -131,7 +131,7 @@ export default async function RootLayout({
       <body className={`${inter.variable} font-sans min-h-screen flex flex-col`}>
         <NextIntlClientProvider messages={messages}>
           <Providers>
-            <Header initialUser={initialUser} />
+            <Header initialUser={initialUser} showGuide={hasPublishedArticles()} />
             <main className="flex-1">{children}</main>
             <Footer showGuide={hasPublishedArticles()} />
             <ChatWidget initialUser={initialUser} />

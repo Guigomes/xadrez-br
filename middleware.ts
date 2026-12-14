@@ -7,6 +7,7 @@ import { toPortuguesePath } from '@/lib/routing/legacy-paths';
 import { isLoginAllowed, loginAllowlist, LOGIN_BLOCKED_MESSAGE } from '@/lib/auth/login-allowlist';
 
 const intlMiddleware = createIntlMiddleware(routing);
+const GUIA_SLUGS = new Set((process.env.GUIA_SLUGS ?? '').split(',').filter(Boolean));
 const LOCALE_COOKIE = 'NEXT_LOCALE';
 const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -23,6 +24,12 @@ export async function middleware(request: NextRequest) {
       return NextResponse.json({ error: LOGIN_BLOCKED_MESSAGE }, { status: 403 });
     }
     return response;
+  }
+
+  // /guia/<slug> que não existe: 404 de verdade (ver GUIA_SLUGS em next.config.js).
+  const guiaMatch = /^(?:\/(?:pt-BR|es|en))?\/guia\/([^/]+)\/?$/.exec(pathname);
+  if (guiaMatch && !GUIA_SLUGS.has(guiaMatch[1])) {
+    return NextResponse.rewrite(new URL('/pt-BR/guia-inexistente', request.url));
   }
 
   // 0. URLs antigas em inglês (/torneios/x/rounds, /admin/tournaments/...) viraram
