@@ -21,6 +21,19 @@ export const PROMO_VIDEO_TITLE = 'Como funciona um torneio de xadrez — Miguel 
 /** Cliques no vídeo, separados dos da loja em promo_clicks.campaign. */
 export const PROMO_VIDEO_CAMPAIGN = 'reino_xadrez:video_torneio_v1';
 
+/** Cliques no vídeo quando o cartão está num guia (separados dos do banner). */
+export const PROMO_VIDEO_GUIDE_CAMPAIGN = 'reino_xadrez:video_torneio_guia_v1';
+
+/** Guias que explicam o torneio e por isso levam o cartão do vídeo no fim do artigo. */
+export const GUIDE_VIDEO_SLUGS: readonly string[] = [
+  'primeiro-torneio-do-seu-filho',
+  'como-funciona-o-sistema-suico',
+  'todos-contra-todos-ou-suico',
+  'como-organizar-um-torneio-escolar',
+  'regras-de-conduta-na-mesa',
+  'como-acompanhar-um-torneio-no-gambito',
+];
+
 /**
  * TEMPORÁRIO (teste): ignora as pausas de 2 h, o fechamento de 2 dias e o limite de
  * armazenamento, e o banner aparece sempre (ainda alternando jogo e vídeo a cada página;

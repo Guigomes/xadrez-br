@@ -7,6 +7,9 @@ import { getSessionProfile } from '@/lib/data/session';
 import { getArticle, listArticles, type GuiaArticle } from '@/lib/guia';
 import { formatDate } from '@/lib/utils/date';
 import { jsonLdString, siteUrl } from '@/lib/seo';
+import { GuideVideoCard } from '@/components/promo/guide-video-card';
+import { isPromoBannerEnabled } from '@/lib/data/promo';
+import { GUIDE_VIDEO_SLUGS } from '@/lib/promo/banner';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -45,6 +48,8 @@ export default async function GuiaArticlePage({ params }: Props) {
   const { slug } = await params;
   const article = await visibleArticle(slug);
   if (!article) notFound();
+
+  const showVideo = GUIDE_VIDEO_SLUGS.includes(article.slug) && (await isPromoBannerEnabled());
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -87,6 +92,7 @@ export default async function GuiaArticlePage({ params }: Props) {
         <div className="mt-6">
           <Markdown>{article.body}</Markdown>
         </div>
+        {showVideo && <GuideVideoCard />}
       </article>
     </div>
   );
