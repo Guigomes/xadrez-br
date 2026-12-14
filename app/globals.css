@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+.pwa-launch-art {
+  display: none;
+}
+
+html[data-pwa-splash] .page-loading-spinner {
+  display: none;
+}
+
+html[data-pwa-splash] .pwa-launch-art {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #f7f4ea url('/mascot/splash-acenando.webp') center / contain no-repeat;
+}
+
+html[data-pwa-splash="tournament"] .pwa-launch-art {
+  background-color: #01281f;
+  background-image: url('/mascot/splash-prancheta.webp');
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;
