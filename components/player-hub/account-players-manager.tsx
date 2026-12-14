@@ -44,6 +44,15 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
     <div className="space-y-4">
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
+      {editing === 'new' ? (
+        <div className="card p-4 sm:p-5">
+          <h2 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo enxadrista</h2>
+          <AccountPlayerForm onSaved={saved} onCancel={() => setEditing(null)} />
+        </div>
+      ) : (
+        <Button className="min-h-11" onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
+      )}
+
       {players.length === 0 && editing !== 'new' && (
         <p className="card p-5 text-sm text-gray-500 dark:text-gray-400">Nenhum enxadrista cadastrado ainda.</p>
       )}
@@ -73,27 +82,14 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
                 )}
               </div>
               <div className="flex shrink-0 gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setEditing(p.id)}>Editar</Button>
-                <Button size="sm" variant="ghost" loading={removing === p.id} onClick={() => remove(p)}>Remover</Button>
+                <Button size="sm" className="max-sm:min-h-11" variant="secondary" onClick={() => setEditing(p.id)}>Editar</Button>
+                <Button size="sm" className="max-sm:min-h-11" variant="ghost" loading={removing === p.id} onClick={() => remove(p)}>Remover</Button>
               </div>
             </div>
           )}
         </article>
       ))}
 
-      {editing === 'new' ? (
-        <div className="card p-4 sm:p-5">
-          <h3 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo enxadrista</h3>
-          <AccountPlayerForm
-            onSaved={saved}
-            onCancel={() => setEditing(null)}
-          />
-        </div>
-      ) : (
-        <div>
-          <Button onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
-        </div>
-      )}
     </div>
   );
 }

@@ -65,11 +65,9 @@ export default async function GruposPage() {
         </p>
         <div className="flex flex-wrap gap-2">
           <GroupDialogButton label="Novo grupo" schools={schools} />
-          {groups.length > 0 && (
-            <Link href="/grupos/alunos" className="inline-flex h-8 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
-              Meus alunos
-            </Link>
-          )}
+          <Link href="/grupos/alunos" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
+            Meus alunos
+          </Link>
         </div>
       </header>
 
@@ -77,7 +75,7 @@ export default async function GruposPage() {
 
       {groups.length === 0 ? (
         <div className="card p-5 text-sm text-gray-600 dark:text-gray-400">
-          <p className="font-medium text-gray-900 dark:text-gray-100">Comece criando um grupo.</p>
+          <p className="font-medium text-gray-900 dark:text-gray-100">Você ainda não tem grupos.</p>
           <p className="mt-1">Dá aula numa escola? Crie a <strong>escola</strong> e, dentro dela, as <strong>turmas</strong>. Alunos de aula particular ficam num grupo <strong>Particulares</strong>.</p>
         </div>
       ) : (

@@ -34,7 +34,7 @@ export function TeacherTermsNotice() {
         <Link href="/termos" className="underline">Termos de Uso</Link>
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button size="sm" loading={busy} onClick={accept}>Concordo</Button>
+        <Button size="sm" className="min-h-11" loading={busy} onClick={accept}>Concordo</Button>
         {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
@@ -65,7 +65,7 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
 
   return (
     <div className="card p-5">
-      <h2 className="font-semibold text-gray-900 dark:text-gray-100">Professor de xadrez</h2>
+      <h3 className="font-semibold text-gray-900 dark:text-gray-100">Professor de xadrez</h3>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         {isTeacher
           ? 'Sua área do professor está ligada: escolas, turmas e alunos particulares, com o painel de cada grupo.'
@@ -89,8 +89,8 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {isTeacher && <Link href="/grupos" className="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Abrir área do professor →</Link>}
-        <Button size="sm" variant={isTeacher ? 'ghost' : 'primary'} loading={busy} onClick={toggle}>
+        {isTeacher && <Link href="/grupos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Abrir área do professor →</Link>}
+        <Button size="sm" className="min-h-11" variant={isTeacher ? 'ghost' : 'primary'} loading={busy} onClick={toggle}>
           {isTeacher ? 'Não sou professor' : 'Sou professor'}
         </Button>
       </div>

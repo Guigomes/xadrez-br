@@ -28,8 +28,10 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const visible = filterStudents(students, query, groupFilter);
   const withoutGroup = students.filter((s) => s.groups.length === 0).length;
+  const activeGroupFilter = (groupFilter === 'none' && withoutGroup > 0) || groups.some((group) => group.id === groupFilter)
+    ? groupFilter : '';
+  const visible = filterStudents(students, query, activeGroupFilter);
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -66,23 +68,34 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
 
   return (
     <div className="space-y-4">
-      <NewStudentButton groups={groups} />
-      <div className="flex flex-wrap gap-2">
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome, CBX ou grupo"
-          aria-label="Buscar aluno" className={`${field} min-w-0 flex-1`} />
-        <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label="Filtrar por grupo" className={field}>
-          <option value="">Todos os grupos</option>
-          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          {withoutGroup > 0 && <option value="none">Sem grupo ({withoutGroup})</option>}
-        </select>
-      </div>
+      {groups.length > 0 ? <NewStudentButton groups={groups} /> : (
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          Ainda não há turmas ou grupos de particulares.{' '}
+          <Link href="/grupos" className="font-medium text-brand-600 underline dark:text-brand-400">Criar um grupo</Link> para organizar seus alunos.
+        </p>
+      )}
+      {students.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={groups.length ? 'Nome, CBX ou grupo' : 'Nome ou CBX'}
+            aria-label="Buscar aluno" className={`${field} min-w-0 flex-1`} />
+          {groups.length > 0 && (
+            <select value={activeGroupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label="Filtrar por grupo" className={`${field} max-w-full`}>
+              <option value="">Todos os alunos</option>
+              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              {withoutGroup > 0 && <option value="none">Sem grupo ({withoutGroup})</option>}
+            </select>
+          )}
+        </div>
+      )}
       <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
-        {visible.length === students.length ? `${students.length} aluno(s)` : `${visible.length} de ${students.length} aluno(s)`}
+        {visible.length === students.length ? students.length : `${visible.length} de ${students.length}`} {students.length === 1 ? 'aluno' : 'alunos'}
       </p>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
-      {students.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">Nenhum aluno ainda. Abra um grupo e use “Novo aluno” ou “Buscar no cadastro”.</p>
+      {visible.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {students.length ? 'Nenhum aluno encontrado com esses filtros.' : 'Nenhum aluno cadastrado ainda.'}
+        </p>
       )}
 
       <ul className="space-y-3">
@@ -165,7 +178,7 @@ function NewStudentButton({ groups }: { groups: { id: string; name: string }[] }
   const close = () => { setOpen(false); setDone(''); };
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />Cadastrar aluno</Button>
+      <Button size="sm" className="min-h-11" onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />Cadastrar aluno</Button>
       {open && (
         <Modal title="Cadastrar aluno" onClose={close}>
           <div className="space-y-4">
