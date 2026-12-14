@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getSessionUser } from '@/lib/data/session';
+import { getSessionProfile, getSessionUser } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { GroupDialogButton } from '@/components/groups/group-actions';
-import { TeacherTermsNotice } from '@/components/groups/teacher-actions';
+import { TeacherTermsNotice, TeacherToggle } from '@/components/groups/teacher-actions';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
 import { buildGroupTree, type GroupNode } from '@/lib/groups/hierarchy';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
@@ -22,7 +22,7 @@ type GroupRow = GroupNode & { created_at: string; player_group_members: { count:
  * enxadrista do cadastro; pode estar em vários grupos e com outros professores.
  */
 export default async function GruposPage() {
-  const user = await getSessionUser();
+  const [user, sessionProfile] = await Promise.all([getSessionUser(), getSessionProfile()]);
   if (!user) {
     return (
       <div className="container-app max-w-3xl py-8 space-y-4">
@@ -36,12 +36,22 @@ export default async function GruposPage() {
     );
   }
 
+  if (!sessionProfile?.is_teacher) {
+    return (
+      <div className="container-app max-w-3xl space-y-4 py-8">
+        <PlayerAreaTabs />
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do professor</h1>
+        <TeacherToggle isTeacher={false} />
+      </div>
+    );
+  }
+
   const supabase = await createClient();
   const [{ data }, { data: limit }, { count: studentCount }, { data: profile }] = await Promise.all([
     supabase.from('player_groups').select('id, name, kind, parent_id, city, state, created_at, player_group_members(count)').order('created_at'),
     supabase.rpc('my_teacher_students_limit'),
     supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('relation', 'student'),
-    supabase.from('user_profiles').select('is_teacher, teacher_terms_accepted_at').eq('id', user.id).maybeSingle(),
+    supabase.from('user_profiles').select('teacher_terms_accepted_at').eq('id', user.id).maybeSingle(),
   ]);
   const groups = ((data ?? []) as unknown as GroupRow[]).map((g) => ({ ...g, members: g.player_group_members?.[0]?.count ?? 0 }));
   const tree = buildGroupTree(groups);
@@ -71,7 +81,7 @@ export default async function GruposPage() {
         </div>
       </header>
 
-      {profile?.is_teacher && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
+      {profile && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
       {groups.length === 0 ? (
         <div className="card p-5 text-sm text-gray-600 dark:text-gray-400">

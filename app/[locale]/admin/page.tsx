@@ -135,7 +135,7 @@ export default async function AdminDashboard({
           >
             🏅 Festivais
           </Link>
-          {showOrganizer && (
+          {showOrganizer && profile?.account_interests == null && (
             <TourLauncher firstTime={!tournaments?.length} />
           )}
           {showOrganizer && (

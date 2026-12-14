@@ -52,6 +52,7 @@ export interface UserProfile {
   /** Popup de boas-vindas: nulo = ainda não visto (migration 20261212120000). */
   welcome_seen_at?: string | null;
   account_interests?: string[] | null;
+  dismissed_area_guides?: string[];
 }
 
 export interface Player {

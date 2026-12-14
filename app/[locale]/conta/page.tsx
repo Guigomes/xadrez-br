@@ -79,7 +79,7 @@ export default function AccountPage() {
         <nav aria-label="Atalhos da conta" className="mb-6 flex flex-wrap gap-2">
           {showPlayer && <Link href="/minha-area/jogadores" className={shortcutClass}>Meus enxadristas</Link>}
           {showTeacher && (
-            profile.is_teacher
+            profile.is_teacher || profile.account_interests?.includes('teacher')
               ? <Link href="/grupos" className={shortcutClass}>Área do professor</Link>
               : <a href="#professor" className={shortcutClass}>Área do professor</a>
           )}
