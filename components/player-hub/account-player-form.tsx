@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, defaultRelation));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [invalidField, setInvalidField] = useState<'full_name' | 'birth_year' | null>(null);
+  const fieldId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const yearInput = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   // Aluno novo: digitar o nome (3 letras ou mais) sugere enxadristas do cadastro do Gambito
@@ -83,6 +87,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   }
 
   function pick(found: ParticipantNameMatch) {
+    if (invalidField === 'full_name') setInvalidField(null);
     setPicked(found);
     setTypedName('');
     setDraft((d) => ({
@@ -99,6 +104,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   }
 
   const cbxLookup = useCbxLookup(draft.cbx_id, (found) => {
+    if (invalidField === 'full_name') setInvalidField(null);
     setDraft((d) => ({
       ...d,
       full_name: found.full_name,
@@ -115,12 +121,18 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (draft.full_name.trim().length < 2) { setError('Informe o nome do enxadrista.'); return; }
-    const year = draft.birth_year ? Number(draft.birth_year) : null;
-    if (year !== null && (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear())) {
-      setError('Ano de nascimento inválido.');
+    if (draft.full_name.trim().length < 2) {
+      setInvalidField('full_name');
+      nameInput.current?.focus();
       return;
     }
+    const year = draft.birth_year ? Number(draft.birth_year) : null;
+    if (year !== null && (!/^\d{4}$/.test(draft.birth_year) || year < 1900 || year > new Date().getFullYear())) {
+      setInvalidField('birth_year');
+      yearInput.current?.focus();
+      return;
+    }
+    setInvalidField(null);
     setSaving(true);
     try {
       const body = {
@@ -151,19 +163,19 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Input label="ID CBX" inputMode="numeric" value={draft.cbx_id} onChange={(e) => set('cbx_id', e.target.value.replace(/\D/g, ''))} />
-          <CbxLookupHint lookup={cbxLookup} />
-        </div>
-        <Input label="ID FIDE" inputMode="numeric" value={draft.fide_id} onChange={(e) => set('fide_id', e.target.value.replace(/\D/g, ''))} />
-      </div>
+    <form onSubmit={submit} noValidate className="space-y-4">
       <div className="space-y-2">
-        <Input label="Nome completo *" placeholder="Como consta na CBX/FIDE" autoComplete="off" value={draft.full_name}
-          onChange={(e) => (suggest ? changeName(e.target.value) : set('full_name', e.target.value))} />
+        <Input ref={nameInput} id={`${fieldId}-name`} label="Nome completo *" required autoComplete="off" value={draft.full_name}
+          className="aria-[invalid=true]:border-red-500"
+          aria-invalid={invalidField === 'full_name' || undefined}
+          aria-describedby={invalidField === 'full_name' ? `${fieldId}-name-error` : undefined}
+          onChange={(e) => {
+            if (invalidField === 'full_name') setInvalidField(null);
+            if (suggest) changeName(e.target.value); else set('full_name', e.target.value);
+          }} />
+        {invalidField === 'full_name' && (
+          <p id={`${fieldId}-name-error`} role="alert" className="text-sm text-red-700 dark:text-red-400">Informe o nome do enxadrista.</p>
+        )}
         {suggest && picked && (
           <p className="text-xs text-green-700 dark:text-green-400">Ligado ao cadastro do Gambito. Volte a digitar o nome para cadastrar outra pessoa.</p>
         )}
@@ -185,8 +197,30 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
           </ul>
         )}
       </div>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">IDs de federação (opcionais)</legend>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <Input id={`${fieldId}-cbx`} label="ID CBX" inputMode="numeric" value={draft.cbx_id} onChange={(e) => set('cbx_id', e.target.value.replace(/\D/g, ''))} />
+            <CbxLookupHint lookup={cbxLookup} />
+          </div>
+          <Input id={`${fieldId}-fide`} label="ID FIDE" inputMode="numeric" value={draft.fide_id} onChange={(e) => set('fide_id', e.target.value.replace(/\D/g, ''))} />
+        </div>
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Ano de nascimento" type="number" inputMode="numeric" placeholder="2015" value={draft.birth_year} onChange={(e) => set('birth_year', e.target.value)} />
+        <div>
+          <Input ref={yearInput} id={`${fieldId}-year`} label="Ano de nascimento" inputMode="numeric" placeholder="2015" value={draft.birth_year}
+            className="aria-[invalid=true]:border-red-500"
+            aria-invalid={invalidField === 'birth_year' || undefined}
+            aria-describedby={invalidField === 'birth_year' ? `${fieldId}-year-error` : undefined}
+            onChange={(e) => {
+              if (invalidField === 'birth_year') setInvalidField(null);
+              set('birth_year', e.target.value);
+            }} />
+          {invalidField === 'birth_year' && (
+            <p id={`${fieldId}-year-error`} role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">Ano de nascimento inválido.</p>
+          )}
+        </div>
         <Select label="Sexo" value={draft.sex} onChange={(e) => set('sex', e.target.value as Draft['sex'])}>
           <option value="">Prefiro não informar</option>
           <option value="m">Masculino</option>
@@ -209,9 +243,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
           ? 'Os dados do aluno ficam só na sua conta. Com o ID CBX ou FIDE, as partidas dele aparecem no painel do grupo.'
           : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do enxadrista aparece na sua área.'}
       </p>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar enxadrista'}</Button>
-        {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>}
+        <Button type="submit" className="min-h-11" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar enxadrista'}</Button>
+        {onCancel && <Button type="button" className="min-h-11" variant="secondary" onClick={onCancel}>Cancelar</Button>}
       </div>
     </form>
   );

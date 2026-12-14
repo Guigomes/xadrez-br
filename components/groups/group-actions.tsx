@@ -54,7 +54,7 @@ export function GroupDialogButton({ group, schools, label, variant = 'primary', 
     <>
       {iconOnly
         ? <IconButton icon="edit" label={label} onClick={() => setOpen(true)} />
-        : <Button size="sm" variant={variant} onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />{label}</Button>}
+        : <Button size="sm" className="min-h-11" variant={variant} onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />{label}</Button>}
       {open && (
         <Modal title={label} onClose={() => setOpen(false)}>
           <GroupForm group={group} schools={schools} lockKind={lockKind} hasMembers={hasMembers} hasClasses={hasClasses} onDone={() => setOpen(false)} />

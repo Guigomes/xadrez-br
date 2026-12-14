@@ -45,13 +45,7 @@ export default async function MyStudentsPage() {
           Todos os seus alunos, com os grupos de cada um. Cadastre, edite, inclua em outro grupo ou tire de um grupo.
         </p>
       </header>
-      {groups.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Você ainda não criou nenhuma turma. <Link href="/grupos" className="font-medium text-brand-600 underline dark:text-brand-400">Criar um grupo</Link> e cadastrar os alunos nele.
-        </p>
-      ) : (
-        <StudentsManager students={students} groups={groups} />
-      )}
+      <StudentsManager students={students} groups={groups} />
     </div>
   );
 }
