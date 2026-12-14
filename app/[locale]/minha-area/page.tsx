@@ -12,6 +12,7 @@ import { ShareResultButton } from '@/components/player-hub/share-result-button';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { WhoPlaysCard } from '@/components/player-hub/who-plays-card';
 import { MyPlayerPhoto } from '@/components/player-hub/my-player-photo';
+import { hasAccountInterest, showAccountTeacherSettings } from '@/lib/account-interests';
 import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 
 type HubEntry = {
@@ -55,9 +56,10 @@ export default async function PlayerHubPage() {
   // Enxadristas da conta: os verificados (inscrição aprovada) e os da ficha que já apontam
   // para um cadastro com histórico (CBX/FIDE conhecido, migration 20261130120000). Check-in
   // e foto continuam só para os verificados.
-  const [{ data: links }, { data: accountPlayers }] = await Promise.all([
+  const [{ data: links }, { data: accountPlayers }, profile] = await Promise.all([
     admin.from('user_player_links').select('player_id').eq('user_id', user.id).eq('status', 'verified'),
     admin.from('account_players').select('player_id').eq('user_id', user.id),
+    getSessionProfile(),
   ]);
   const verifiedIds = new Set((links ?? []).map((link) => link.player_id));
   const playerIds = [...new Set([...verifiedIds, ...(accountPlayers ?? []).flatMap((a) => (a.player_id ? [a.player_id] : []))])];
@@ -101,13 +103,15 @@ export default async function PlayerHubPage() {
         <Gambito pose="classificacao" alt="" className="absolute -bottom-8 right-2 w-32 sm:right-8 sm:w-44" />
       </div>
 
-      {(accountPlayers ?? []).length === 0 ? <WhoPlaysCard showTeacher={!(await getSessionProfile())?.is_teacher} /> : playerIds.length === 0 && (
+      {hasAccountInterest(profile, 'player') && ((accountPlayers ?? []).length === 0 ? (
+        <WhoPlaysCard showTeacher={!profile?.is_teacher && showAccountTeacherSettings(profile)} />
+      ) : playerIds.length === 0 && (
         <div className="card mb-6 p-5">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus enxadristas</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um enxadrista da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
           <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Meus enxadristas →</Link>
         </div>
-      )}
+      ))}
 
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-gray-100">Agora</h2>

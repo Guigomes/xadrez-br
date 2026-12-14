@@ -14,6 +14,8 @@ export interface SessionProfile {
   full_name: string | null;
   is_participant: boolean;
   is_teacher: boolean | null;
+  account_interests?: string[] | null;
+  welcome_seen_at?: string | null;
 }
 
 /**
@@ -49,13 +51,19 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
   if (!user) return null;
 
   const supabase = await createClient();
-  const { data } = await supabase
+  const baseFields = 'role, full_name, is_participant, is_teacher';
+  const { data, error } = await supabase
     .from('user_profiles')
-    .select('role, full_name, is_participant, is_teacher')
+    .select('role, full_name, is_participant, is_teacher, account_interests, welcome_seen_at')
     .eq('id', user.id)
     .single();
 
-  return (data as SessionProfile | null) ?? null;
+  if (error?.code === '42703') {
+    // O código também pode rodar antes da migration em ambientes locais.
+    const { data: legacy } = await supabase.from('user_profiles').select(baseFields).eq('id', user.id).single();
+    return legacy;
+  }
+  return data;
 });
 
 /**

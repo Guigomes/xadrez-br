@@ -83,7 +83,8 @@ const FEATURES = [
 ];
 
 interface MarketingHomeProps {
-  ctaHref: string;
+  /** Sem CTA, omite o conteúdo de organização para a conta que não escolheu essa área. */
+  ctaHref?: string;
   /** Estado escolhido no filtro (cookie pref_uf), lido por app/page.tsx. */
   uf: string | null;
   /**
@@ -92,8 +93,7 @@ interface MarketingHomeProps {
    * é discurso de venda ocupando a primeira tela, e o que importa é o próprio
    * trabalho — então o dashboard assume o topo e o hero sai. Todas as outras
    * seções (Como funciona, Recursos, torneios, notícias, fechamento) continuam
-   * iguais pros dois casos. Ausente = hero normal (anônimo e logado-não-
-   * organizador seguem vendo a home exatamente como antes).
+   * públicas continuam disponíveis. Sem dashboard, o hero depende do CTA.
    */
   dashboard?: React.ReactNode;
 }
@@ -166,7 +166,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
 
       {/* Hero — só pra quem ainda não é organizador; com `dashboard` presente,
           ele já ocupou este lugar. */}
-      {!dashboard && (
+      {!dashboard && ctaHref && (
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white">
         <div className="chess-pattern pointer-events-none absolute inset-0" />
         {/* Brilho radial — dá profundidade ao gradiente chapado. */}
@@ -308,7 +308,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
 
       {/* Como funciona — dá o modelo mental do fluxo antes de qualquer clique.
           É o mesmo caminho que o tour guiado percorre dentro do painel. */}
-      <section className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900/50">
+      {ctaHref && <section className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900/50">
         <div className="container-app py-12 sm:py-16">
           <h2 className="mb-2 text-center text-2xl font-bold text-gray-900 dark:text-gray-100">
             Como funciona
@@ -333,10 +333,10 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
             ))}
           </ol>
         </div>
-      </section>
+      </section>}
 
       {/* Recursos */}
-      <section className="container-app py-12 sm:py-16">
+      {ctaHref && <section className="container-app py-12 sm:py-16">
         <h2 className="mb-2 text-center text-2xl font-bold text-gray-900 dark:text-gray-100">
           O que vem pronto
         </h2>
@@ -357,7 +357,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Notícias — depois dos torneios de propósito: quem chegou aqui pra
           organizar já passou pelo CTA, e a notícia é o motivo de voltar entre
@@ -380,7 +380,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
       )}
 
       {/* Fechamento */}
-      <section className="container-app py-12 sm:py-16">
+      {ctaHref && <section className="container-app py-12 sm:py-16">
         <div className="card overflow-hidden bg-gradient-to-br from-brand-50 to-white p-8 text-center sm:p-12 dark:from-brand-950/40 dark:to-gray-900">
           {/* Showcase central: o Gambito aparece grande e INTEIRO (sem corte
               circular) — é o único lugar que mostra o mascote em tamanho de
@@ -418,7 +418,7 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

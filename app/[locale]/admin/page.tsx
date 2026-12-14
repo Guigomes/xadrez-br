@@ -15,6 +15,7 @@ import { getPreferredState } from '@/lib/data/preferred-state';
 import { filterByState } from '@/lib/utils/preferred-state';
 import { joinInfo, tournamentDates, tournamentPlace } from '@/lib/tournament/display';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
+import { hasAccountInterest, showAccountTeacherSettings } from '@/lib/account-interests';
 
 export default async function AdminDashboard({
   searchParams,
@@ -30,12 +31,11 @@ export default async function AdminDashboard({
     getSessionUser(), getSessionProfile(), getEntitlements(), getPreferredState(),
   ]);
   const isAdmin = profile?.role === 'admin';
-  // Toda conta pode criar torneio (migration 20261116120000); o plano diz
-  // QUANTOS ao mesmo tempo. O banco (trg_tournament_plan_limit, migration
-  // 073) barra de qualquer jeito; aqui é só pra não deixar o organizador
-  // bater num erro cru do Postgres achando que o botão não funciona.
-  const canCreateTournament = true;
-  const atTournamentLimit = canCreateTournament && entitlements.atLimit('tournaments.active');
+  // As preferências só mostram atalhos. A autorização continua no banco.
+  const showOrganizer = hasAccountInterest(profile, 'organizer');
+  const showPlayer = hasAccountInterest(profile, 'player');
+  const showTeacherSetup = !profile?.is_teacher && showAccountTeacherSettings(profile);
+  const atTournamentLimit = showOrganizer && entitlements.atLimit('tournaments.active');
   const tournamentLimit = entitlements.limitOf('tournaments.active');
 
   const [{ data: tournaments }, { count: accountPlayers }] = await Promise.all([
@@ -48,7 +48,9 @@ export default async function AdminDashboard({
       .order('start_date', { ascending: false })
       .order('created_at', { ascending: false }),
     // Conta sem nenhum enxadrista cadastrado: boas-vindas "Quem vai jogar?".
-    supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user!.id),
+    showPlayer
+      ? supabase.from('account_players').select('id', { count: 'exact', head: true }).eq('user_id', user!.id)
+      : { count: null },
   ]);
 
   // Torneios de outros donos em que a conta é organizadora da equipe (convite aceito).
@@ -103,8 +105,8 @@ export default async function AdminDashboard({
         <FlashMessage message={`Torneio "${excluido}" excluído com sucesso.`} />
       )}
       <PlayerAreaTabs />
-      <StaffInvitesNotice />
-      {accountPlayers === 0 && <WhoPlaysCard showTeacher={!profile?.is_teacher} />}
+      {(showOrganizer || hasAccountInterest(profile, 'arbiter')) && <StaffInvitesNotice />}
+      {accountPlayers === 0 && <WhoPlaysCard showTeacher={showTeacherSetup} />}
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus torneios</h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -133,13 +135,13 @@ export default async function AdminDashboard({
           >
             🏅 Festivais
           </Link>
-          {canCreateTournament && (
+          {showOrganizer && (
             <TourLauncher firstTime={!tournaments?.length} />
           )}
-          {canCreateTournament && (
+          {showOrganizer && (
             <TourTriggerButton stepId="boas-vindas" label="❔ Dicas de como criar um torneio" />
           )}
-          {canCreateTournament && (
+          {showOrganizer && (
             atTournamentLimit ? (
               <span
                 title={`Seu plano permite ${tournamentLimit} torneio(s) ativo(s) ao mesmo tempo.`}
@@ -173,9 +175,9 @@ export default async function AdminDashboard({
         <div className="card p-10 text-center">
           <p className="text-4xl mb-3">♟</p>
           <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhum torneio criado</p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          {showOrganizer && <p className="text-sm text-gray-500 dark:text-gray-400">
             Use &quot;Novo torneio&quot;, acima, para criar o primeiro.
-          </p>
+          </p>}
         </div>
       ) : mine.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">

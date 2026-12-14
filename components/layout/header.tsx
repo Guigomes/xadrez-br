@@ -8,7 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { playerAreaLinks } from '@/components/player-hub/player-area-tabs';
+import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { getLocalePrefix, stripLocale } from '@/i18n/routing';
 
@@ -38,14 +38,15 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const user = loading ? (initialUser ?? null) : liveUser;
   const signOut = useSignOut();
   const { data: profile } = useProfile();
-  // Toda conta pode organizar e ser convidada para arbitrar: o Painel vale para qualquer logado.
-  const canManage = !!profile;
+  const showOrganizer = hasAccountInterest(profile, 'organizer');
+  const showArbiter = hasAccountInterest(profile, 'arbiter');
   // Selo de mensagens da equipe não lidas (caixa em /minha-area/mensagens).
   const { data: unread = 0 } = useUnreadChatCount(!!user);
   // Convites de equipe pendentes (Área do árbitro, /admin/arbitro). Número no Painel
   // para quem não ativou as notificações também perceber o convite.
-  const { data: inviteList } = useMyStaffInvites(!!user);
-  const invites = inviteList?.length ?? 0;
+  const { data: inviteList } = useMyStaffInvites(!!user && showArbiter);
+  const invites = showArbiter ? inviteList?.length ?? 0 : 0;
+  const areaLinks = playerAreaLinks(pathname, profile, unread, invites);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -112,9 +113,9 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
           {/* Seletor de idioma oculto temporariamente (components/ui/locale-switcher.tsx). */}
           <ThemeToggle />
 
-          {user && canManage && (
+          {user && (showOrganizer || showArbiter) && (
             <Link
-              href={invites > 0 ? '/admin/arbitro' : '/admin'}
+              href={!showOrganizer || invites > 0 ? '/admin/arbitro' : '/admin'}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
             >
               {tNav('panel')}
@@ -134,10 +135,11 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             <div className="relative hidden lg:block" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
+                aria-expanded={dropdownOpen}
                 className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
               >
                 <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300 text-xs font-bold">
-                  {user.email?.[0]?.toUpperCase()}
+                  <span aria-hidden="true">{user.email?.[0]?.toUpperCase()}</span>
                   {(unread > 0 || invites > 0) && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white dark:ring-gray-950" aria-label="Avisos pendentes" />}
                 </span>
                 {/* Primeiro nome no botão: "Minha conta" já é um item do menu. */}
@@ -145,47 +147,18 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                  {canManage && (
+                  {areaLinks.map((link) => (
                     <Link
-                      href="/admin"
+                      key={link.href}
+                      href={link.href}
+                      aria-current={link.active ? 'page' : undefined}
                       className="flex min-h-11 items-center justify-between gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                       onClick={() => setDropdownOpen(false)}
                     >
-                      Meus torneios
+                      {link.label}
+                      {!!link.badge && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{link.badge}</span>}
                     </Link>
-                  )}
-                  <Link
-                    href="/minha-area"
-                    className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                    onClick={() => setDropdownOpen(false)}
-                  >
-                    Minha área de enxadrista
-                  </Link>
-                  {profile?.is_teacher && (
-                    <Link
-                      href="/grupos"
-                      className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                      onClick={() => setDropdownOpen(false)}
-                    >
-                      Área do professor
-                    </Link>
-                  )}
-                  <Link
-                    href="/admin/arbitro"
-                    className="flex min-h-11 items-center justify-between gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                    onClick={() => setDropdownOpen(false)}
-                  >
-                    Área do árbitro
-                    {invites > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${invites} convite(s) para equipe`}>{invites}</span>}
-                  </Link>
-                  <Link
-                    href="/minha-area/mensagens"
-                    className="flex min-h-11 items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                    onClick={() => setDropdownOpen(false)}
-                  >
-                    Mensagens
-                    {unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{unread}</span>}
-                  </Link>
+                  ))}
                   <Link
                     href="/conta"
                     className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -217,6 +190,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             className="relative lg:hidden min-h-11 min-w-11 p-2 rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={tNav('menu')}
+            aria-expanded={mobileOpen}
           >
             {/* Abaixo de sm o botão Painel some: o ponto avisa que há convite no menu. */}
             {invites > 0 && !mobileOpen && (
@@ -234,6 +208,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
 
       {/* Mobile nav with transition */}
       <div
+        inert={!mobileOpen}
         className={cn(
           'lg:hidden overflow-hidden transition-all duration-200 ease-in-out',
           // Aberto: até a altura da tela abaixo da barra (rola por dentro se
@@ -257,9 +232,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             <>
               {/* Seções da área logada (no celular, as abas da página somem e ficam só aqui). */}
               <p className="mt-2 border-t border-gray-100 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:border-gray-800 dark:text-gray-500">Sua área</p>
-              {playerAreaLinks(pathname, unread, invites)
-                .filter((link) => link.href !== '/grupos' || profile?.is_teacher || link.active)
-                .map((link) => (
+              {areaLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -271,7 +244,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
                     onClick={() => setMobileOpen(false)}
                   >
                     {link.active && <span aria-hidden="true" className="h-5 w-1 rounded-full bg-brand-600 dark:bg-brand-400" />}
-                    {link.menuLabel ?? link.label}
+                    {link.label}
                     {!!link.badge && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{link.badge}</span>}
                   </Link>
                 ))}
