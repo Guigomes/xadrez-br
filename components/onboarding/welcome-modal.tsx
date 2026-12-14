@@ -4,8 +4,9 @@ import { usePathname } from '@/i18n/navigation';
 import { Modal } from '@/components/ui/modal';
 import { Gambito } from '@/components/mascot/gambito';
 import { AccountInterestsForm } from '@/components/onboarding/account-interests-form';
+import { AccountAreaGuide } from '@/components/onboarding/account-area-guide';
 import { useProfile, useUpdateAccountInterests } from '@/lib/hooks/use-auth';
-import type { AccountInterest } from '@/lib/account-interests';
+import { getAccountAreaGuide, type AccountInterest } from '@/lib/account-interests';
 import type { UserProfile } from '@/types/database';
 
 /** Telas em que o popup atrapalharia: login, TV e painel durante a partida. */
@@ -17,10 +18,12 @@ export function WelcomeModal() {
   const pathname = usePathname();
   const { data: profile } = useProfile();
 
-  if (!profile || profile.welcome_seen_at !== null || profile.account_interests === undefined || isQuietPath(pathname)) {
-    return null;
-  }
-  return <WelcomeInterests key={profile.id} profile={profile} />;
+  if (!profile || profile.account_interests === undefined || isQuietPath(pathname)) return null;
+  if (profile.welcome_seen_at === null) return <WelcomeInterests key={profile.id} profile={profile} />;
+
+  const area = getAccountAreaGuide(pathname, profile);
+  if (!area || !profile.dismissed_area_guides || profile.dismissed_area_guides.includes(area.id)) return null;
+  return <AccountAreaGuide key={`${profile.id}:${area.id}`} area={area} userId={profile.id} />;
 }
 
 function WelcomeInterests({ profile }: { profile: UserProfile }) {
@@ -29,7 +32,7 @@ function WelcomeInterests({ profile }: { profile: UserProfile }) {
 
   function save(interests: AccountInterest[]) {
     if (update.isPending) return;
-    update.mutate({ profile, interests });
+    update.mutate({ profile, interests, fromWelcome: true });
   }
 
   function skip() {

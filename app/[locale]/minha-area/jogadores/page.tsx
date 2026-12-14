@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { AccountPlayersManager } from '@/components/player-hub/account-players-manager';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
+import { PLAYER_ACTIVITY_HREF } from '@/lib/account-interests';
 
 export const metadata: Metadata = { title: 'Meus enxadristas' };
 
@@ -22,9 +24,12 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
     <div className="container-app max-w-3xl py-8">
       <PlayerAreaTabs />
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus enxadristas</h1>
-      <p className="mb-6 mt-1 text-sm text-gray-600 dark:text-gray-400">
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
         Cadastre seus dados de enxadrista ou os dos enxadristas pelos quais você é responsável. Na inscrição, é só escolher o enxadrista.
       </p>
+      <Link href={PLAYER_ACTIVITY_HREF} className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
+        Ver partidas e inscrições →
+      </Link>
       <AccountPlayersManager
         initialPlayers={(data ?? []) as AccountPlayer[]}
         startOpen={!!novo}

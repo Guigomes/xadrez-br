@@ -47,6 +47,7 @@ export function TeacherTermsNotice() {
  */
 export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [accepted, setAccepted] = useState(false);
@@ -60,6 +61,7 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
     const { error: rpcError } = await createClient().rpc('set_i_am_teacher', { p_on: !isTeacher, p_accept_terms: !isTeacher && accepted });
     if (rpcError) setError('Não foi possível salvar. Tente de novo.');
     await qc.invalidateQueries({ queryKey: ['profile'] });
+    if (!rpcError) router.refresh();
     setBusy(false);
   }
 

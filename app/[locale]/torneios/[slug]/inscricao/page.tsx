@@ -7,6 +7,7 @@ import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { RegistrationForm } from '@/components/tournament/registration-form';
 import { TeacherBatchRegistration } from '@/components/tournament/teacher-batch-registration';
 import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
+import { PLAYER_ACTIVITY_HREF } from '@/lib/account-interests';
 import { loadAccountPlayerSituations } from '@/lib/registration/account-player-situation';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
@@ -145,7 +146,7 @@ export default async function RegisterPage({ params }: Props) {
             ))}
           </ul>
           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Acompanhe todas em <Link href="/minha-area" className="text-brand-600 hover:underline dark:text-brand-400">Minha área</Link>.
+            Acompanhe todas em <Link href={PLAYER_ACTIVITY_HREF} className="text-brand-600 hover:underline dark:text-brand-400">Partidas e inscrições</Link>.
           </p>
         </section>
       )}

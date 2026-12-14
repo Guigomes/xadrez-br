@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@/i18n/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { AccountInterest } from '@/lib/account-interests';
+import { getWelcomeDestination, type AccountInterest } from '@/lib/account-interests';
 import { isLocallyFollowed, toggleLocalFollow, getLocalFollowedPlayerIds } from '@/lib/utils/local-follows';
 import type { User } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/database';
@@ -188,8 +188,9 @@ export function useUpdateMyName() {
 export function useUpdateAccountInterests() {
   const qc = useQueryClient();
   const router = useRouter();
+  const pathname = usePathname();
   return useMutation({
-    mutationFn: async ({ profile, interests }: { profile: UserProfile; interests: AccountInterest[] }) => {
+    mutationFn: async ({ profile, interests }: { profile: UserProfile; interests: AccountInterest[]; fromWelcome?: boolean }) => {
       const { data, error } = await getClient()
         .from('user_profiles')
         .update({
@@ -202,11 +203,29 @@ export function useUpdateAccountInterests() {
       if (error) throw error;
       return data;
     },
-    onSuccess: async (data, { profile }) => {
+    onSuccess: async (data, { profile, interests, fromWelcome }) => {
       const queryKey = ['profile', profile.id];
       await qc.cancelQueries({ queryKey });
       qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, ...data } : old);
-      router.refresh();
+      const destination = fromWelcome ? getWelcomeDestination(interests) : undefined;
+      if (destination && pathname !== destination) router.replace(destination);
+      else router.refresh();
+    },
+  });
+}
+
+export function useDismissAccountAreaGuide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ area, userId }: { area: AccountInterest; userId: string }) => {
+      const { data, error } = await getClient().rpc('dismiss_my_area_guide', { p_area: area });
+      if (error) throw error;
+      return { dismissedAreaGuides: data, userId };
+    },
+    onSuccess: async ({ dismissedAreaGuides, userId }) => {
+      const queryKey = ['profile', userId];
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, dismissed_area_guides: dismissedAreaGuides } : old);
     },
   });
 }

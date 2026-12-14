@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_INTERESTS, hasAccountInterest, playerAreaLinks, showAccountTeacherSettings, type AccountInterest } from './account-interests';
+import { ACCOUNT_INTERESTS, getAccountAreaGuide, getAccountAreas, getWelcomeDestination, hasAccountInterest, playerAreaLinks, showAccountTeacherSettings, type AccountInterest } from './account-interests';
 
 const seen = '2026-12-14T12:00:00Z';
 const profile = { welcome_seen_at: seen, is_teacher: false };
@@ -9,22 +9,22 @@ const areaUrls = (account: Parameters<typeof playerAreaLinks>[1]) => playerAreaL
 describe('preferências da conta', () => {
   it.each([
     ['organizer', ['/admin']],
-    ['player', ['/minha-area', '/minha-area/jogadores']],
+    ['player', ['/minha-area/jogadores']],
     ['arbiter', ['/admin/arbitro']],
-    ['teacher', ['/conta#professor']],
+    ['teacher', ['/grupos']],
   ] satisfies [AccountInterest, string[]][])('mostra só os atalhos escolhidos: %s', (interest, expected) => {
     expect(areaUrls({ ...profile, account_interests: [interest] }).sort()).toEqual([...expected, messages].sort());
   });
 
   it('aceita todos os interesses e mantém professor ativo no destino de grupos', () => {
     const all = { ...profile, is_teacher: true, account_interests: ACCOUNT_INTERESTS.map(({ id }) => id) };
-    expect(areaUrls(all)).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', messages, '/grupos', '/admin/arbitro']);
+    expect(areaUrls(all)).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', '/admin/arbitro', '/grupos', messages]);
   });
 
   it('distingue primeiro acesso, pular e manter a navegação antiga', () => {
     expect(areaUrls({ ...profile, account_interests: null, welcome_seen_at: null })).toEqual([messages]);
     expect(areaUrls({ ...profile, account_interests: [] })).toEqual([messages]);
-    expect(areaUrls({ ...profile, account_interests: null })).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', messages, '/admin/arbitro']);
+    expect(areaUrls({ ...profile, account_interests: null })).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', '/admin/arbitro', messages]);
     expect(hasAccountInterest(profile, 'organizer')).toBe(true); // código antes da migration
   });
 
@@ -40,11 +40,36 @@ describe('preferências da conta', () => {
   it('mantém mensagens e só mostra o selo de convites na aba de árbitro quando ela foi escolhida', () => {
     const withArbiter = { ...profile, account_interests: ['arbiter'] };
     expect(playerAreaLinks('/admin/arbitro', withArbiter, 2, 3)).toEqual([
-      expect.objectContaining({ href: messages, badge: 2, active: false }),
       expect.objectContaining({ href: '/admin/arbitro', badge: 3, active: true }),
+      expect.objectContaining({ href: messages, badge: 2, active: false }),
     ]);
     expect(playerAreaLinks(messages, { ...profile, account_interests: [] }, 2, 3)).toEqual([
       expect.objectContaining({ href: messages, badge: 2, active: true }),
     ]);
+  });
+
+  it.each([
+    ['organizer', '/admin'],
+    ['player', '/minha-area/jogadores'],
+    ['arbiter', '/admin/arbitro'],
+    ['teacher', '/grupos'],
+  ] satisfies [AccountInterest, string][])('encaminha o primeiro acesso com um só interesse (%s)', (interest, href) => {
+    expect(getWelcomeDestination([interest])).toBe(href);
+    expect(getAccountAreaGuide(href, { ...profile, account_interests: [interest] })?.id).toBe(interest);
+  });
+
+  it('encaminha vários interesses ao resumo e não redireciona se pulou', () => {
+    expect(getWelcomeDestination(['teacher', 'arbiter'])).toBe('/minha-area');
+    expect(getWelcomeDestination([])).toBeUndefined();
+    const selected = { ...profile, account_interests: ['teacher', 'arbiter'] };
+    expect(getAccountAreas(selected).map(({ id }) => id)).toEqual(['arbiter', 'teacher']);
+    expect(areaUrls(selected)).toContain('/minha-area');
+  });
+
+  it('não abre a ajuda em subpáginas ou em áreas não escolhidas', () => {
+    const selected = { ...profile, account_interests: ['player', 'organizer'] };
+    expect(getAccountAreaGuide('/minha-area/jogadores/atividade', selected)).toBeUndefined();
+    expect(getAccountAreaGuide('/admin/torneios/novo', selected)).toBeUndefined();
+    expect(getAccountAreaGuide('/admin/arbitro', selected)).toBeUndefined();
   });
 });

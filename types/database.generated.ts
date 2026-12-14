@@ -3537,6 +3537,7 @@ export type Database = {
           club_or_school: string | null
           cpf_cnpj: string | null
           created_at: string
+          dismissed_area_guides: string[]
           email: string | null
           federation: string
           fide_id: string | null
@@ -3567,6 +3568,7 @@ export type Database = {
           club_or_school?: string | null
           cpf_cnpj?: string | null
           created_at?: string
+          dismissed_area_guides?: string[]
           email?: string | null
           federation?: string
           fide_id?: string | null
@@ -3596,6 +3598,7 @@ export type Database = {
           club_or_school?: string | null
           cpf_cnpj?: string | null
           created_at?: string
+          dismissed_area_guides?: string[]
           email?: string | null
           federation?: string
           fide_id?: string | null
@@ -3760,6 +3763,7 @@ export type Database = {
         Args: { p_tournament_id: string; p_tp_id: string }
         Returns: string
       }
+      dismiss_my_area_guide: { Args: { p_area: string }; Returns: string[] }
       ensure_student_player: {
         Args: { p_account_player_id: string }
         Returns: string
@@ -3828,6 +3832,7 @@ export type Database = {
           wins: number
         }[]
       }
+      get_my_account_overview: { Args: { p_areas: string[] }; Returns: Json }
       get_my_entitlements: {
         Args: Record<PropertyKey, never>
         Returns: {
