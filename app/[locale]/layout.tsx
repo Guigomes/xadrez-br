@@ -10,6 +10,7 @@ import { Footer } from '@/components/layout/footer';
 import { Analytics } from '@vercel/analytics/next';
 import { AccessTracker } from '@/components/access-tracker';
 import { PwaRegister } from '@/components/pwa-register';
+import { launchSplashScript } from '@/lib/pwa/launch-splash';
 import { ErrorLogger } from '@/components/error-logger';
 import { AdSense } from '@/components/ads/adsense';
 import dynamic from 'next/dynamic';
@@ -127,11 +128,12 @@ export default async function RootLayout({
           O manifesto precisa estar no <head> para o Chrome reconhecer a PWA. */}
       <head>
         <link rel="manifest" href="/manifest.json" />
+        <script dangerouslySetInnerHTML={{ __html: launchSplashScript }} />
       </head>
       <body className={`${inter.variable} font-sans min-h-screen flex flex-col`}>
         <NextIntlClientProvider messages={messages}>
           <Providers>
-            <Header initialUser={initialUser} />
+            <Header initialUser={initialUser} showGuide={hasPublishedArticles()} />
             <main className="flex-1">{children}</main>
             <Footer showGuide={hasPublishedArticles()} />
             <ChatWidget initialUser={initialUser} />

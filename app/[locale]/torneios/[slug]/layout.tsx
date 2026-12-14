@@ -171,7 +171,7 @@ export default async function TournamentLayout({ children, params }: Props) {
               <div className="flex items-center gap-2 shrink-0">
                 <NotifyButton tournamentId={tournament.id} tournamentSlug={slug} />
                 {/* Painel da TV é público (cliente anônimo, só rodadas publicadas): qualquer visitante abre pelo link. */}
-                {effectiveStatus !== 'draft' && (
+                {!['draft', 'finished', 'cancelled'].includes(effectiveStatus) && (
                   <Link
                     href={`/torneios/${slug}/painel`}
                     target="_blank"

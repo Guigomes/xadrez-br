@@ -25,7 +25,8 @@ function reloadAfterSignOut() {
   else window.location.reload();
 }
 
-export function Header({ initialUser }: { initialUser?: InitialUser }) {
+/** `showGuide`: há artigo do Guia publicado (o layout lê no servidor); sem nenhum, o link não aparece. */
+export function Header({ initialUser, showGuide = false }: { initialUser?: InitialUser; showGuide?: boolean }) {
   const pathname = usePathname();
   const tBrand = useTranslations('brand');
   const tNav = useTranslations('nav');
@@ -65,6 +66,7 @@ export function Header({ initialUser }: { initialUser?: InitialUser }) {
     { href: '/torneios', label: tNav('tournaments') },
     { href: '/series',      label: tNav('series') },
     { href: '/jogadores',     label: tNav('players') },
+    ...(showGuide ? [{ href: '/guia', label: tNav('guide') }] : []),
     // Planos fora do menu enquanto as telas de assinatura estão desligadas (lib/billing/visibility.ts).
     ...(BILLING_UI_VISIBLE ? [{ href: '/planos', label: tNav('plans') }] : []),
     // Agenda fora do menu por enquanto (pedido do dono, 2026-12-01): a página continua

@@ -4,12 +4,20 @@ import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Markdown } from '@/components/news/markdown';
 import { getSessionProfile } from '@/lib/data/session';
-import { getArticle, type GuiaArticle } from '@/lib/guia';
+import { getArticle, listArticles, type GuiaArticle } from '@/lib/guia';
 import { formatDate } from '@/lib/utils/date';
 import { jsonLdString, siteUrl } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+// Slug que não existe responde 404 de verdade: o loading.tsx do layout já enviou a página
+// com status 200 quando o notFound() roda dentro da página (soft 404 para o Google).
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return listArticles({ includeDrafts: true }).map((a) => ({ slug: a.slug }));
 }
 
 /** Artigo visível para quem está vendo: publicado para todos, rascunho só para admin. */
