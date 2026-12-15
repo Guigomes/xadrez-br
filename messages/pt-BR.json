@@ -17,6 +17,7 @@
   },
   "account": {
     "myAccount": "Minha conta",
+    "myArea": "Minha área",
     "settings": "Minha conta",
     "organizerPanel": "Painel do organizador",
     "signOut": "Sair"

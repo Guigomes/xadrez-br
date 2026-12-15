@@ -91,7 +91,6 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {isTeacher && <Link href="/grupos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Abrir área do professor →</Link>}
         <Button size="sm" className="min-h-11" variant={isTeacher ? 'ghost' : 'primary'} loading={busy} onClick={toggle}>
           {isTeacher ? 'Não sou professor' : 'Sou professor'}
         </Button>
