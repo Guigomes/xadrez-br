@@ -16,7 +16,7 @@ export const ACCOUNT_INTERESTS = [
   },
   {
     id: 'teacher', label: 'Sou professor de xadrez', title: 'Área do professor', href: '/grupos',
-    guide: 'Organize seus alunos em turmas, escolas ou grupos de particulares. Depois de ativar a área, você pode cadastrar alunos e acompanhar seus torneios e partidas.',
+    guide: 'Cadastre seus alunos, organize-os em turmas, escolas ou grupos de particulares e acompanhe os torneios e as partidas deles.',
     metrics: [{ key: 'classes', label: 'Turmas' }, { key: 'students', label: 'Alunos cadastrados' }],
   },
 ] as const;
