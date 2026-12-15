@@ -8,7 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { getHeaderAreaShortcuts, hasAccountInterest } from '@/lib/account-interests';
+import { ACCOUNT_INBOX_HREF, getHeaderAreaShortcuts, hasAccountInterest } from '@/lib/account-interests';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { getLocalePrefix, stripLocale } from '@/i18n/routing';
 
@@ -47,7 +47,9 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const { data: unread = 0 } = useUnreadChatCount(!!user);
   // Mantém convites e mensagens visíveis mesmo com as áreas agrupadas no resumo.
   const { data: inviteList } = useMyStaffInvites(!!user && showArbiter);
-  const noticeCount = unread + (showArbiter ? inviteList?.length ?? 0 : 0);
+  const noticeCount = showArbiter ? inviteList?.length ?? 0 : 0;
+  const inboxActive = pathname === ACCOUNT_INBOX_HREF || pathname.startsWith(`${ACCOUNT_INBOX_HREF}/`);
+  const inboxLabel = unread ? tAccount('unreadMessages', { count: unread }) : tAccount('messages');
   const areaActive = pathname === '/minha-area';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -111,6 +113,29 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
         <div className="flex items-center gap-2">
           {/* Seletor de idioma oculto temporariamente (components/ui/locale-switcher.tsx). */}
           <ThemeToggle />
+          {user && (
+            <Link
+              href={ACCOUNT_INBOX_HREF}
+              aria-label={inboxLabel}
+              title={inboxLabel}
+              aria-current={inboxActive ? 'page' : undefined}
+              className={cn(
+                'relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800',
+                inboxActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300' : 'text-gray-600 dark:text-gray-400',
+              )}
+              onClick={() => setMobileOpen(false)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="size-5">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m4 7 8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {unread > 0 && (
+                <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded-full bg-red-600 px-0.5 text-center text-[10px] font-bold leading-4 tabular-nums text-white ring-2 ring-white dark:ring-gray-950">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
+            </Link>
+          )}
 
           {user && (
             <Link

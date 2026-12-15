@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { getWelcomeDestination, type AccountInterest } from '@/lib/account-interests';
+import { getWelcomeDestination, type AccountAreaGuideId, type AccountInterest } from '@/lib/account-interests';
 import { isLocallyFollowed, toggleLocalFollow, getLocalFollowedPlayerIds } from '@/lib/utils/local-follows';
 import type { User } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/database';
@@ -75,11 +75,12 @@ export function useSignIn() {
  * decisão consciente do usuário, Google abre o cadastro pra qualquer conta.
  * `redirectTo` aponta pro route handler que troca o `code` por sessão.
  */
-export function useSignInWithGoogle() {
+export function useSignInWithGoogle(locale: string) {
   return useMutation({
     mutationFn: async (next?: string) => {
       const callbackUrl = new URL('/auth/callback', window.location.origin);
       if (next) callbackUrl.searchParams.set('next', next);
+      callbackUrl.searchParams.set('locale', locale);
       const { data, error } = await getClient().auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: callbackUrl.toString() },
@@ -217,7 +218,7 @@ export function useUpdateAccountInterests() {
 export function useDismissAccountAreaGuide() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ area, userId }: { area: AccountInterest; userId: string }) => {
+    mutationFn: async ({ area, userId }: { area: AccountAreaGuideId; userId: string }) => {
       const { data, error } = await getClient().rpc('dismiss_my_area_guide', { p_area: area });
       if (error) throw error;
       return { dismissedAreaGuides: data, userId };

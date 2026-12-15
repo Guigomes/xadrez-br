@@ -23,7 +23,21 @@ export const ACCOUNT_INTERESTS = [
 
 export type AccountInterest = (typeof ACCOUNT_INTERESTS)[number]['id'];
 export type AccountArea = (typeof ACCOUNT_INTERESTS)[number];
+export type AccountAreaGuideId = AccountInterest | 'overview';
+export interface AccountAreaGuideContent {
+  id: AccountAreaGuideId;
+  title: string;
+  guide: string;
+}
+
+const overviewGuide: AccountAreaGuideContent = {
+  id: 'overview',
+  title: 'Conheça Minha área',
+  guide: 'Cada cartão resume uma das áreas que você escolheu e leva à página completa. Você pode mudar suas escolhas em Preferências. Para ler seus recados, toque no envelope ao lado do botão de tema.',
+};
+
 export const PLAYER_ACTIVITY_HREF = '/minha-area/jogadores/atividade';
+export const ACCOUNT_INBOX_HREF = '/minha-area/mensagens';
 
 interface InterestProfile {
   account_interests?: readonly string[] | null;
@@ -56,19 +70,27 @@ export function getHeaderAreaShortcuts(profile: InterestProfile | null | undefin
   return getAccountAreas(profile).filter(({ id }) => id === 'organizer' || id === 'teacher');
 }
 
-export function getWelcomeDestination(interests: readonly AccountInterest[]): string | undefined {
+export function getWelcomeDestination(interests: readonly string[]): string | undefined {
   const areas = ACCOUNT_INTERESTS.filter(({ id }) => interests.includes(id));
   return areas.length > 1 ? '/minha-area' : areas[0]?.href;
 }
 
-export function getAccountAreaGuide(pathname: string, profile: InterestProfile) {
+/** Primeiro acesso abre as boas-vindas sem carregar uma área específica. */
+export function getAccountLoginDestination(profile: Pick<InterestProfile, 'account_interests' | 'welcome_seen_at'> | null): string {
+  if (!profile || profile.welcome_seen_at === null) return '/';
+  if (!profile.account_interests) return '/admin'; // contas anteriores à escolha de interesses
+  return getWelcomeDestination(profile.account_interests) ?? '/minha-area';
+}
+
+export function getAccountAreaGuide(pathname: string, profile: InterestProfile): AccountAreaGuideContent | undefined {
+  if (profile.welcome_seen_at === null) return undefined;
+  if (pathname === '/minha-area') return overviewGuide;
   return ACCOUNT_INTERESTS.find((area) => area.href === pathname && profile.account_interests?.includes(area.id));
 }
 
 export function playerAreaLinks(
   pathname: string,
   profile: InterestProfile | null | undefined,
-  unread = 0,
   invites = 0,
 ) {
   const areas = getAccountAreas(profile);
@@ -81,6 +103,5 @@ export function playerAreaLinks(
       active: pathname === area.href || (area.id !== 'organizer' && pathname.startsWith(`${area.href}/`)),
       badge: area.id === 'arbiter' ? invites : 0,
     })),
-    { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
   ];
 }

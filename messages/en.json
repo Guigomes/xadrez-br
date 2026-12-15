@@ -20,6 +20,8 @@
     "settings": "Preferences",
     "myTournaments": "My tournaments",
     "teacherArea": "Teacher dashboard",
+    "messages": "Messages",
+    "unreadMessages": "{count, plural, one {Messages: # unread} other {Messages: # unread}}",
     "organizerPanel": "Organizer dashboard",
     "signOut": "Sign out"
   },

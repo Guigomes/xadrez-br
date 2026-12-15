@@ -3,7 +3,6 @@ import { Link } from '@/i18n/navigation';
 import { getSessionProfile, getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { createClient } from '@/lib/supabase/server';
 import { getAccountAreas, type AccountInterest } from '@/lib/account-interests';
-import { AccountInboxLink } from '@/components/player-hub/player-area-tabs';
 import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 
 export const metadata: Metadata = { title: 'Minha área' };
@@ -22,9 +21,7 @@ export default async function AccountOverviewPage() {
 
   return (
     <div className="container-app max-w-5xl py-6 sm:py-8">
-      <AccountAreaHeader title="Minha área" description="Acompanhe suas áreas e acesse seus atalhos em um só lugar.">
-        <AccountInboxLink />
-      </AccountAreaHeader>
+      <AccountAreaHeader title="Minha área" description="Acompanhe suas áreas e acesse seus atalhos em um só lugar." />
       {result?.error && (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">Não foi possível carregar os números agora. Os atalhos continuam disponíveis.</p>
       )}
