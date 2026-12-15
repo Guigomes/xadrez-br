@@ -44,7 +44,7 @@ function WelcomeInterests({ profile }: { profile: UserProfile }) {
       <div className="mb-3 flex items-center gap-3">
         <Gambito pose="acenando" alt="" className="w-14 shrink-0" />
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          {firstName ? `Olá, ${firstName}! ` : 'Olá! '}
+          {firstName ? `Oi, ${firstName}! ` : 'Oi! '}
           Vamos deixar o Gambito do seu jeito.
         </p>
       </div>

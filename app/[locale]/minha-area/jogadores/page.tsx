@@ -25,7 +25,7 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
       <PlayerAreaTabs />
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus enxadristas</h1>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-        Cadastre seus dados de enxadrista ou os dos enxadristas pelos quais você é responsável. Na inscrição, é só escolher o enxadrista.
+        Pode cadastrar você e os enxadristas sob sua responsabilidade. Quando for fazer uma inscrição, é só escolher quem vai jogar.
       </p>
       <Link href={PLAYER_ACTIVITY_HREF} className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
         Ver partidas e inscrições →

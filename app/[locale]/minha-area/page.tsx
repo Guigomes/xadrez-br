@@ -21,7 +21,7 @@ export default async function AccountOverviewPage() {
 
   return (
     <div className="container-app max-w-5xl py-6 sm:py-8">
-      <AccountAreaHeader title="Minha área" description="Acompanhe suas áreas e acesse seus atalhos em um só lugar." />
+      <AccountAreaHeader title="Minha área" description="Escolha o que você quer acompanhar hoje." />
       {result?.error && (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">Não foi possível carregar os números agora. Os atalhos continuam disponíveis.</p>
       )}
@@ -46,7 +46,7 @@ export default async function AccountOverviewPage() {
         </div>
       ) : (
         <p className="card mt-5 p-4 text-sm text-gray-600 dark:text-gray-400">
-          Escolha seus interesses em <Link href="/conta" className="font-semibold text-brand-700 underline dark:text-brand-400">Preferências</Link> para ver o resumo das suas áreas.
+          Quer ter uma área à mão? Escolha o que você quer fazer em <Link href="/conta" className="font-semibold text-brand-700 underline dark:text-brand-400">Preferências</Link> e os atalhos aparecem aqui.
         </p>
       )}
     </div>

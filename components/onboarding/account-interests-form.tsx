@@ -29,9 +29,9 @@ export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending
       className="space-y-3"
     >
       <fieldset disabled={pending} aria-describedby={hintId}>
-        <legend className="font-semibold text-gray-900 dark:text-gray-100">O que você quer fazer no Gambito?</legend>
+        <legend className="font-semibold text-gray-900 dark:text-gray-100">O que você quer fazer por aqui?</legend>
         <p id={hintId} className="mb-3 mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Marque uma, várias ou todas as opções. Você pode mudar suas escolhas a qualquer momento em Preferências.
+          Pode marcar mais de uma opção. Se mudar de ideia, é só ajustar suas escolhas em Preferências.
         </p>
         <div className="space-y-2">
           {ACCOUNT_INTERESTS.map(({ id, label }) => (

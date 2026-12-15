@@ -18,9 +18,9 @@ export const metadata: Metadata = {
 type GroupRow = GroupNode & { created_at: string; player_group_members: { count: number }[] };
 
 const groupOptions = [
-  { title: 'Escola', description: 'Reúna várias turmas de uma escola.' },
-  { title: 'Turma', description: 'Organize alunos que aprendem juntos.' },
-  { title: 'Particulares', description: 'Acompanhe seus alunos individuais.' },
+  { title: 'Escola', description: 'Reúna as turmas da escola onde você dá aula.' },
+  { title: 'Turma', description: 'Junte os alunos que aprendem juntos.' },
+  { title: 'Particulares', description: 'Reúna quem faz aulas particulares com você.' },
 ];
 
 function GroupLink({ id, name, details, standalone = false }: {
@@ -61,7 +61,7 @@ export default async function GruposPage() {
         <AccountAreaHeader
           title="Área do professor"
           pose="classificacao"
-          description="Organize seus alunos e acompanhe partidas, rankings e anotações em um só lugar."
+          description="Dá aula de xadrez? Entre pra organizar suas turmas e acompanhar as partidas dos seus alunos."
         >
           <Link href="/entrar?next=/grupos" className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700">Entrar para criar um grupo</Link>
         </AccountAreaHeader>
@@ -99,8 +99,7 @@ export default async function GruposPage() {
         pose="classificacao"
         description={
           <>
-            Organize suas turmas e acompanhe a evolução dos seus alunos.
-            {studentCount ? <> Você tem <strong>{studentCount}</strong> {studentCount === 1 ? 'aluno cadastrado' : 'alunos cadastrados'}.</> : null}
+            {studentCount ? <>{groups.length ? 'Abra uma turma pra acompanhar seus alunos.' : 'Crie um grupo quando quiser reunir seus alunos.'} Você já cadastrou <strong>{studentCount}</strong> {studentCount === 1 ? 'aluno' : 'alunos'}.</> : 'Pode começar criando uma turma ou cadastrando um aluno.'}
             {BILLING_UI_VISIBLE && typeof limit === 'number' && (
               <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
                 <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
@@ -119,8 +118,8 @@ export default async function GruposPage() {
 
       {groups.length === 0 ? (
         <section className="card border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500" aria-labelledby="first-group">
-          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Crie seu primeiro grupo</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Em “Novo grupo”, escolha o formato que combina com suas aulas.</p>
+          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Como você dá suas aulas?</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Use “Novo grupo” e escolha a opção que faz mais sentido pra você.</p>
           <dl className="mt-4 grid gap-2 sm:grid-cols-3">
             {groupOptions.map(({ title, description }) => (
               <div key={title} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800/70">

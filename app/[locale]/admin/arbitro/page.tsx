@@ -51,19 +51,19 @@ export default async function ArbiterAreaPage() {
       <PlayerAreaTabs />
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do árbitro</h1>
       <p className="mb-6 mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Peça ao organizador do torneio que convide você pelo nome ou e-mail da sua conta. O convite aparece aqui.
+        Vai arbitrar um torneio? É por aqui que você responde aos convites e abre os torneios da sua equipe.
       </p>
 
       <section className="mb-10">
         <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-gray-100">Convites</h2>
-        <StaffInvites emptyText="Nenhum convite esperando resposta." />
+        <StaffInvites emptyText="Você não tem nenhum convite pra responder agora." />
       </section>
 
       <section>
         <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-gray-100">Torneios que você arbitra</h2>
         {tournaments.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Quando você aceitar um convite de árbitro, o torneio aparece aqui.
+            Ainda não tem nenhum torneio por aqui. Assim que você aceitar um convite pra arbitrar, ele aparece nesta lista.
           </p>
         ) : (
           <div className="space-y-6">

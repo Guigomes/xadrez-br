@@ -88,7 +88,12 @@ describe('preferências da conta', () => {
   });
 
   it('mostra um guia separado só na entrada de Minha área, depois das boas-vindas', () => {
-    expect(getAccountAreaGuide('/minha-area', { ...profile, account_interests: [] })?.id).toBe('overview');
+    expect(getAccountAreaGuide('/minha-area', { ...profile, account_interests: ['teacher'] })).toMatchObject({
+      id: 'overview', title: 'Por onde você quer começar?',
+    });
+    expect(getAccountAreaGuide('/minha-area', { ...profile, account_interests: [] })).toMatchObject({
+      id: 'overview', title: 'Quer deixar essa área do seu jeito?',
+    });
     expect(getAccountAreaGuide('/minha-area', { ...profile, welcome_seen_at: null })).toBeUndefined();
     expect(getAccountAreaGuide('/minha-area/mensagens', profile)).toBeUndefined();
   });
