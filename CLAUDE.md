@@ -69,6 +69,7 @@ Guia para trabalhar neste repositório Next.js, Supabase e Vercel. Confira a imp
 
 ## Home e convenções de interface
 
+- O telefone de suporte (`user_profiles.support_phone`) é opcional no primeiro acesso e pode ser editado ou removido em Preferências. A leitura é restrita pela RLS à própria conta e ao Dev. Não pré-preencha inscrições, publique ou envie esse número ao chatbot; `user_profiles.phone` é separado e continua sendo o contato de inscrição.
 - Nos guias e estados vazios, fale com a pessoa e dê um próximo passo concreto. Evite narrar elementos que ela já vê. Em avisos sobre perda de dados, cobrança ou permissões, mantenha as consequências explícitas.
 - `MarketingHome` é compartilhada por visitantes e usuários logados. O dashboard do organizador ocupa o lugar do hero e preserva as demais seções. Logados podem voltar à home sem redirecionamento ao último torneio. Use os layouts compartilhados para cabeçalhos e abas.
 - **Minha área** reúne os cartões de resumo. **Mensagens** fica no envelope ao lado do tema, com o selo de não lidas separado dos convites de arbitragem. O menu da conta no desktop e o menu principal no celular também têm **Meus torneios** e **Área do professor**, conforme os interesses, além de **Preferências**. Em **Meus torneios**, a ação principal é **Novo torneio** (depende do limite, não da preferência do perfil), **Festivais** fica à vista e **Dev** e **Estatísticas** ficam juntos em **Ferramentas administrativas**, só para admin.

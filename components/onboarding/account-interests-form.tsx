@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ACCOUNT_INTERESTS, type AccountInterest } from '@/lib/account-interests';
 
@@ -11,9 +11,10 @@ interface AccountInterestsFormProps {
   pending: boolean;
   failed: boolean;
   saved?: boolean;
+  children?: ReactNode;
 }
 
-export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending, failed, saved }: AccountInterestsFormProps) {
+export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending, failed, saved, children }: AccountInterestsFormProps) {
   const hintId = useId();
   const [draft, setDraft] = useState<readonly AccountInterest[] | null>(null);
   const interests = draft ?? initialInterests;
@@ -51,6 +52,7 @@ export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending
           ))}
         </div>
       </fieldset>
+      {children}
       {failed && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           Não foi possível salvar suas escolhas. Tente de novo.

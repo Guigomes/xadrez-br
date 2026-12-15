@@ -3551,6 +3551,7 @@ export type Database = {
           plan_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
+          support_phone: string | null
           teacher_since: string | null
           teacher_terms_accepted_at: string | null
           trial_email_opt_out: boolean
@@ -3582,6 +3583,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          support_phone?: string | null
           teacher_since?: string | null
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
@@ -3612,6 +3614,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          support_phone?: string | null
           teacher_since?: string | null
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean

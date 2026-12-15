@@ -43,6 +43,8 @@ export interface UserProfile {
   fide_id: string | null;
   cbx_id: string | null;
   phone: string | null;
+  /** Contato de suporte; indefinido em ambientes sem a migration. */
+  support_phone?: string | null;
   avatar_url: string | null;
   /** Perfil de professor (migration 20261201230000): área do professor em /grupos. */
   is_teacher: boolean;

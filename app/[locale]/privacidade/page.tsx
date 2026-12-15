@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="2 de dezembro de 2026">
+    <LegalPage title="Política de Privacidade" updated="15 de dezembro de 2026">
       <p>
         O Gambito Torneios (gambitotorneios.com.br) divulga e organiza torneios de xadrez: inscrições, rodadas,
         classificação e histórico de enxadristas. Esta política explica quais dados tratamos, para quê, e quais são
@@ -28,6 +28,11 @@ export default function PrivacyPage() {
           <b>Conta.</b> Se você entra com a conta Google, recebemos nome, e-mail e foto de perfil. Organizadores
           e enxadristas inscritos podem informar ainda ano de nascimento, cidade, ID CBX/FIDE e telefone para a
           inscrição.
+        </li>
+        <li>
+          <b>Telefone de suporte.</b> Você pode deixar um número para a equipe do Gambito falar com você quando
+          precisar ajudar. É opcional, não aparece no perfil público nem é usado em inscrições. Você pode
+          editar ou apagar esse número em Preferências.
         </li>
         <li>
           <b>Inscrições e pagamentos.</b> Dados da inscrição e a situação do pagamento. Os dados de cartão ou Pix
