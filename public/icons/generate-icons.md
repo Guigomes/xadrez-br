@@ -1,42 +1,7 @@
-# Gerando ícones PWA
+# Ícones do Gambito
 
-Os ícones precisam ser gerados antes do deploy. Use qualquer ferramenta abaixo:
+`icon-source.png` é a arte aprovada do mascote em fundo marfim (opção 1), recortada da prancha original, sem o número nem as outras opções.
 
-## Opção 1 – pwa-asset-generator (recomendado)
-```bash
-npx pwa-asset-generator ./public/icons/icon-source.svg ./public/icons \
-  --manifest ./public/manifest.json \
-  --index ./app/layout.tsx \
-  --background "#4f52eb" \
-  --padding "10%"
-```
+Depois de instalar as dependências do projeto, execute `npm run generate-icons`. O comando gera os PNGs listados no manifesto, as versões `icon-maskable-*` com margem para o recorte da tela inicial e o `public/favicon.ico` em 16, 32 e 48 pixels. Mantenha a fonte e os arquivos gerados juntos no mesmo commit.
 
-## Opção 2 – realfavicongenerator.net
-Acesse https://realfavicongenerator.net e envie o SVG abaixo.
-
-## SVG base (icon-source.svg)
-Salve como `public/icons/icon-source.svg`:
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="20" fill="#4f52eb"/>
-  <text x="50" y="72" text-anchor="middle" font-size="60" font-family="serif">♟</text>
-</svg>
-```
-
-## Geração rápida com sharp (Node.js)
-```js
-// scripts/generate-icons.js
-const sharp = require('sharp');
-const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
-const svg = Buffer.from(`
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <rect width="100" height="100" rx="20" fill="#4f52eb"/>
-    <text x="50" y="72" text-anchor="middle" font-size="60" font-family="serif" fill="white">♟</text>
-  </svg>
-`);
-sizes.forEach(size => {
-  sharp(svg).resize(size, size).png().toFile(`public/icons/icon-${size}x${size}.png`);
-});
-```
-Execute: `node scripts/generate-icons.js`
+`notification-badge.png` é o selo antigo e não é regenerado. `icon-source.svg` é a referência vetorial do ícone anterior, não a fonte do ícone do app.
