@@ -4,6 +4,7 @@ import { routing, stripLocale, getLocalePrefix } from '@/i18n/routing';
 import { resolveLocale } from '@/i18n/detect';
 import { updateSession } from '@/lib/supabase/middleware';
 import { toPortuguesePath } from '@/lib/routing/legacy-paths';
+import { hasPublishedNewsSlug } from '@/lib/routing/news-status';
 import { isLoginAllowed, loginAllowlist, LOGIN_BLOCKED_MESSAGE } from '@/lib/auth/login-allowlist';
 
 const intlMiddleware = createIntlMiddleware(routing);
@@ -30,6 +31,17 @@ export async function middleware(request: NextRequest) {
   const guiaMatch = /^(?:\/(?:pt-BR|es|en))?\/guia\/([^/]+)\/?$/.exec(pathname);
   if (guiaMatch && !GUIA_SLUGS.has(guiaMatch[1])) {
     return NextResponse.rewrite(new URL('/pt-BR/guia-inexistente', request.url));
+  }
+
+  // O loading do layout pode mandar 200 antes do notFound() de uma notícia dinâmica.
+  const newsMatch = /^\/noticias\/([^/]+)\/?$/.exec(stripLocale(pathname));
+  if (newsMatch && (request.method === 'GET' || request.method === 'HEAD')
+    && await hasPublishedNewsSlug(newsMatch[1]) === false) {
+    const locale = getLocalePrefix(pathname) || '/pt-BR';
+    return NextResponse.rewrite(new URL(`${locale}/noticia-inexistente`, request.url), {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' },
+    });
   }
 
   // 0. URLs antigas em inglês (/torneios/x/rounds, /admin/tournaments/...) viraram

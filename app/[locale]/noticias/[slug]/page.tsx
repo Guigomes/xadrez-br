@@ -1,7 +1,7 @@
 import { Link } from '@/i18n/navigation';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicNewsArticle } from '@/lib/data/news-article';
 import { Markdown } from '@/components/news/markdown';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/utils/date';
@@ -14,12 +14,7 @@ interface Props {
 
 export default async function NewsDetailPage({ params }: Props) {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  // Sem filtro de status aqui: a policy news_select_public (migration 059) já
-  // limita a leitura anônima ao que está publicado — rascunho simplesmente
-  // não volta, e cai no notFound().
-  const { data: news } = await supabase.from('news').select('*').eq('slug', slug).maybeSingle();
+  const news = await getPublicNewsArticle(slug);
   if (!news) notFound();
 
   const cover = newsCoverUrl(news.cover_path);
