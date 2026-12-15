@@ -16,9 +16,10 @@
     "menu": "Menu"
   },
   "account": {
-    "myAccount": "My account",
     "myArea": "My dashboard",
-    "settings": "Settings",
+    "settings": "Preferences",
+    "myTournaments": "My tournaments",
+    "teacherArea": "Teacher dashboard",
     "organizerPanel": "Organizer dashboard",
     "signOut": "Sign out"
   },

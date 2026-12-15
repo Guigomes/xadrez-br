@@ -42,8 +42,8 @@ export function TeacherTermsNotice() {
 }
 
 /**
- * "Você é professor de xadrez?" em Minha conta. Liga a área do professor em /grupos, com a
- * declaração dos termos. Com o plano Professor à venda, mostra a oferta.
+ * Ativa a Área do professor em /grupos, com a declaração dos termos.
+ * Com o plano Professor à venda, mostra a oferta.
  */
 export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
   const qc = useQueryClient();

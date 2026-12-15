@@ -49,7 +49,7 @@ export default async function AccountOverviewPage() {
         </div>
       ) : (
         <p className="card mt-5 p-4 text-sm text-gray-600 dark:text-gray-400">
-          Escolha seus interesses em <Link href="/conta" className="font-semibold text-brand-700 underline dark:text-brand-400">Minha conta</Link> para ver o resumo das suas áreas.
+          Escolha seus interesses em <Link href="/conta" className="font-semibold text-brand-700 underline dark:text-brand-400">Preferências</Link> para ver o resumo das suas áreas.
         </p>
       )}
     </div>

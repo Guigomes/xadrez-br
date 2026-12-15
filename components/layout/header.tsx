@@ -8,7 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { hasAccountInterest } from '@/lib/account-interests';
+import { getHeaderAreaShortcuts, hasAccountInterest } from '@/lib/account-interests';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { getLocalePrefix, stripLocale } from '@/i18n/routing';
 
@@ -39,6 +39,10 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const signOut = useSignOut();
   const { data: profile } = useProfile();
   const showArbiter = hasAccountInterest(profile, 'arbiter');
+  const personalLinks = [
+    ...getHeaderAreaShortcuts(profile).map(({ id, href }) => ({ href, label: tAccount(id === 'organizer' ? 'myTournaments' : 'teacherArea') })),
+    { href: '/conta', label: tAccount('settings') },
+  ];
   // Selo de mensagens da equipe não lidas (caixa em /minha-area/mensagens).
   const { data: unread = 0 } = useUnreadChatCount(!!user);
   // Mantém convites e mensagens visíveis mesmo com as áreas agrupadas no resumo.
@@ -123,7 +127,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             </Link>
           )}
 
-          {/* No computador, o avatar abre apenas dados e ações da conta. */}
+          {/* No computador, os atalhos pessoais e as preferências ficam no menu do avatar. */}
           {user ? (
             <div className="relative hidden lg:block" ref={dropdownRef}>
               <button
@@ -134,18 +138,21 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
                 <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300 text-xs font-bold">
                   <span aria-hidden="true">{user.email?.[0]?.toUpperCase()}</span>
                 </span>
-                {/* Primeiro nome no botão: "Minha conta" já é um item do menu. */}
-                <span className="hidden max-w-32 truncate sm:inline">{(profile?.full_name ?? '').trim().split(/\s+/)[0] || tAccount('myAccount')}</span>
+                <span className="hidden max-w-32 truncate sm:inline">{(profile?.full_name ?? '').trim().split(/\s+/)[0] || tAccount('settings')}</span>
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                  <Link
-                    href="/conta"
-                    className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                    onClick={() => setDropdownOpen(false)}
-                  >
-                    {tAccount('myAccount')}
-                  </Link>
+                  {personalLinks.map(({ href, label }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={pathname === href ? 'page' : undefined}
+                      className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                      onClick={() => setDropdownOpen(false)}
+                    >
+                      {label}
+                    </Link>
+                  ))}
                   <hr className="my-1 border-gray-200 dark:border-gray-800" />
                   <button
                     onClick={() => { signOut.mutate(undefined, { onSuccess: reloadAfterSignOut }); setDropdownOpen(false); }}
@@ -221,13 +228,17 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
                 {tAccount('myArea')}
                 {noticeCount > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{noticeCount > 99 ? '99+' : noticeCount}</span>}
               </Link>
-              <Link
-                href="/conta"
-                className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
-                onClick={() => setMobileOpen(false)}
-              >
-                {tAccount('myAccount')}
-              </Link>
+              {personalLinks.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={pathname === href ? 'page' : undefined}
+                  className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {label}
+                </Link>
+              ))}
               <button
                 onClick={() => { signOut.mutate(undefined, { onSuccess: reloadAfterSignOut }); setMobileOpen(false); }}
                 className="block min-h-11 w-full py-3 text-left text-sm font-medium text-red-600 dark:text-red-400"

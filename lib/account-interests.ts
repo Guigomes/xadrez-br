@@ -52,6 +52,10 @@ export function getAccountAreas(profile: InterestProfile | null | undefined): re
   return ACCOUNT_INTERESTS.filter(({ id }) => hasAccountInterest(profile, id));
 }
 
+export function getHeaderAreaShortcuts(profile: InterestProfile | null | undefined) {
+  return getAccountAreas(profile).filter(({ id }) => id === 'organizer' || id === 'teacher');
+}
+
 export function getWelcomeDestination(interests: readonly AccountInterest[]): string | undefined {
   const areas = ACCOUNT_INTERESTS.filter(({ id }) => interests.includes(id));
   return areas.length > 1 ? '/minha-area' : areas[0]?.href;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_INTERESTS, getAccountAreaGuide, getAccountAreas, getWelcomeDestination, hasAccountInterest, playerAreaLinks, showAccountTeacherSettings, type AccountInterest } from './account-interests';
+import { ACCOUNT_INTERESTS, getAccountAreaGuide, getAccountAreas, getHeaderAreaShortcuts, getWelcomeDestination, hasAccountInterest, playerAreaLinks, showAccountTeacherSettings, type AccountInterest } from './account-interests';
 
 const seen = '2026-12-14T12:00:00Z';
 const profile = { welcome_seen_at: seen, is_teacher: false };
@@ -19,6 +19,16 @@ describe('preferências da conta', () => {
   it('aceita todos os interesses e mantém professor ativo no destino de grupos', () => {
     const all = { ...profile, is_teacher: true, account_interests: ACCOUNT_INTERESTS.map(({ id }) => id) };
     expect(areaUrls(all)).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', '/admin/arbitro', '/grupos', messages]);
+  });
+
+  it('restaura no cabeçalho apenas os atalhos de torneios e ensino quando escolhidos', () => {
+    const paths = (account: Parameters<typeof getHeaderAreaShortcuts>[0]) => getHeaderAreaShortcuts(account).map(({ href }) => href);
+    expect(paths({ ...profile, account_interests: ['organizer', 'player', 'arbiter', 'teacher'] })).toEqual(['/admin', '/grupos']);
+    expect(paths({ ...profile, account_interests: ['teacher'] })).toEqual(['/grupos']); // permite abrir a tela de ativação
+    expect(paths({ ...profile, account_interests: ['organizer'] })).toEqual(['/admin']);
+    expect(paths({ ...profile, is_teacher: true, account_interests: ['player', 'arbiter'] })).toEqual([]);
+    expect(paths({ ...profile, is_teacher: true, account_interests: null })).toEqual(['/admin', '/grupos']);
+    expect(paths(undefined)).toEqual([]);
   });
 
   it('distingue primeiro acesso, pular e manter a navegação antiga', () => {

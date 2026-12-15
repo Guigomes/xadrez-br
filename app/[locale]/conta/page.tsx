@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { useUser, useProfile, useUpdateMyName, useUpdateAccountInterests } from '@/lib/hooks/use-auth';
 import { PageSpinner } from '@/components/ui/spinner';
@@ -8,17 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Gambito } from '@/components/mascot/gambito';
 import { AccountPushToggle } from '@/components/notifications/account-push-toggle';
-import { TeacherToggle } from '@/components/groups/teacher-actions';
 import { AccountInterestsForm } from '@/components/onboarding/account-interests-form';
-import { ACCOUNT_INTERESTS, hasAccountInterest, showAccountTeacherSettings } from '@/lib/account-interests';
+import { ACCOUNT_INTERESTS, hasAccountInterest } from '@/lib/account-interests';
 
 /**
- * Minha conta: nome, interesses, avisos e ativação da área do professor. Dados de enxadrista ficam em "Meus
+ * Preferências: nome, interesses e avisos. Dados de enxadrista ficam em "Meus
  * enxadristas" (account_players, migration 20261130120000): a conta cadastra ela mesma
  * e outras pessoas, e escolhe o enxadrista na inscrição.
  */
 export default function AccountPage() {
   const router = useRouter();
+  const t = useTranslations('account');
   const { user, loading: loadingUser } = useUser();
   const { data: profile, isLoading: loadingProfile } = useProfile();
   const updateName = useUpdateMyName();
@@ -40,7 +41,6 @@ export default function AccountPage() {
   if (loadingUser || loadingProfile || !profile) return <PageSpinner />;
   const hasChanges = fullName !== profileName;
   const initialInterests = ACCOUNT_INTERESTS.filter(({ id }) => hasAccountInterest(profile, id)).map(({ id }) => id);
-  const showTeacher = showAccountTeacherSettings(profile);
 
   async function handleSave() {
     setError('');
@@ -62,7 +62,7 @@ export default function AccountPage() {
     <div className="container-app max-w-5xl py-6 sm:py-8">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Minha conta</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">{t('settings')}</h1>
           <p className="break-all text-sm text-gray-500 dark:text-gray-400">{profile.email}</p>
         </div>
         <Gambito
@@ -101,7 +101,7 @@ export default function AccountPage() {
         <section aria-labelledby="account-areas" className="space-y-3">
           <h2 id="account-areas" className="font-semibold text-gray-900 dark:text-gray-100">Áreas e preferências</h2>
           {profile.account_interests !== undefined && (
-            <div className="card p-5">
+            <div id="professor" className="card scroll-mt-20 p-5">
               <AccountInterestsForm
                 key={profile.id}
                 initialInterests={initialInterests}
@@ -112,12 +112,6 @@ export default function AccountPage() {
               />
             </div>
           )}
-          {showTeacher && (
-            <div id="professor" className="scroll-mt-20" tabIndex={-1}>
-              <TeacherToggle isTeacher={!!profile.is_teacher} />
-            </div>
-          )}
-
           <AccountPushToggle />
         </section>
       </div>
