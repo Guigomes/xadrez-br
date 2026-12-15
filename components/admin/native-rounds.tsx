@@ -26,7 +26,7 @@ import { buildRoundMessage } from '@/lib/utils/whatsapp';
 import { matchesPlayerSearch, normalizeSearchText } from '@/lib/utils/text';
 import { canEditPairings, canReturnRoundToDraft, countEnteredResults } from '@/lib/utils/rounds';
 import { requestedByeScoreForRound } from '@/lib/pairing/requested-bye';
-import { resolveRoundSelection, roundPreparationHref, type RoundSelection } from '@/lib/utils/round-navigation';
+import { afterRoundFinishHref, resolveRoundSelection, type RoundSelection } from '@/lib/utils/round-navigation';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
 import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
 import type { Tournament, Round, PairingGroup } from '@/types/database';
@@ -148,8 +148,7 @@ function GroupPanel({
     () => rounds ? resolveRoundSelection(rounds, groupRoundsCount, requestedRound, requestedPreparation) : requestedRound
   );
 
-  // After finishing, preparation is a distinct view: don't auto-open the old
-  // round while its query is still refetching. A newly generated round can open.
+  // O atalho da Classificação abre a preparação ou o rascunho existente.
   useEffect(() => {
     if (!rounds) return;
     if (selection === null) {
@@ -179,6 +178,7 @@ function GroupPanel({
   }, [selection, isLoading, nextRoundNumberPre, groupRoundsCount, lastRoundStatus]);
   // Ausências alteram o rascunho atual; a rodada nunca é gerada automaticamente.
   const byeRound = lastRoundPre?.status === 'draft' ? lastRoundPre.round_number : nextRoundNumberPre;
+  const openAbsences = requestedPreparation === String(byeRound) && searchParams.get('ausencias') === '1';
   const byes = useRequestedByes(tournament.id, byeRound);
   const toggleBye = useToggleRequestedBye(tournament.id, byeRound);
   const draftPairings = useRoundPairings(lastRoundPre?.status === 'draft' ? lastRoundPre.id : '');
@@ -296,9 +296,8 @@ function GroupPanel({
               // lugar de corrigir é o painel, não a lista.
               if (action === 'publish' || action === 'reopen') {
                 router.push(`/admin/torneios/${tournament.slug}/rodadas/${selectedRound.id}/resultados`);
-              } else if (action === 'finish' && selectedRound.round_number < groupRoundsCount) {
-                setSelection(selectedRound.round_number + 1);
-                router.replace(roundPreparationHref(tournament.slug, groupId, selectedRound.round_number + 1), { scroll: false });
+              } else {
+                router.push(afterRoundFinishHref(tournament.slug, groupId, selectedRound.id));
               }
             })
           }
@@ -312,7 +311,7 @@ function GroupPanel({
           regenerating={generate.isPending}
           draftStatus={draftStatus}
           draftAbsences={draftPending && selectedRound.id === lastRound?.id && !isRoundRobin ? (
-            <ByeSelector roundNumber={byeRound} byeScore={tournament.requested_bye_score}
+            <ByeSelector key={`${byeRound}:${openAbsences}`} initiallyOpen={openAbsences} roundNumber={byeRound} byeScore={tournament.requested_bye_score}
               players={eligibleForBye} requestedIds={byes.data}
               disabled={toggleBye.isPending || generate.isPending || transition.isPending}
               onToggle={(tpId, requested) => run(() => toggleBye.mutateAsync({ tpId, requested }))} />
@@ -326,6 +325,8 @@ function GroupPanel({
           {canGenerate && <p className="text-sm text-gray-500 dark:text-gray-400">Confira as ausências antes de gerar o próximo emparceiramento.</p>}
           {!isRoundRobin && (
             <ByeSelector
+              key={`${byeRound}:${openAbsences}`}
+              initiallyOpen={openAbsences}
               roundNumber={byeRound}
               byeScore={tournament.requested_bye_score}
               players={eligibleForBye}
@@ -396,7 +397,7 @@ function GroupPanel({
  * fato); a lista inteira, com busca por nome, fica a um clique.
  */
 function ByeSelector({
-  roundNumber, byeScore, players, requestedIds, disabled, onToggle,
+  roundNumber, byeScore, players, requestedIds, disabled, onToggle, initiallyOpen = false,
 }: {
   roundNumber: number;
   byeScore: number | null;
@@ -404,8 +405,9 @@ function ByeSelector({
   requestedIds: Set<string> | undefined;
   disabled: boolean;
   onToggle: (tpId: string, requested: boolean) => void;
+  initiallyOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [query, setQuery] = useState('');
 
   const nameOf = (p: any) => p.player?.full_name ?? p.player_id;

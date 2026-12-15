@@ -4,6 +4,7 @@ import { load } from 'cheerio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoundPairingRow } from '../../types/database';
 import type { ResultSubmission } from '../utils/round-results';
+import { useBoardResultSubmit } from '../../components/admin/result-board-card';
 
 const mocks = vi.hoisted(() => ({
   pairings: [] as RoundPairingRow[], pending: [] as ResultSubmission[], status: 'ongoing',
@@ -165,6 +166,26 @@ describe('result card hierarchy', () => {
     const $ = render();
     expect($('[aria-label="Filtrar mesas"]').text()).toContain('Todas (1)');
     expect($('[aria-label="Filtrar mesas"]').text()).toContain('Em andamento (1)');
+  });
+
+  it.each([true, false])('lets the results filter opt in or out of auto-scrolling (scroll=%s)', async (shouldScroll) => {
+    const first = mocks.pairings[0];
+    const next = { ...first, pairing_id: 'next-game', board_number: 8 };
+    const save = vi.fn(async () => undefined);
+    const scrollIntoView = vi.fn();
+    let submitResult: ReturnType<typeof useBoardResultSubmit>['submit'] | undefined;
+
+    function Harness() {
+      const controls = useBoardResultSubmit([first, next], save);
+      controls.boardRefs.current[next.pairing_id] = { scrollIntoView } as unknown as HTMLDivElement;
+      submitResult = controls.submit;
+      return null;
+    }
+
+    renderToStaticMarkup(React.createElement(Harness));
+    expect(await submitResult?.(first, '1-0', () => shouldScroll)).toBe(true);
+    expect(save).toHaveBeenCalledWith({ pairingId: first.pairing_id, result: '1-0' });
+    expect(scrollIntoView).toHaveBeenCalledTimes(shouldScroll ? 1 : 0);
   });
 
   it('shows current rating/points per player, not the points awarded by this game', () => {

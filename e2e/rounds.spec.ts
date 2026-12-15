@@ -65,12 +65,26 @@ test.describe('rodadas, resultados e classificação', () => {
 
     // Rodada 1: brancas vencem na mesa 1, empate na mesa 2.
     await playRound(page, slug, t!.id, 1, ['Brancas', 'Empate']);
+    await expect(page.getByRole('heading', { name: 'Rodada 1 encerrada' })).toBeVisible({ timeout: 30_000 });
+    const standingsUrl = page.url();
+    const { count: prematureRound } = await admin.from('rounds').select('id', { count: 'exact', head: true })
+      .eq('tournament_id', t!.id).eq('round_number', 2);
+    expect(prematureRound).toBe(0);
+    await page.getByRole('link', { name: 'Marcar ausências' }).click();
+    await expect(page.getByPlaceholder('Buscar participante…')).toBeVisible({ timeout: 30_000 });
+    await page.goto(standingsUrl);
+    await page.getByRole('button', { name: 'Gerar próxima rodada' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/torneios/${slug}/rodadas\\?`), { timeout: 60_000 });
+    await expect(page.getByRole('button', { name: 'Publicar rodada' })).toBeEnabled({ timeout: 30_000 });
     // Rodada 2 (última): pretas vencem na mesa 1, brancas na mesa 2. Encerrar a
     // última rodada encerra o torneio e leva à classificação.
     await playRound(page, slug, t!.id, 2, ['Pretas', 'Brancas']);
     await expect.poll(async () => (await admin.from('tournaments').select('status').eq('id', t!.id).single()).data?.status,
       { timeout: 60_000 }).toBe('finished');
     await expect(page).toHaveURL(new RegExp(`/admin/torneios/${slug}/classificacao`), { timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Rodada 2 encerrada' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Gerar próxima rodada' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Marcar ausências' })).toHaveCount(0);
 
     // --- Banco: torneio encerrado, rodadas encerradas, pareamentos coerentes ---
     const { data: done } = await admin.from('tournaments').select('status').eq('id', t!.id).single();
@@ -119,7 +133,7 @@ async function playRound(page: Page, slug: string, tournamentId: string, roundNu
     .eq('tournament_id', tournamentId).eq('round_number', roundNumber).maybeSingle()).data;
 
   await page.goto(`/admin/torneios/${slug}/rodadas`);
-  await page.getByRole('button', { name: new RegExp(`Gerar rodada ${roundNumber} de 2`) }).click();
+  if (!(await round())) await page.getByRole('button', { name: new RegExp(`Gerar rodada ${roundNumber} de 2`) }).click();
   await expect.poll(async () => (await round())?.status, { timeout: 30_000 }).toBe('draft');
   const publish = page.getByRole('button', { name: 'Publicar rodada' });
   await expect(publish).toBeEnabled({ timeout: 30_000 });

@@ -1,8 +1,7 @@
 'use client';
 
 // Cartão de uma mesa no lançamento de resultados. Usado pela tela de resultados
-// de uma rodada (um grupo) e pela tela "Minhas mesas" (todas as categorias da
-// rodada em andamento), para o árbitro ver e tocar a mesma coisa nas duas.
+// de uma rodada (um grupo) e pela visão de arbitragem da aba Rodadas.
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { winnerSide } from '@/lib/utils/chess';
@@ -38,21 +37,23 @@ export function useBoardResultSubmit(
   const boardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [boardErrors, setBoardErrors] = useState<Record<string, string>>({});
 
-  async function submit(p: RoundPairingRow, result: EnteredResult) {
-    if (submitting.current.has(p.pairing_id) || p.result === result) return;
+  async function submit(p: RoundPairingRow, result: EnteredResult, shouldScroll?: () => boolean) {
+    if (submitting.current.has(p.pairing_id) || p.result === result) return false;
     submitting.current.add(p.pairing_id);
     const wasPending = p.result === '*';
     setBoardErrors((previous) => ({ ...previous, [p.pairing_id]: '' }));
     try {
       await save({ pairingId: p.pairing_id, result });
-      if (wasPending) {
+      if (wasPending && shouldScroll?.() !== false) {
         const next = games.find((g) => g.result === '*' && g.pairing_id !== p.pairing_id && !submitting.current.has(g.pairing_id));
         if (next) boardRefs.current[next.pairing_id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+      return true;
     } catch (e) {
       const message = e && typeof e === 'object' && 'message' in e ? String(e.message) : 'Erro ao lançar resultado';
       setBoardErrors((previous) => ({ ...previous, [p.pairing_id]: `Não foi possível salvar. O resultado anterior foi restaurado. ${message}` }));
-      boardRefs.current[p.pairing_id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (shouldScroll?.() !== false) boardRefs.current[p.pairing_id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
     } finally {
       submitting.current.delete(p.pairing_id);
     }
@@ -76,6 +77,7 @@ export function useWarnWhileSaving(saving: boolean) {
 
 export interface ResultBoardCardProps {
   pairing: RoundPairingRow;
+  roundLabel?: string;
   saving: boolean;
   /** Encerramento da rodada em andamento: trava os botões. */
   busy: boolean;
@@ -98,7 +100,7 @@ export interface ResultBoardCardProps {
 }
 
 export function ResultBoardCard({
-  pairing: p, saving, busy, canEnter, locked, assignedTo, isMine, isOrganizer, canAssignSelf,
+  pairing: p, roundLabel, saving, busy, canEnter, locked, assignedTo, isMine, isOrganizer, canAssignSelf,
   selfUserId, staff, staffName, assignBusy, onSubmit, onAssign, onUnassign, error, cardRef,
 }: ResultBoardCardProps) {
   const pending = p.result === '*';
@@ -112,7 +114,10 @@ export function ResultBoardCard({
         : 'border-l-4 border-green-500 dark:border-green-600'}`}
     >
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
-        <h2 className="text-base font-semibold tabular-nums text-gray-700 dark:text-gray-300">Mesa {boardNumber}</h2>
+        <div>
+          <h2 className="text-base font-semibold tabular-nums text-gray-700 dark:text-gray-300">Mesa {boardNumber}</h2>
+          {roundLabel && <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{roundLabel}</p>}
+        </div>
         {saving && <span role="status" className="text-xs text-gray-500 dark:text-gray-400">Salvando…</span>}
         <span className="flex items-center gap-1.5">
           {assignedTo ? (

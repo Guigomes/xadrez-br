@@ -11,7 +11,7 @@ inscrição manual e árbitros dividindo as mesas. A mesma sequência está auto
 - 8 enxadristas por categoria (48 no total), cadastrados à mão pelo organizador.
 - Dois árbitros. Em todas as categorias, mesas 1 e 2 com o árbitro A e mesas 3 e 4 com o B,
   atribuídas em lote antes da rodada 1.
-- Árbitros no celular: entram pelo Painel e lançam tudo na tela **Mesas** (todas as
+- Árbitros no celular: entram pelo Painel e lançam tudo em **Rodadas** (todas as
   categorias da rodada juntas). Um árbitro encerra as rodadas 1 a 4; o organizador encerra
   a 5ª pela tela de resultados de cada categoria.
 - Torneio não listado: abre só por link.
@@ -118,7 +118,7 @@ mesas e clique em **Publicar rodada**.
 Árbitros, cada um no seu celular:
 
 1. **Painel**, cartão do torneio em "Torneios em que você é da equipe": com o torneio em
-   andamento, abre direto a aba **Mesas**.
+   andamento, abre direto a aba **Rodadas**, com as mesas do árbitro em ordem de tabuleiro.
 2. A tela abre em **Só minhas mesas**: as 6 categorias, uma abaixo da outra, cada uma com
    as 2 mesas do árbitro ("⚖️ Sua mesa") e o contador de mesas lançadas da categoria.
 3. Lança as próprias mesas. Em **Todas as mesas**, as do colega aparecem sem botões, com o

@@ -29,7 +29,7 @@ export default async function AdminRoundsPage({ params, searchParams }: Props) {
   // Suspense: RoundsList/NativeRounds leem searchParams no client.
   return (
     <Suspense fallback={<PageSpinner />}>
-      <AdminRoundsClient slug={slug} />
+      <AdminRoundsClient slug={slug} nativeTournamentId={data?.tournament.mode === 'native' ? data.tournament.id : undefined} initialGroupId={group} />
     </Suspense>
   );
 }

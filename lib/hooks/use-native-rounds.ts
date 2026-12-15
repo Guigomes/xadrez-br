@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { tournamentKeys } from './use-tournament';
 import { applyPairingResult, resultMutationKey, type ResultSubmission } from '../utils/round-results';
@@ -37,21 +37,20 @@ export function useGroupRounds(groupId: string) {
   });
 }
 
+function invalidateRoundQueries(qc: QueryClient, tournamentId: string, groupId: string) {
+  qc.invalidateQueries({ queryKey: ['group-rounds', groupId] });
+  qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] });
+  qc.invalidateQueries({ queryKey: ['pairings'] });
+  qc.invalidateQueries({ queryKey: tournamentKeys.rounds(tournamentId) });
+  qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) });
+  qc.invalidateQueries({ queryKey: tournamentKeys.standings(tournamentId) });
+  // finish_round também pode encerrar o torneio, não só a rodada.
+  qc.invalidateQueries({ queryKey: tournamentKeys.all });
+}
+
 function useInvalidate(tournamentId: string, groupId: string) {
   const qc = useQueryClient();
-  return () => {
-    qc.invalidateQueries({ queryKey: ['group-rounds', groupId] });
-    qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] });
-    qc.invalidateQueries({ queryKey: ['pairings'] });
-    qc.invalidateQueries({ queryKey: tournamentKeys.rounds(tournamentId) });
-    qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) });
-    qc.invalidateQueries({ queryKey: tournamentKeys.standings(tournamentId) });
-    // finish_round (036) pode avançar tournaments.status sozinho pra
-    // 'finished' — sem isso, tournamentKeys.detail(slug) nunca seria
-    // invalidado (só é chaveado por slug, que esta função não tem à mão) e o
-    // banner de "torneio encerrado" só apareceria depois de um F5 manual.
-    qc.invalidateQueries({ queryKey: tournamentKeys.all });
-  };
+  return () => invalidateRoundQueries(qc, tournamentId, groupId);
 }
 
 export function useCreateDefaultGroup(tournamentId: string) {
@@ -193,9 +192,12 @@ function roundRpc(name: 'publish_round' | 'finish_round' | 'reopen_round') {
   };
 }
 
+export const roundTransitionMutationKey = (tournamentId: string) => ['round-transition', tournamentId] as const;
+
 export function useRoundTransition(tournamentId: string, groupId: string) {
   const invalidate = useInvalidate(tournamentId, groupId);
   return useMutation({
+    mutationKey: roundTransitionMutationKey(tournamentId),
     mutationFn: async ({ action, roundId }: { action: 'publish' | 'finish' | 'reopen'; roundId: string }) =>
       roundRpc(`${action}_round` as any)(roundId),
     onSuccess: (_, { action, roundId }) => {
@@ -334,23 +336,38 @@ export function isTransientSaveError(error: unknown): boolean {
 }
 
 export function useSetResult(tournamentId: string, groupId: string, roundId: string) {
+  return useResultMutation<ResultSubmission>(tournamentId, resultMutationKey(roundId), () => ({ groupId, roundId }));
+}
+
+type ResultScope = { groupId: string; roundId: string };
+export type ArbiterResultSubmission = ResultSubmission & ResultScope;
+export const arbiterResultMutationKey = (tournamentId: string) => ['arbiter-round-result', tournamentId] as const;
+
+export function useSetArbiterResult(tournamentId: string) {
+  return useResultMutation<ArbiterResultSubmission>(tournamentId, arbiterResultMutationKey(tournamentId), (submission) => submission);
+}
+
+function useResultMutation<T extends ResultSubmission>(
+  tournamentId: string, mutationKey: readonly string[], getScope: (submission: T) => ResultScope,
+) {
   const qc = useQueryClient();
-  const invalidate = useInvalidate(tournamentId, groupId);
   return useMutation({
-    mutationKey: resultMutationKey(roundId),
+    mutationKey,
     // Gravar o mesmo resultado de novo não muda nada, então dá para repetir quando o banco
     // estoura o tempo ou a rede cai. Na simulação do torneio escolar (12/2026), com dois
     // árbitros lançando rápido em 6 categorias, 3 de 24 lançamentos voltaram com 57014
     // (statement timeout de 8 s) num pico do banco compartilhado. A mesa segue "Salvando…".
     retry: (failureCount, error) => failureCount < 3 && isTransientSaveError(error),
     retryDelay: (attempt) => 1000 * 2 ** attempt,
-    mutationFn: async ({ pairingId, result }: ResultSubmission) => {
+    mutationFn: async ({ pairingId, result }: T) => {
       const { error } = await supabase.rpc('set_pairing_result', {
         p_pairing_id: pairingId, p_result: result,
       });
       if (error) throw error;
     },
-    onSuccess: (_, { pairingId, result }) => {
+    onSuccess: (_, submission) => {
+      const { pairingId, result } = submission;
+      const { groupId, roundId } = getScope(submission);
       // Keep the confirmed value when the pending UI overlay disappears.
       // Other in-flight boards stay in their own overlays, even during refetch.
       qc.setQueryData<RoundPairingRow[]>(tournamentKeys.pairings(roundId), (rows) => rows?.map(
@@ -364,7 +381,7 @@ export function useSetResult(tournamentId: string, groupId: string, roundId: str
           body: JSON.stringify({ event: 'result', pairingId }),
         }).catch(() => undefined);
       }
-      invalidate();
+      invalidateRoundQueries(qc, tournamentId, groupId);
     },
   });
 }
