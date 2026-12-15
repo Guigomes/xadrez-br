@@ -8,7 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
+import { hasAccountInterest } from '@/lib/account-interests';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { getLocalePrefix, stripLocale } from '@/i18n/routing';
 
@@ -38,15 +38,13 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const user = loading ? (initialUser ?? null) : liveUser;
   const signOut = useSignOut();
   const { data: profile } = useProfile();
-  const showOrganizer = hasAccountInterest(profile, 'organizer');
   const showArbiter = hasAccountInterest(profile, 'arbiter');
   // Selo de mensagens da equipe não lidas (caixa em /minha-area/mensagens).
   const { data: unread = 0 } = useUnreadChatCount(!!user);
-  // Convites de equipe pendentes (Área do árbitro, /admin/arbitro). Número no Painel
-  // para quem não ativou as notificações também perceber o convite.
+  // Mantém convites e mensagens visíveis mesmo com as áreas agrupadas no resumo.
   const { data: inviteList } = useMyStaffInvites(!!user && showArbiter);
-  const invites = showArbiter ? inviteList?.length ?? 0 : 0;
-  const areaLinks = playerAreaLinks(pathname, profile, unread, invites);
+  const noticeCount = unread + (showArbiter ? inviteList?.length ?? 0 : 0);
+  const areaActive = pathname === '/minha-area';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -87,10 +85,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
           <span className="hidden sm:inline tracking-tight">{tBrand('name')}</span>
         </Link>
 
-        {/* Desktop nav — só a partir de lg; em tablet (md-lg) o hambúrguer
-            continua sendo o único menu, senão a barra fica com logo, 4 links,
-            toggle de tema, botão Painel e dropdown de conta todos espremidos
-            num viewport de 768-1023px. */}
+        {/* Em tablet e celular, os mesmos links públicos ficam no hambúrguer. */}
         <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => (
             <Link
@@ -113,24 +108,22 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
           {/* Seletor de idioma oculto temporariamente (components/ui/locale-switcher.tsx). */}
           <ThemeToggle />
 
-          {user && (showOrganizer || showArbiter) && (
+          {user && (
             <Link
-              href={!showOrganizer || invites > 0 ? '/admin/arbitro' : '/admin'}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
+              href="/minha-area"
+              aria-current={areaActive ? 'page' : undefined}
+              className="hidden min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 lg:inline-flex"
             >
-              {tNav('panel')}
-              {invites > 0 && (
-                <span className="rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-brand-700" aria-label={`${invites} convite(s) para equipe`}>
-                  {invites}
+              {tAccount('myArea')}
+              {noticeCount > 0 && (
+                <span className="rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-brand-700">
+                  {noticeCount > 99 ? '99+' : noticeCount}
                 </span>
               )}
             </Link>
           )}
 
-          {/* Avatar+dropdown só a partir de lg, mesmo ponto onde o botão
-              hambúrguer some agora. Abaixo disso os dois apareciam lado a lado
-              abrindo menus com o mesmo conteúdo (Painel / Minha conta) — o
-              menu mobile ganhou "Sair" e passa a ser o único até 1024px. */}
+          {/* No computador, o avatar abre apenas dados e ações da conta. */}
           {user ? (
             <div className="relative hidden lg:block" ref={dropdownRef}>
               <button
@@ -140,25 +133,12 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               >
                 <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300 text-xs font-bold">
                   <span aria-hidden="true">{user.email?.[0]?.toUpperCase()}</span>
-                  {(unread > 0 || invites > 0) && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white dark:ring-gray-950" aria-label="Avisos pendentes" />}
                 </span>
                 {/* Primeiro nome no botão: "Minha conta" já é um item do menu. */}
                 <span className="hidden max-w-32 truncate sm:inline">{(profile?.full_name ?? '').trim().split(/\s+/)[0] || tAccount('myAccount')}</span>
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                  {areaLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      aria-current={link.active ? 'page' : undefined}
-                      className="flex min-h-11 items-center justify-between gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                      onClick={() => setDropdownOpen(false)}
-                    >
-                      {link.label}
-                      {!!link.badge && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{link.badge}</span>}
-                    </Link>
-                  ))}
                   <Link
                     href="/conta"
                     className="block min-h-11 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -192,9 +172,8 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             aria-label={tNav('menu')}
             aria-expanded={mobileOpen}
           >
-            {/* Abaixo de sm o botão Painel some: o ponto avisa que há convite no menu. */}
-            {invites > 0 && !mobileOpen && (
-              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white sm:hidden dark:ring-gray-950" aria-hidden="true" />
+            {noticeCount > 0 && !mobileOpen && (
+              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white dark:ring-gray-950" aria-hidden="true" />
             )}
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {mobileOpen
@@ -230,25 +209,18 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
           ))}
           {user && (
             <>
-              {/* Seções da área logada (no celular, as abas da página somem e ficam só aqui). */}
-              <p className="mt-2 border-t border-gray-100 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:border-gray-800 dark:text-gray-500">Sua área</p>
-              {areaLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    aria-current={link.active ? 'page' : undefined}
-                    className={cn(
-                      'flex min-h-11 items-center gap-2 py-3 text-sm font-medium',
-                      link.active ? 'text-brand-600 dark:text-brand-400' : 'text-gray-700 dark:text-gray-300',
-                    )}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {link.active && <span aria-hidden="true" className="h-5 w-1 rounded-full bg-brand-600 dark:bg-brand-400" />}
-                    {link.label}
-                    {!!link.badge && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{link.badge}</span>}
-                  </Link>
-                ))}
-              <div className="mt-2 border-t border-gray-100 pt-1 dark:border-gray-800" />
+              <Link
+                href="/minha-area"
+                aria-current={areaActive ? 'page' : undefined}
+                className={cn(
+                  'mt-2 flex min-h-11 items-center gap-2 border-t border-gray-100 py-3 text-sm font-semibold dark:border-gray-800',
+                  areaActive ? 'text-brand-700 dark:text-brand-400' : 'text-gray-700 dark:text-gray-300',
+                )}
+                onClick={() => setMobileOpen(false)}
+              >
+                {tAccount('myArea')}
+                {noticeCount > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{noticeCount > 99 ? '99+' : noticeCount}</span>}
+              </Link>
               <Link
                 href="/conta"
                 className="block min-h-11 py-3 text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -256,8 +228,6 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               >
                 {tAccount('myAccount')}
               </Link>
-              {/* Único caminho de logout no mobile depois que o dropdown do
-                  avatar passou a ser md-only. */}
               <button
                 onClick={() => { signOut.mutate(undefined, { onSuccess: reloadAfterSignOut }); setMobileOpen(false); }}
                 className="block min-h-11 w-full py-3 text-left text-sm font-medium text-red-600 dark:text-red-400"

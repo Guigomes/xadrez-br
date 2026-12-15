@@ -31,11 +31,11 @@ export default async function AdminDashboard({
     getSessionUser(), getSessionProfile(), getEntitlements(), getPreferredState(),
   ]);
   const isAdmin = profile?.role === 'admin';
-  // As preferências só mostram atalhos. A autorização continua no banco.
+  // As preferências filtram atalhos, não a criação dentro do painel já autenticado.
   const showOrganizer = hasAccountInterest(profile, 'organizer');
   const showPlayer = hasAccountInterest(profile, 'player');
   const showTeacherSetup = !profile?.is_teacher && showAccountTeacherSettings(profile);
-  const atTournamentLimit = showOrganizer && entitlements.atLimit('tournaments.active');
+  const atTournamentLimit = entitlements.atLimit('tournaments.active');
   const tournamentLimit = entitlements.limitOf('tournaments.active');
 
   const [{ data: tournaments }, { count: accountPlayers }] = await Promise.all([
@@ -110,57 +110,54 @@ export default async function AdminDashboard({
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Meus torneios</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <Link
-              href="/admin/dev"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          {atTournamentLimit ? (
+            <span
+              title={`Seu plano permite ${tournamentLimit} torneio(s) ativo(s) ao mesmo tempo.`}
+              className="inline-flex items-center gap-2 rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 cursor-not-allowed"
             >
-              🛠 Dev
-            </Link>
-          )}
-          {isAdmin && (
+              🔒 Limite do plano atingido
+            </span>
+          ) : (
             <Link
-              href="/admin/estatisticas"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              href="/admin/torneios/novo"
+              data-tour="novo-torneio"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              Estatísticas
+              Novo torneio
             </Link>
           )}
           <Link
             href="/admin/series"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            🏅 Festivais
+            <span aria-hidden="true">🏅</span> Festivais
           </Link>
+          {isAdmin && (
+            <details className="group relative">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 [&::-webkit-details-marker]:hidden">
+                Ferramentas administrativas
+                <svg aria-hidden="true" className="h-4 w-4 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <div className="absolute inset-x-0 top-full z-30 mt-2 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                <Link href="/admin/dev" className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                  Painel Dev
+                </Link>
+                <Link href="/admin/estatisticas" className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                  Estatísticas
+                </Link>
+              </div>
+            </details>
+          )}
           {showOrganizer && profile?.account_interests == null && (
             <TourLauncher firstTime={!tournaments?.length} />
           )}
           {showOrganizer && (
             <TourTriggerButton stepId="boas-vindas" label="❔ Dicas de como criar um torneio" />
-          )}
-          {showOrganizer && (
-            atTournamentLimit ? (
-              <span
-                title={`Seu plano permite ${tournamentLimit} torneio(s) ativo(s) ao mesmo tempo.`}
-                className="inline-flex items-center gap-2 rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 cursor-not-allowed"
-              >
-                🔒 Limite do plano atingido
-              </span>
-            ) : (
-              <Link
-                href="/admin/torneios/novo"
-                data-tour="novo-torneio"
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
-              >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                Novo torneio
-              </Link>
-            )
           )}
         </div>
       </div>
@@ -175,7 +172,7 @@ export default async function AdminDashboard({
         <div className="card p-10 text-center">
           <p className="text-4xl mb-3">♟</p>
           <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhum torneio criado</p>
-          {showOrganizer && <p className="text-sm text-gray-500 dark:text-gray-400">
+          {!atTournamentLimit && <p className="text-sm text-gray-500 dark:text-gray-400">
             Use &quot;Novo torneio&quot;, acima, para criar o primeiro.
           </p>}
         </div>

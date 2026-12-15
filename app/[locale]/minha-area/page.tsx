@@ -3,7 +3,8 @@ import { Link } from '@/i18n/navigation';
 import { getSessionProfile, getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { createClient } from '@/lib/supabase/server';
 import { getAccountAreas, type AccountInterest } from '@/lib/account-interests';
-import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
+import { AccountInboxLink } from '@/components/player-hub/player-area-tabs';
+import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 
 export const metadata: Metadata = { title: 'Minha área' };
 
@@ -21,18 +22,16 @@ export default async function AccountOverviewPage() {
 
   return (
     <div className="container-app max-w-5xl py-6 sm:py-8">
-      <PlayerAreaTabs />
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Minha área</h1>
-      <p className="mb-5 mt-1 text-sm text-gray-600 dark:text-gray-400">
-        Um resumo das áreas que você usa no Gambito.
-      </p>
+      <AccountAreaHeader title="Minha área" description="Acompanhe suas áreas e acesse seus atalhos em um só lugar.">
+        <AccountInboxLink />
+      </AccountAreaHeader>
       {result?.error && (
-        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">Não foi possível carregar os números agora. Os atalhos continuam disponíveis.</p>
+        <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">Não foi possível carregar os números agora. Os atalhos continuam disponíveis.</p>
       )}
       {areas.length ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {areas.map((area) => (
-            <section key={area.id} className="card flex flex-col p-4 sm:p-5">
+            <section key={area.id} className="card flex flex-col border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500">
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">{area.title}</h2>
               <dl className="my-4 grid auto-cols-fr grid-flow-col gap-2">
                 {area.metrics.map(({ key, label }) => (
@@ -49,7 +48,7 @@ export default async function AccountOverviewPage() {
           ))}
         </div>
       ) : (
-        <p className="card p-4 text-sm text-gray-600 dark:text-gray-400">
+        <p className="card mt-5 p-4 text-sm text-gray-600 dark:text-gray-400">
           Escolha seus interesses em <Link href="/conta" className="font-semibold text-brand-700 underline dark:text-brand-400">Minha conta</Link> para ver o resumo das suas áreas.
         </p>
       )}

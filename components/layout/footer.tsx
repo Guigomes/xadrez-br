@@ -23,9 +23,11 @@ export function Footer({ showGuide = false }: { showGuide?: boolean }) {
           <Link href="/jogadores" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
             {t('players')}
           </Link>
-          <Link href={user ? '/admin' : '/entrar'} className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-            {t('organizers')}
-          </Link>
+          {!user && (
+            <Link href="/entrar" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+              {t('organizers')}
+            </Link>
+          )}
           {showGuide && (
             <Link href="/guia" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               {t('guide')}

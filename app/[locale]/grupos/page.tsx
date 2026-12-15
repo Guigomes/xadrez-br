@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionProfile, getSessionUser } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
+import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 import { GroupDialogButton } from '@/components/groups/group-actions';
 import { TeacherTermsNotice, TeacherToggle } from '@/components/groups/teacher-actions';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
@@ -16,6 +17,12 @@ export const metadata: Metadata = {
 
 type GroupRow = GroupNode & { created_at: string; player_group_members: { count: number }[] };
 
+const groupOptions = [
+  { title: 'Escola', description: 'Reúna várias turmas de uma escola.' },
+  { title: 'Turma', description: 'Organize alunos que aprendem juntos.' },
+  { title: 'Particulares', description: 'Acompanhe seus alunos individuais.' },
+];
+
 /**
  * Área do professor (docs/plano-perfil-professor.md). Tudo é grupo: Escola (reúne turmas),
  * Turma (solta ou dentro de uma escola) e Particulares. O aluno é uma ficha da conta ou um
@@ -26,12 +33,13 @@ export default async function GruposPage() {
   if (!user) {
     return (
       <div className="container-app max-w-3xl py-8 space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do professor</h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Para professores, escolas e clubes: junte seus alunos num painel com ranking interno, atividade recente,
-          partidas com lances para revisar e anotações privadas.
-        </p>
-        <Link href="/entrar?next=/grupos" className="inline-block text-sm font-medium text-brand-600 dark:text-brand-400 underline">Entrar para criar um grupo</Link>
+        <AccountAreaHeader
+          title="Área do professor"
+          pose="classificacao"
+          description="Organize seus alunos e acompanhe partidas, rankings e anotações em um só lugar."
+        >
+          <Link href="/entrar?next=/grupos" className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700">Entrar para criar um grupo</Link>
+        </AccountAreaHeader>
       </div>
     );
   }
@@ -40,7 +48,7 @@ export default async function GruposPage() {
     return (
       <div className="container-app max-w-3xl space-y-4 py-8">
         <PlayerAreaTabs />
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do professor</h1>
+        <AccountAreaHeader title="Área do professor" pose="classificacao" description="Organize suas turmas e acompanhe a evolução dos seus alunos." />
         <TeacherToggle isTeacher={false} />
       </div>
     );
@@ -59,35 +67,44 @@ export default async function GruposPage() {
   const studentsLabel = (n: number) => `${n} aluno${n === 1 ? '' : 's'}`;
 
   return (
-    <div className="container-app max-w-3xl py-8 space-y-8">
+    <div className="container-app max-w-3xl space-y-5 py-6 sm:py-8">
       <PlayerAreaTabs />
-      <header className="space-y-3">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Área do professor</h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Organize seus alunos em turmas, dentro de escolas ou soltas, e em particulares. O mesmo aluno pode estar em
-          vários grupos.
-          {' '}{studentCount ? <>Você tem <strong>{studentCount}</strong> aluno(s) cadastrado(s).</> : null}
-          {BILLING_UI_VISIBLE && typeof limit === 'number' && (
-            <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
-              <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
-            </>
-          )}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <GroupDialogButton label="Novo grupo" schools={schools} />
-          <Link href="/grupos/alunos" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
-            Meus alunos
-          </Link>
-        </div>
-      </header>
+      <AccountAreaHeader
+        title="Área do professor"
+        pose="classificacao"
+        description={
+          <>
+            Organize suas turmas e acompanhe a evolução dos seus alunos.
+            {studentCount ? <> Você tem <strong>{studentCount}</strong> {studentCount === 1 ? 'aluno cadastrado' : 'alunos cadastrados'}.</> : null}
+            {BILLING_UI_VISIBLE && typeof limit === 'number' && (
+              <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
+                <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
+              </>
+            )}
+          </>
+        }
+      >
+        <GroupDialogButton label="Novo grupo" schools={schools} />
+        <Link href="/grupos/alunos" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-medium text-brand-800 hover:bg-brand-50 dark:border-brand-800 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-gray-800">
+          Meus alunos
+        </Link>
+      </AccountAreaHeader>
 
       {profile && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
       {groups.length === 0 ? (
-        <div className="card p-5 text-sm text-gray-600 dark:text-gray-400">
-          <p className="font-medium text-gray-900 dark:text-gray-100">Você ainda não tem grupos.</p>
-          <p className="mt-1">Dá aula numa escola? Crie a <strong>escola</strong> e, dentro dela, as <strong>turmas</strong>. Alunos de aula particular ficam num grupo <strong>Particulares</strong>.</p>
-        </div>
+        <section className="card border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500" aria-labelledby="first-group">
+          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Crie seu primeiro grupo</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Em “Novo grupo”, escolha o formato que combina com suas aulas.</p>
+          <dl className="mt-4 grid gap-2 sm:grid-cols-3">
+            {groupOptions.map(({ title, description }) => (
+              <div key={title} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800/70">
+                <dt className="text-sm font-semibold text-brand-800 dark:text-brand-300">{title}</dt>
+                <dd className="text-sm text-gray-600 dark:text-gray-400">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       ) : (
         <div className="space-y-6">
           {tree.schools.map(({ school, classes }) => (

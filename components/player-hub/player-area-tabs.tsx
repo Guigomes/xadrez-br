@@ -7,7 +7,7 @@ import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
 
-/** No celular, as mesmas seções ficam no menu do cabeçalho. */
+/** Abas das áreas internas no desktop; o resumo de Minha área usa cartões. */
 export function PlayerAreaTabs() {
   const pathname = usePathname();
   const { data: profile } = useProfile();
@@ -37,5 +37,19 @@ export function PlayerAreaTabs() {
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Caixa de entrada no resumo, sem um segundo atalho no menu principal. */
+export function AccountInboxLink() {
+  const { data: unread = 0 } = useUnreadChatCount(true);
+  return (
+    <Link
+      href="/minha-area/mensagens"
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:bg-gray-900 dark:text-brand-300"
+    >
+      <span aria-hidden="true">✉</span> Mensagens
+      {unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] leading-5 text-white">{unread > 99 ? '99+' : unread}</span>}
+    </Link>
   );
 }
