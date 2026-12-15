@@ -90,7 +90,7 @@ function TournamentList({ items }: { items: ArbiterTournament[] }) {
         <Link
           key={t.id}
           // Torneio nativo em andamento vai direto às mesas da rodada.
-          href={t.status === 'ongoing' && t.mode === 'native' ? `/admin/torneios/${t.slug}/mesas` : `/admin/torneios/${t.slug}`}
+          href={t.status === 'ongoing' && t.mode === 'native' ? `/admin/torneios/${t.slug}/rodadas` : `/admin/torneios/${t.slug}`}
           className="card flex flex-col gap-1 p-4 transition-colors hover:border-gray-300 dark:hover:border-gray-600"
         >
           <div className="mb-1 flex flex-wrap items-center gap-2">

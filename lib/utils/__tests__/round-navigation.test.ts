@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterRoundFinishHref, resolveRoundSelection, roundPreparationHref } from '../round-navigation';
+import { afterRoundFinishHref, nextRoundAction, resolveRoundSelection, roundPreparationHref } from '../round-navigation';
 
 const round = (n: number, status: 'draft' | 'ongoing' | 'finished') => ({ id: `r${n}`, round_number: n, status });
 
@@ -31,15 +31,39 @@ describe('round preparation navigation', () => {
   it('still lets the organizer mark absences before generating the first round', () => {
     expect(resolveRoundSelection([], 6, null, null)).toBe(1);
   });
-  it('preserves the group and requested next number in finish redirects', () => {
+  it('preserves the group and requested next number in the preparation link', () => {
     const url = new URL(roundPreparationHref('torneio', 'sub-10', 2), 'https://example.test');
     expect(url.pathname).toBe('/admin/torneios/torneio/rodadas');
     expect(url.searchParams.get('group')).toBe('sub-10');
     expect(url.searchParams.get('prepare')).toBe('2');
     expect(url.searchParams.has('round')).toBe(false);
+    expect(url.searchParams.has('ausencias')).toBe(false);
   });
-  it('keeps the finished-tournament redirect to standings', () => {
-    expect(afterRoundFinishHref('torneio', 'sub-10', 7, 'finished')).toBe('/admin/torneios/torneio/classificacao');
-    expect(afterRoundFinishHref('torneio', 'sub-10', 2, 'ongoing')).toBe(roundPreparationHref('torneio', 'sub-10', 2));
+  it('opens the absences editor only when asked for in the preparation link', () => {
+    const url = new URL(roundPreparationHref('torneio', 'sub-10', 2, true), 'https://example.test');
+    expect(url.searchParams.get('group')).toBe('sub-10');
+    expect(url.searchParams.get('prepare')).toBe('2');
+    expect(url.searchParams.get('ausencias')).toBe('1');
+  });
+  it('goes to the updated standings of the finished group and preserves the closed round ID', () => {
+    const url = new URL(afterRoundFinishHref('torneio', 'sub-10', 'r1'), 'https://example.test');
+    expect(url.pathname).toBe('/admin/torneios/torneio/classificacao');
+    expect(url.searchParams.get('group')).toBe('sub-10');
+    expect(url.searchParams.get('encerrada')).toBe('r1');
+  });
+});
+
+describe('actions after closing a round', () => {
+  const closed = round(2, 'finished');
+
+  it('offers generation only when the next round has not been created', () => {
+    expect(nextRoundAction([closed], closed, 3, 'ongoing')).toBe('generate');
+    expect(nextRoundAction([closed, round(3, 'draft')], closed, 3, 'ongoing')).toBe('review');
+  });
+  it('offers no next round after the group limit, the tournament finish or a later publication', () => {
+    expect(nextRoundAction([closed], closed, 2, 'ongoing')).toBeNull();
+    expect(nextRoundAction([closed], closed, 3, 'finished')).toBeNull();
+    expect(nextRoundAction([closed, round(3, 'ongoing')], closed, 4, 'ongoing')).toBeNull();
+    expect(nextRoundAction([closed, round(3, 'finished'), round(4, 'draft')], closed, 4, 'ongoing')).toBeNull();
   });
 });

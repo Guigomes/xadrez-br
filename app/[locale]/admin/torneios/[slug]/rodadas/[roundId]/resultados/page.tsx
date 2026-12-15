@@ -1,7 +1,7 @@
 'use client';
 
 // Painel mobile do árbitro (F6): lançamento rápido de resultados por mesa.
-import { use, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, Link } from '@/i18n/navigation';
 import { useMutationState, useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
@@ -16,8 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ResultBoardCard, useBoardResultSubmit, useWarnWhileSaving } from '@/components/admin/result-board-card';
 import { afterRoundFinishHref } from '@/lib/utils/round-navigation';
-import { ongoingResultPairingIds, previewRoundResults, resultMutationKey, type ResultSubmission } from '@/lib/utils/round-results';
-import type { Round } from '@/types/database';
+import { ongoingResultPairingIds, previewRoundResults, resultMutationKey, type EnteredResult, type ResultSubmission } from '@/lib/utils/round-results';
+import type { Round, RoundPairingRow } from '@/types/database';
+
+type BoardFilter = 'all' | 'mine' | 'ongoing';
+type BoardExit = 'waiting' | 'closing';
 
 export default function ArbiterResultsPage({ params }: { params: Promise<{ slug: string; roundId: string }> }) {
   const { slug, roundId } = use(params);
@@ -61,7 +64,14 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
     ?? (userId === tournament?.created_by ? 'Organizador' : 'Árbitro');
   const [error, setError] = useState('');
   // null = automático: árbitro com mesa atribuída neste grupo abre em "Minhas".
-  const [filterChoice, setFilterChoice] = useState<'all' | 'mine' | 'ongoing' | null>(null);
+  const [filterChoice, setFilterChoice] = useState<BoardFilter | null>(null);
+  const currentFilterChoice = useRef<BoardFilter | null>(null);
+  const [boardExits, setBoardExits] = useState<Partial<Record<string, BoardExit>>>({});
+  const exitTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = exitTimers.current;
+    return () => { timers.forEach(clearTimeout); timers.clear(); };
+  }, []);
 
   const games = useMemo(
     () => previewRoundResults(pairings ?? [], pendingResults).filter((p) => !p.is_bye),
@@ -73,11 +83,44 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
   const myGames = games.filter((game) => game.board_number != null && myBoards.has(game.board_number));
   const filter = filterChoice ?? (myGames.length > 0 && myRole !== 'organizer' ? 'mine' : 'all');
   const onlyOngoing = filter === 'ongoing';
-  const visibleGames = filter === 'ongoing' ? games.filter((game) => ongoingIds.has(game.pairing_id))
+  const visibleGames = onlyOngoing ? games.filter((game) => ongoingIds.has(game.pairing_id) || boardExits[game.pairing_id])
     : filter === 'mine' ? myGames : games;
   const { submit, submitting, boardRefs, boardErrors } = useBoardResultSubmit(games, (submission) => setResult.mutateAsync(submission));
   const done = games.filter((p) => p.result !== '*').length;
   const allDone = games.length > 0 && done === games.length;
+
+  function chooseFilter(next: BoardFilter) {
+    currentFilterChoice.current = next;
+    setFilterChoice(next);
+  }
+
+  function clearBoardExit(pairingId: string) {
+    const timer = exitTimers.current.get(pairingId);
+    if (timer !== undefined) clearTimeout(timer);
+    exitTimers.current.delete(pairingId);
+    setBoardExits((previous) => {
+      const next = { ...previous };
+      delete next[pairingId];
+      return next;
+    });
+  }
+
+  async function submitBoard(pairing: RoundPairingRow, result: EnteredResult) {
+    const id = pairing.pairing_id;
+    if (pairing.result === result || submitting.current.has(id)) return;
+    setError('');
+    const shouldExit = onlyOngoing && pairing.result === '*';
+    if (shouldExit) setBoardExits((previous) => ({ ...previous, [id]: 'waiting' }));
+    const saved = await submit(pairing, result, () => !onlyOngoing && currentFilterChoice.current !== 'ongoing');
+    if (!shouldExit) return;
+    if (!saved || currentFilterChoice.current !== 'ongoing' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      clearBoardExit(id);
+      return;
+    }
+    setBoardExits((previous) => ({ ...previous, [id]: 'closing' }));
+    // Fallback for a transition interrupted by switching filters or leaving the screen.
+    exitTimers.current.set(id, setTimeout(() => clearBoardExit(id), 250));
+  }
 
   // Espera as mesas atribuídas: o filtro inicial ("Minhas" ou "Todas") depende delas.
   if (isLoading || loadingPairings || (!!groupId && boardArbiters === undefined)) return <PageSpinner />;
@@ -114,7 +157,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
                 variant={filter === 'mine' ? 'primary' : 'secondary'}
                 aria-pressed={filter === 'mine'}
                 className="h-11 min-w-0 px-2 tabular-nums"
-                onClick={() => setFilterChoice('mine')}
+                onClick={() => chooseFilter('mine')}
               >
                 Minhas <span className="text-xs opacity-75">({myGames.length})</span>
               </Button>
@@ -124,7 +167,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
               variant={filter === 'all' ? 'primary' : 'secondary'}
               aria-pressed={filter === 'all'}
               className="h-11 min-w-0 px-2 tabular-nums"
-              onClick={() => setFilterChoice('all')}
+              onClick={() => chooseFilter('all')}
             >
               Todas <span className="text-xs opacity-75">({games.length})</span>
             </Button>
@@ -133,7 +176,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
               variant={filter === 'ongoing' ? 'primary' : 'secondary'}
               aria-pressed={filter === 'ongoing'}
               className="h-11 min-w-0 px-2 tabular-nums"
-              onClick={() => setFilterChoice('ongoing')}
+              onClick={() => chooseFilter('ongoing')}
             >
               <span className="truncate">{myGames.length > 0 ? 'Pendentes' : 'Em andamento'}</span> <span className="text-xs opacity-75">({ongoingIds.size})</span>
             </Button>
@@ -153,7 +196,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
         </p>
       )}
 
-      <div className="space-y-3">
+      <div className={onlyOngoing ? '[overflow-anchor:none]' : 'space-y-3'}>
         {onlyOngoing && visibleGames.length === 0 && (
           <div role="status" className="card p-6 text-center">
             <p className="font-medium text-gray-900 dark:text-gray-100">Nenhuma mesa em andamento.</p>
@@ -161,7 +204,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
               {games.length > 0 ? 'Todos os resultados já foram confirmados.' : 'Não há mesas nesta rodada.'}
             </p>
             {games.length > 0 && (
-              <Button type="button" variant="secondary" className="mt-4" onClick={() => setFilterChoice('all')}>
+              <Button type="button" variant="secondary" className="mt-4" onClick={() => chooseFilter('all')}>
                 Ver todas as mesas
               </Button>
             )}
@@ -172,12 +215,14 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
           const assignedTo = boardNumber != null ? arbiterByBoard.get(boardNumber) : undefined;
           const isMine = assignedTo === user?.id;
           const locked = !!assignedTo && !isMine && myRole !== 'organizer';
-          return (
+          const exit = onlyOngoing ? boardExits[p.pairing_id] : undefined;
+          const closing = exit === 'closing';
+          const card = (
             <ResultBoardCard
               key={p.pairing_id}
               pairing={p}
               saving={savingIds.has(p.pairing_id)}
-              busy={transition.isPending}
+              busy={transition.isPending || !!exit}
               canEnter={round.status !== 'draft' && round.status !== 'finished' && !locked}
               locked={locked}
               assignedTo={assignedTo}
@@ -188,12 +233,27 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
               staff={staff}
               staffName={staffName}
               assignBusy={assignBoard.isPending || unassignBoard.isPending}
-              onSubmit={(result) => { setError(''); submit(p, result); }}
+              onSubmit={(result) => { void submitBoard(p, result); }}
               onAssign={(userId) => boardNumber != null && assignBoard.mutate({ boardNumber, userId })}
               onUnassign={() => boardNumber != null && unassignBoard.mutate(boardNumber)}
               error={boardErrors[p.pairing_id]}
               cardRef={(el) => { boardRefs.current[p.pairing_id] = el; }}
             />
+          );
+          if (!onlyOngoing) return card;
+          return (
+            <div
+              key={p.pairing_id}
+              inert={closing || undefined}
+              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${closing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+              onTransitionEnd={(event) => {
+                if (closing && event.target === event.currentTarget && event.propertyName === 'grid-template-rows') clearBoardExit(p.pairing_id);
+              }}
+            >
+              <div className={`min-h-0 ${closing ? 'overflow-hidden' : ''}`}>
+                <div className="pb-3">{card}</div>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -217,17 +277,9 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
                 setError('');
                 try {
                   await transition.mutateAsync({ action: 'finish', roundId });
-                  // Antes daqui não acontecia nada: o botão sumia (o guard de
-                  // status deixava de bater) e o árbitro ficava na mesma tela
-                  // sem saber se deu certo. Agora sai da tela — e para onde
-                  // depende de o torneio ter acabado ou não. Quem decide isso é
-                  // o banco: finish_round (migration 036) já vira o torneio pra
-                  // 'finished' quando todo grupo cumpriu suas rodadas, então
-                  // basta reler o status.
-                  const supabase = createClient();
-                  const { data: t } = await supabase
-                    .from('tournaments').select('status').eq('slug', slug).maybeSingle();
-                  router.push(afterRoundFinishHref(slug, groupId, round.round_number + 1, t?.status));
+                  router.push(myRole === 'arbiter'
+                    ? `/admin/torneios/${slug}/rodadas`
+                    : afterRoundFinishHref(slug, groupId, round.id));
                 } catch (e: any) { setError(e.message); }
               }}
             >

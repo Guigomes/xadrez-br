@@ -1,9 +1,11 @@
 import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { RoundFinishNotice } from '@/components/admin/round-finish-notice';
 import { StandingsView } from '@/components/tournament/standings-view';
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ encerrada?: string; group?: string }>;
 }
 
 /**
@@ -13,8 +15,8 @@ interface Props {
  * parte do trabalho: sem esta aba o organizador tinha que sair pro site
  * público pra ver o resultado do que acabou de lançar.
  */
-export default async function AdminStandingsPage({ params }: Props) {
-  const { slug } = await params;
+export default async function AdminStandingsPage({ params, searchParams }: Props) {
+  const [{ slug }, { encerrada, group }] = await Promise.all([params, searchParams]);
 
   // Só o id, pra StandingsView disparar a query de classificação de cara em
   // vez de esperar o useTournament resolver primeiro (waterfall no cliente).
@@ -24,7 +26,8 @@ export default async function AdminStandingsPage({ params }: Props) {
 
   return (
     <div>
-      <StandingsView slug={slug} showExport tournamentId={tournament?.id} />
+      {encerrada && tournament && <RoundFinishNotice slug={slug} tournamentId={tournament.id} roundId={encerrada} selectedGroupId={group} />}
+      <StandingsView slug={slug} showExport tournamentId={tournament?.id} waitForInitialRefresh={!!encerrada} />
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={`/torneios/${slug}/classificacao/imprimir`}

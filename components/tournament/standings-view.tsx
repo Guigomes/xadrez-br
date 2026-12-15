@@ -38,12 +38,15 @@ export function StandingsView({
   showExport = false,
   tournamentId,
   finished = false,
+  waitForInitialRefresh = false,
 }: {
   slug: string;
   showExport?: boolean;
   /** Torneio encerrado (status exibido, vindo do servidor): classificação sai do
    *  cache e não repola. Só a página pública passa; o organizador vê ao vivo. */
   finished?: boolean;
+  /** Após encerrar uma rodada no painel, não piscar com a classificação anterior antes da revalidação. */
+  waitForInitialRefresh?: boolean;
   /** Id vindo do servidor (a página já o tinha em mãos). Sem ele, as queries
    *  de classificação/rodadas ficavam ESPERANDO o useTournament resolver pra
    *  só então disparar — waterfall de dois round-trips no cliente. Com o id
@@ -53,7 +56,7 @@ export function StandingsView({
   const locale = useLocale();
   const { data: tournament, isLoading: loadingTournament } = useTournament(slug);
   const id = tournamentId ?? tournament?.id ?? '';
-  const { data: standings, isLoading: loadingStandings } = useTournamentStandings(id, { finished });
+  const { data: standings, isLoading: loadingStandings, isFetching, isFetchedAfterMount } = useTournamentStandings(id, { finished });
   const { data: rounds } = useTournamentRounds(id);
   const { data: followed } = useFollowedInTournament(id);
   const { data: profile } = useProfile();
@@ -106,7 +109,7 @@ export function StandingsView({
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
-  if (isLoading) return <PageSpinner />;
+  if (isLoading || (waitForInitialRefresh && isFetching && !isFetchedAfterMount)) return <PageSpinner />;
 
   if (!standings?.length) {
     return (

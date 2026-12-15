@@ -2,18 +2,26 @@
 
 import { Suspense } from 'react';
 import { useTournament } from '@/lib/hooks/use-tournament';
+import { useMyTournamentRole } from '@/lib/hooks/use-staff';
 import { PageSpinner } from '@/components/ui/spinner';
+import { ArbiterRounds } from '@/components/admin/arbiter-rounds';
 import { NativeRounds } from '@/components/admin/native-rounds';
 import { RoundsList } from '@/components/tournament/rounds-list';
 
-export function AdminRoundsClient({ slug }: { slug: string }) {
+export function AdminRoundsClient({ slug, nativeTournamentId, initialGroupId }: { slug: string; nativeTournamentId?: string; initialGroupId?: string }) {
   const { data: tournament, isLoading } = useTournament(slug);
+  const role = useMyTournamentRole(nativeTournamentId ?? (tournament?.mode === 'native' ? tournament.id : ''));
 
   if (isLoading) return <PageSpinner />;
   if (!tournament) return <p>Torneio não encontrado.</p>;
 
   // Torneio nativo: fluxo de pareamento próprio (F4) no lugar das importações.
-  if ((tournament as any).mode === 'native') {
+  if (tournament.mode === 'native') {
+    if (role.isLoading) return <PageSpinner />;
+    if (role.isError) {
+      return <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">Não foi possível verificar seu papel no torneio. Atualize a página para tentar novamente.</p>;
+    }
+    if (role.data === 'arbiter') return <ArbiterRounds key={initialGroupId ?? ''} tournament={tournament} initialGroupId={initialGroupId} />;
     return (
       <div className="max-w-3xl">
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Rodadas e pareamento</p>

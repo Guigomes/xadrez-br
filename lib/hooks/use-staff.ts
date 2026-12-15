@@ -118,8 +118,8 @@ export function useRemoveStaff(tournamentId: string) {
   });
 }
 
-export function useBoardArbiters(groupId: string) {
-  return useQuery({
+export function boardArbitersOptions(groupId: string) {
+  return {
     queryKey: ['board-arbiters', groupId],
     enabled: !!groupId,
     queryFn: async (): Promise<BoardArbiterRow[]> => {
@@ -130,18 +130,34 @@ export function useBoardArbiters(groupId: string) {
       if (error) throw error;
       return data ?? [];
     },
+  };
+}
+
+export function useBoardArbiters(groupId: string) {
+  return useQuery(boardArbitersOptions(groupId));
+}
+
+async function changeBoardArbiter(groupId: string, boardNumber: number, userId: string | null) {
+  const args = { p_group_id: groupId, p_board_number: boardNumber };
+  const { error } = userId === null
+    ? await supabase.rpc('unassign_board_arbiter', args)
+    : await supabase.rpc('assign_board_arbiter', { ...args, p_user_id: userId });
+  if (error) throw error;
+}
+
+export function useChangeBoardArbiter() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ groupId, boardNumber, userId }: { groupId: string; boardNumber: number; userId: string | null }) =>
+      changeBoardArbiter(groupId, boardNumber, userId),
+    onSuccess: (_, { groupId }) => qc.invalidateQueries({ queryKey: ['board-arbiters', groupId] }),
   });
 }
 
 export function useAssignBoard(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ boardNumber, userId }: { boardNumber: number; userId: string }) => {
-      const { error } = await supabase.rpc('assign_board_arbiter', {
-        p_group_id: groupId, p_board_number: boardNumber, p_user_id: userId,
-      });
-      if (error) throw error;
-    },
+    mutationFn: ({ boardNumber, userId }: { boardNumber: number; userId: string }) => changeBoardArbiter(groupId, boardNumber, userId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['board-arbiters', groupId] }),
   });
 }
@@ -149,12 +165,7 @@ export function useAssignBoard(groupId: string) {
 export function useUnassignBoard(groupId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (boardNumber: number) => {
-      const { error } = await supabase.rpc('unassign_board_arbiter', {
-        p_group_id: groupId, p_board_number: boardNumber,
-      });
-      if (error) throw error;
-    },
+    mutationFn: (boardNumber: number) => changeBoardArbiter(groupId, boardNumber, null),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['board-arbiters', groupId] }),
   });
 }

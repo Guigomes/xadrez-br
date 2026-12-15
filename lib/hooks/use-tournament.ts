@@ -189,8 +189,8 @@ export function useGroupHasResults(tournamentId: string, groupId: string | null,
   });
 }
 
-export function useRoundPairings(roundId: string) {
-  return useQuery({
+export function roundPairingsOptions(roundId: string) {
+  return {
     queryKey: tournamentKeys.pairings(roundId),
     enabled: !!roundId,
     queryFn: async (): Promise<RoundPairingRow[]> => {
@@ -202,7 +202,11 @@ export function useRoundPairings(roundId: string) {
     },
     staleTime: 60_000,
     refetchInterval: 60_000,
-  });
+  };
+}
+
+export function useRoundPairings(roundId: string) {
+  return useQuery(roundPairingsOptions(roundId));
 }
 
 export interface RoundSection {

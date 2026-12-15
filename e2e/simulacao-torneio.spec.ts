@@ -19,7 +19,7 @@ import { loginByEmail } from './utils/auth';
  *   (375 px), entra pelo Painel, cai em "Mesas" e lança as suas mesas de todas as categorias
  *   numa tela só; as mesas do colega não aparecem em "Só minhas mesas" e aparecem travadas
  *   em "Todas as mesas";
- * - o árbitro B encerra as rodadas 1 a 4 pela tela Mesas; a rodada 5 o organizador encerra
+ * - o árbitro B encerra as rodadas 1 a 4 pela aba Rodadas; a rodada 5 o organizador encerra
  *   pela tela de resultados de cada categoria, o que encerra o torneio.
  *
  * Fica fora da suíte normal: só roda com SIM_TORNEIO=1. Escreve no banco do ambiente
@@ -222,7 +222,7 @@ test('torneio escolar Sub-7 a Sub-17: 48 enxadristas, 2 árbitros, 5 rodadas', a
   });
 
   // 6. Rodadas: organizador gera e publica todas as categorias; cada árbitro lança as suas
-  //    mesas de todas as categorias na tela Mesas (celular); quem encerra varia (ver topo).
+  //    mesas de todas as categorias na aba Rodadas (celular); quem encerra varia (ver topo).
   for (let round = 1; round <= ROUNDS; round++) {
     const pending: Category[] = [];
     for (const category of CATEGORIES) {
@@ -385,16 +385,15 @@ async function generateAndPublish(page: Page, slug: string, tournamentId: string
   return (await current())!.id;
 }
 
-function boardCard(scope: Locator, board: number) {
-  // O `has` é relativo ao cartão: o localizador interno precisa partir da página, não da seção.
-  return scope.locator('div.card').filter({ has: scope.page().getByRole('heading', { name: `Mesa ${board}`, exact: true }) });
+function boardCard(scope: Locator, board: number, category: Category, round: number) {
+  return scope.locator(`[data-board="${board}"]`).filter({ hasText: `${category} · Rodada ${round}` });
 }
 
 const section = (page: Page, category: Category, round: number) =>
   page.getByRole('region', { name: `${category}, rodada ${round}` });
 
 /**
- * Árbitro no celular: Painel → cartão do torneio (leva direto a Mesas) → lança as mesas dele
+ * Árbitro no celular: Painel → cartão do torneio (leva direto a Rodadas) → lança as mesas dele
  * em todas as categorias. Em "Só minhas mesas" (padrão) as do colega não aparecem; em
  * "Todas as mesas" aparecem sem botões de resultado (travadas).
  */
@@ -405,20 +404,24 @@ async function enterOnBoardsPage(
   await page.goto('/admin');
   if (shotAs) await shot(page, `06-painel-arbitro-${shotAs}`);
   await page.getByRole('link', { name: new RegExp(`Simulação Escolar ${tag}`) }).first().click();
-  await page.waitForURL(new RegExp(`/admin/torneios/${slug}/mesas$`), { waitUntil: 'commit', timeout: 90_000 });
+  await page.waitForURL(new RegExp(`/admin/torneios/${slug}/rodadas$`), { waitUntil: 'commit', timeout: 90_000 });
   await expect(page.getByRole('button', { name: 'Só minhas mesas' })).toHaveAttribute('aria-pressed', 'true', { timeout: 60_000 });
+  const boards = page.getByRole('region', { name: 'Mesas em andamento' });
+  const myBoards = boards.locator('[data-board]');
+  await expect(myBoards).toHaveCount(categories.length * mine.length, { timeout: 60_000 });
+  const order = await myBoards.evaluateAll((cards) => cards.map((card) => Number(card.getAttribute('data-board'))));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
   for (const category of categories) {
-    const scope = section(page, category, round);
-    await expect(scope).toBeVisible({ timeout: 60_000 });
     for (const board of mine) {
-      await expect(boardCard(scope, board).getByText('⚖️ Sua mesa')).toBeVisible({ timeout: 30_000 });
+      const card = boardCard(boards, board, category, round);
+      await expect(card.getByText('⚖️ Sua mesa')).toBeVisible({ timeout: 30_000 });
       const label = pickResult(`${seed(category)}-${board}`);
-      const group = scope.getByRole('group', { name: `Resultado da mesa ${board}` });
+      const group = card.getByRole('group', { name: `Resultado da mesa ${board}` });
       await group.getByRole('button', { name: new RegExp(`^${label}`) }).click();
       await expect(group.getByRole('button', { name: new RegExp(`^${label}`) })).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
     }
     for (const board of others) {
-      await expect(scope.getByRole('heading', { name: `Mesa ${board}`, exact: true })).toHaveCount(0);
+      await expect(boardCard(boards, board, category, round)).toHaveCount(0);
     }
   }
   // Sair da página com lançamento em andamento cancela o envio: espera todos gravarem.
@@ -427,19 +430,23 @@ async function enterOnBoardsPage(
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, `06-mesas-arbitro-${shotAs}-minhas`);
     await page.getByRole('button', { name: 'Todas as mesas' }).click();
-    const first = section(page, categories[0], round);
+    const groupFilter = page.getByLabel('Grupo', { exact: true });
+    await groupFilter.selectOption({ label: categories[0] });
+    await expect(boards.locator('[data-board]')).toHaveCount(mine.length + others.length, { timeout: 30_000 });
     for (const board of others) {
-      await expect(first.getByRole('heading', { name: `Mesa ${board}`, exact: true })).toBeVisible({ timeout: 30_000 });
-      await expect(first.getByRole('group', { name: `Resultado da mesa ${board}` })).toHaveCount(0);
+      const card = boardCard(boards, board, categories[0], round);
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      await expect(card.getByRole('group', { name: `Resultado da mesa ${board}` })).toHaveCount(0);
     }
     await shot(page, `06-mesas-arbitro-${shotAs}-todas`);
+    await groupFilter.selectOption({ label: 'Todos os grupos' });
     await page.getByRole('button', { name: 'Só minhas mesas' }).click();
   }
 }
 
-/** Árbitro encerra a rodada de cada categoria pela tela Mesas; a seção some ao encerrar. */
+/** Árbitro encerra a rodada de cada categoria em Rodadas; a seção some ao encerrar. */
 async function finishOnBoardsPage(page: Page, slug: string, round: number, categories: Category[]) {
-  await page.goto(`/admin/torneios/${slug}/mesas`);
+  await page.goto(`/admin/torneios/${slug}/rodadas`);
   for (const category of categories) {
     const scope = section(page, category, round);
     const finish = scope.getByRole('button', { name: `Encerrar rodada ${round} do ${category}` });

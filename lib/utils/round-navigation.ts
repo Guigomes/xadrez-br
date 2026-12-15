@@ -20,13 +20,26 @@ export function resolveRoundSelection(
   return last.round_number < limit ? last.round_number + 1 : last.id;
 }
 
-export function roundPreparationHref(slug: string, groupId: string, roundNumber: number): string {
+export function roundPreparationHref(slug: string, groupId: string, roundNumber: number, openAbsences = false): string {
   const query = new URLSearchParams({ group: groupId, prepare: String(roundNumber) });
+  if (openAbsences) query.set('ausencias', '1');
   return `/admin/torneios/${encodeURIComponent(slug)}/rodadas?${query}`;
 }
 
-export function afterRoundFinishHref(slug: string, groupId: string, nextRound: number, tournamentStatus?: string): string {
-  return tournamentStatus === 'finished'
-    ? `/admin/torneios/${encodeURIComponent(slug)}/classificacao`
-    : roundPreparationHref(slug, groupId, nextRound);
+export function afterRoundFinishHref(slug: string, groupId: string, roundId: string): string {
+  const query = new URLSearchParams({ encerrada: roundId });
+  if (groupId) query.set('group', groupId);
+  return `/admin/torneios/${encodeURIComponent(slug)}/classificacao?${query}`;
+}
+
+/** Recebe só as rodadas do grupo encerrado e não oferece ações de uma etapa já superada. */
+export function nextRoundAction(
+  rounds: readonly NavigableRound[], closed: NavigableRound, limit: number, tournamentStatus: string,
+): 'generate' | 'review' | null {
+  if (closed.status !== 'finished' || tournamentStatus !== 'ongoing' || closed.round_number >= limit) return null;
+  const later = rounds.filter((round) => round.round_number > closed.round_number);
+  if (!later.length) return 'generate';
+  return later.length === 1 && later[0].round_number === closed.round_number + 1 && later[0].status === 'draft'
+    ? 'review'
+    : null;
 }
