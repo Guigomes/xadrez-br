@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAccountAreas, type AccountInterest } from '@/lib/account-interests';
 import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 
-export const metadata: Metadata = { title: 'Minha área' };
+export const metadata: Metadata = { title: 'Meu Gambito' };
 
 type Overview = Partial<Record<AccountInterest, Record<string, number>>>;
 
@@ -21,7 +21,7 @@ export default async function AccountOverviewPage() {
 
   return (
     <div className="container-app max-w-5xl py-6 sm:py-8">
-      <AccountAreaHeader title="Minha área" description="Escolha o que você quer acompanhar hoje." />
+      <AccountAreaHeader title="Meu Gambito" description="Escolha o que você quer acompanhar hoje." />
       {result?.error && (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">Não foi possível carregar os números agora. Os atalhos continuam disponíveis.</p>
       )}
