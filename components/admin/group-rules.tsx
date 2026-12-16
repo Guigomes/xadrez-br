@@ -1,9 +1,12 @@
 'use client';
 
-import { useTournamentPlayers, useTournamentRounds } from '@/lib/hooks/use-tournament';
+import { useState } from 'react';
+import { useTournamentPlayers, useTournamentRounds, useUpdateTournament } from '@/lib/hooks/use-tournament';
 import { useUpdateGroup } from '@/lib/hooks/use-native-rounds';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { ModeOption } from '@/components/admin/classification-ui';
 import { TiebreakOrderPicker } from '@/components/tournament/tiebreak-order-picker';
 import {
   GROUP_SYSTEM_LABEL, ROUND_ROBIN_TIEBREAKS, groupRounds, groupSystem, type GroupSystem,
@@ -33,7 +36,7 @@ export function GroupRules({ tournamentId, tournamentType, tournamentRounds, tou
   const tournament = { tournament_type: tournamentType, rounds_count: tournamentRounds, tiebreak_order: tournamentTiebreaks };
 
   return (
-    <section className="card p-5 space-y-3" data-tour="regras-por-grupo">
+    <section className="card account-area-card space-y-3 p-4 sm:p-5" data-tour="regras-por-grupo">
       <div>
         <h3 className="font-semibold text-gray-900 dark:text-gray-100">Regras por grupo</h3>
         <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -59,6 +62,96 @@ export function GroupRules({ tournamentId, tournamentType, tournamentRounds, tou
         );
       })}
     </section>
+  );
+}
+
+/**
+ * Depois de salvar o emparceiramento com mais de um grupo: primeiro a pergunta se todos os
+ * grupos jogam igual. "Sim" grava um sistema e um número de rodadas no torneio e tira as
+ * exceções dos grupos; "Não" abre o cartão com as regras de cada grupo. Abre em "Não"
+ * quando algum grupo já tem regra própria.
+ */
+export function GroupRulesSection(props: Props) {
+  const { tournamentId, tournamentType, tournamentRounds, tournamentTiebreaks, groups, onError } = props;
+  const hasOwnRules = groups.some((g) => g.pairing_system || g.rounds_count != null || g.tiebreak_order?.length);
+  const [choice, setChoice] = useState<'same' | 'custom'>(hasOwnRules ? 'custom' : 'same');
+  const [system, setSystem] = useState<GroupSystem>(tournamentType === 'round_robin' ? 'round_robin' : 'swiss');
+  const [roundsInput, setRoundsInput] = useState(String(tournamentRounds));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const updateTournament = useUpdateTournament(tournamentId);
+  const updateGroup = useUpdateGroup(tournamentId);
+
+  async function applySame() {
+    const rounds = Number(roundsInput);
+    if (system === 'swiss' && (!Number.isInteger(rounds) || rounds < 1 || rounds > 20)) {
+      onError('Rodadas: de 1 a 20.');
+      return;
+    }
+    onError('');
+    setSaving(true);
+    setSaved(false);
+    try {
+      const patch: Parameters<typeof updateTournament.mutateAsync>[0] = { tournament_type: system };
+      if (system === 'swiss') patch.rounds_count = rounds;
+      // Mesma troca automática de desempate das regras por grupo, só quando ninguém escolheu à mão.
+      if (system === 'round_robin' && tournamentTiebreaks[0] !== 'sonneborn_berger') patch.tiebreak_order = ROUND_ROBIN_TIEBREAKS;
+      if (system === 'swiss' && sameOrder(tournamentTiebreaks, ROUND_ROBIN_TIEBREAKS)) patch.tiebreak_order = ['buchholz', 'buchholz_cut1', 'sonneborn_berger'];
+      await updateTournament.mutateAsync(patch);
+      for (const g of groups) {
+        if (g.pairing_system == null && g.rounds_count == null && !g.tiebreak_order?.length) continue;
+        await updateGroup.mutateAsync({ id: g.id, pairing_system: null, rounds_count: null, tiebreak_order: null });
+      }
+      setSaved(true);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : 'Não foi possível salvar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <section className="card account-area-card space-y-3 p-4 sm:p-5">
+        <div>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Sistema e rodadas</h3>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Todos os grupos usam o mesmo sistema e o mesmo número de rodadas?</p>
+        </div>
+        <div className="space-y-2">
+          <ModeOption active={choice === 'same'} disabled={saving} title="Sim, todos iguais"
+            desc="Você escolhe uma vez e vale para todos os grupos." onSelect={() => { setChoice('same'); setSaved(false); }} />
+          <ModeOption active={choice === 'custom'} disabled={saving} title="Não, personalizar por grupo"
+            desc="Cada grupo pode ter sistema, rodadas e desempate próprios." onSelect={() => { setChoice('custom'); setSaved(false); }} />
+        </div>
+        {choice === 'same' && (
+          <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <Select id="sistema-todos" label="Sistema" value={system} disabled={saving}
+                onChange={(e) => { setSystem(e.target.value as GroupSystem); setSaved(false); }}>
+                <option value="swiss">{GROUP_SYSTEM_LABEL.swiss}</option>
+                <option value="round_robin">{GROUP_SYSTEM_LABEL.round_robin}</option>
+              </Select>
+              {system === 'swiss' ? (
+                <div className="w-28">
+                  <Input id="rodadas-todos" label="Rodadas" type="number" min={1} max={20} value={roundsInput} disabled={saving}
+                    onChange={(e) => { setRoundsInput(e.target.value); setSaved(false); }} />
+                </div>
+              ) : (
+                <p className="text-sm text-gray-700 sm:self-end sm:pb-2 dark:text-gray-300">Rodadas: conforme o número de enxadristas de cada grupo</p>
+              )}
+            </div>
+            {hasOwnRules && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">As regras próprias dos grupos serão substituídas por estas.</p>
+            )}
+            <div className="flex items-center gap-3">
+              <Button className="min-h-11" loading={saving} onClick={applySame}>Salvar para todos os grupos</Button>
+              {saved && !saving && <span className="text-sm text-green-600 dark:text-green-400">✓ Salvo</span>}
+            </div>
+          </div>
+        )}
+      </section>
+      {choice === 'custom' && <GroupRules {...props} />}
+    </div>
   );
 }
 

@@ -2,7 +2,8 @@
 
 import { RelativeTime } from '@/components/ui/relative-time';
 import { useRef, useState, useTransition } from 'react';
-import { useRouter, usePathname } from '@/i18n/navigation';
+import { Link, useRouter, usePathname } from '@/i18n/navigation';
+import type { RoundsWarning } from '@/lib/pairing/rounds-check';
 import { useQueryClient } from '@tanstack/react-query';
 import { AdminTournamentTabs } from './admin-tournament-tabs';
 import { TournamentLogo } from '@/components/tournament/tournament-logo';
@@ -36,6 +37,10 @@ interface Props {
   /** Organizador (dono, equipe com papel organizador ou admin). Árbitro não muda a fase: a política
    *  tournaments_update_manager (018) recusa, então os botões nem aparecem. */
   canChangePhase?: boolean;
+  /** Há classificação separada ou grupos: mostra a aba Emparceiramento (layout.tsx). */
+  hasSeparateClassification?: boolean;
+  /** Avisos de rodadas que não cabem nos participantes, mostrados ao confirmar "Iniciar torneio" (layout.tsx). */
+  roundsWarnings?: RoundsWarning[];
 }
 
 /**
@@ -94,7 +99,7 @@ const PHASE_DESCRIPTION: Record<TournamentStatus, string> = {
  * resultados do árbitro (rounds/[roundId]/results) — aquela tela é
  * mobile-first e não deve competir com a navegação por abas.
  */
-export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0, isPremium = false, canChangePhase = true }: Props) {
+export function AdminTournamentChrome({ id, slug, name, mode, status, registrationEndDate, pairingReady, lastSync, approvedCount = 0, isPremium = false, canChangePhase = true, hasSeparateClassification = true, roundsWarnings = [] }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
@@ -237,7 +242,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${extraClass} ${action.primary || confirming === action
           ? 'bg-brand-600 text-white hover:bg-brand-700'
           : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}>
-        {statusSaving === action.to && <Spinner className="h-4 w-4" />}{action.label}
+        {statusSaving === action.to && <Spinner className="h-4 w-4" />}{inPanel && confirming === action && action.to === 'ongoing' && roundsWarnings.length > 0 ? 'Iniciar mesmo assim' : action.label}
       </button>
     );
   }
@@ -284,6 +289,21 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
               <p id="phase-detail" className="mb-4 text-sm text-gray-600 dark:text-gray-300">{confirming?.confirm ?? PHASE_DESCRIPTION[status]}</p>
               {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
               {status === 'draft' && !pairingReady && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">Complete o emparceiramento antes de publicar.</p>}
+              {confirming?.to === 'ongoing' && roundsWarnings.length > 0 && (
+                <div className="area-notice mb-4 space-y-2" role="note">
+                  <p className="font-semibold">Vale rever o número de rodadas</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {roundsWarnings.map((w) => (
+                      <li key={w.group} className={w.level === 'strong' ? 'text-amber-800 dark:text-amber-300' : undefined}>{w.message}</li>
+                    ))}
+                  </ul>
+                  <Link href={hasSeparateClassification ? `/admin/torneios/${slug}/emparceiramento` : `/admin/torneios/${slug}/editar`}
+                    onClick={() => phaseDialog.current?.close()}
+                    className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-400">
+                    Ajustar rodadas
+                  </Link>
+                </div>
+              )}
               <div className="grid gap-1">
                 {(confirming ? [confirming] : secondary).map((action) => actionButton(action, true))}
                 {confirming && <button type="button" disabled={busy} onClick={() => setConfirmTo(null)} className="min-h-11 rounded-lg text-sm font-medium">Cancelar</button>}
@@ -347,7 +367,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
         <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>
       )}
       <div className="mt-4">
-        <AdminTournamentTabs slug={slug} mode={mode} status={status} />
+        <AdminTournamentTabs slug={slug} mode={mode} status={status} showPairing={hasSeparateClassification} />
       </div>
     </div>
   );

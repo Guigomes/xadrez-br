@@ -4,7 +4,7 @@ import { use, Suspense } from 'react';
 import { useTournament } from '@/lib/hooks/use-tournament';
 import { ClassificationSetup } from '@/components/admin/classification-setup';
 import { PageSpinner } from '@/components/ui/spinner';
-import { CreatedModal } from './created-modal';
+import { CreatedModal, PairingIntroModal } from './created-modal';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -30,6 +30,7 @@ export default function PairingPage({ params }: Props) {
           não arrastar o resto da página pra dentro do boundary. */}
       <Suspense fallback={null}>
         <CreatedModal />
+        <PairingIntroModal tournamentId={tournament.id} />
       </Suspense>
       <ClassificationSetup
         tournamentId={tournament.id}

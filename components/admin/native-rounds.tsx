@@ -369,12 +369,15 @@ function GroupPanel({
 
       {finishedCount > 0 && (
         <div className="flex gap-2 flex-wrap pt-2 border-t border-gray-100 dark:border-gray-800">
-          <a
-            href={`/api/admin/tournaments/${tournament.slug}/groups/${groupId}/export/trf`}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 h-9 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"
-          >
-            ⬇️ Exportar TRF (homologação)
-          </a>
+          {/* TRF para homologação só com o torneio encerrado (classificação final). */}
+          {tournament.status === 'finished' && (
+            <a
+              href={`/api/admin/tournaments/${tournament.slug}/groups/${groupId}/export/trf`}
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 h-9 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+            >
+              ⬇️ Exportar TRF (homologação)
+            </a>
+          )}
           <a
             href={`/torneios/${tournament.slug}/classificacao/imprimir`}
             target="_blank"
