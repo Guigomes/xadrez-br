@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import { useTournament } from '@/lib/hooks/use-tournament';
-import { useStaff, useInviteStaff, useRemoveStaff, useMyTournamentRole, useStaffCandidates } from '@/lib/hooks/use-staff';
+import { useStaff, useInviteStaff, useRemoveStaff, useMyTournamentRole, useStaffCandidates, useSetStaffRoundPermissions } from '@/lib/hooks/use-staff';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,10 +24,13 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   const { data: myRole } = useMyTournamentRole(tournament?.id ?? '');
   const inviteStaff = useInviteStaff(tournament?.id ?? '', slug);
   const removeStaff = useRemoveStaff(tournament?.id ?? '');
+  const setPermissions = useSetStaffRoundPermissions(tournament?.id ?? '');
   const { user } = useUser();
 
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<StaffRole>('arbiter');
+  const [canPublish, setCanPublish] = useState(false);
+  const [canFinish, setCanFinish] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [inviting, setInviting] = useState(false);
@@ -51,13 +54,18 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
     setError('');
     setNotice('');
     try {
-      const result = await inviteStaff.mutateAsync({ email: email.trim(), role });
+      const result = await inviteStaff.mutateAsync({
+        email: email.trim(), role,
+        canPublishRounds: role === 'arbiter' && canPublish, canFinishRounds: role === 'arbiter' && canFinish,
+      });
       setNotice(result.invited
         ? 'Convite enviado. A pessoa recebe um aviso no celular (se ativou as notificações) e vê o convite no Painel. Ela só entra na equipe depois de aceitar.'
         : 'Papel atualizado.');
       setEmail('');
       setPicked(false);
       setInviting(false);
+      setCanPublish(false);
+      setCanFinish(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao enviar convite');
     }
@@ -121,6 +129,19 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
             gerenciam tudo; árbitros geram rodadas e lançam resultados (só nas mesas atribuídas a
             eles, quando houver atribuição).
           </p>
+          {role === 'arbiter' && (
+            <fieldset className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+              <legend className="px-1 text-sm font-medium text-gray-900 dark:text-gray-100">O que este árbitro pode fazer nas rodadas</legend>
+              <label className="flex min-h-11 items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
+                <input type="checkbox" className="mt-1 h-4 w-4" checked={canPublish} onChange={(e) => setCanPublish(e.target.checked)} />
+                <span><span className="font-medium">Gerar e publicar rodada nova</span><span className="block text-xs text-gray-500 dark:text-gray-400">Também ajusta o emparceiramento e volta a rodada para rascunho.</span></span>
+              </label>
+              <label className="flex min-h-11 items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
+                <input type="checkbox" className="mt-1 h-4 w-4" checked={canFinish} onChange={(e) => setCanFinish(e.target.checked)} />
+                <span><span className="font-medium">Encerrar rodada</span><span className="block text-xs text-gray-500 dark:text-gray-400">Também reabre uma rodada encerrada. Lançar resultado não depende disto.</span></span>
+              </label>
+            </fieldset>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className="min-h-11" loading={inviteStaff.isPending}>Enviar convite</Button>
             <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setInviting(false); setEmail(''); setError(''); }}>Cancelar</Button>
@@ -160,6 +181,33 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
                     </Badge>
                   )}
                 </div>
+                {s.role === 'arbiter' && (
+                  isOrganizer ? (
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                      {([['publish', 'Publica rodada nova', s.can_publish_rounds], ['finish', 'Encerra rodada', s.can_finish_rounds]] as const).map(([k, label, on]) => (
+                        <label key={k} className="flex min-h-11 items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                          <input
+                            type="checkbox" className="h-4 w-4" checked={on}
+                            disabled={setPermissions.isPending && setPermissions.variables?.staffId === s.id}
+                            onChange={(e) => setPermissions.mutate({
+                              staffId: s.id,
+                              canPublish: k === 'publish' ? e.target.checked : s.can_publish_rounds,
+                              canFinish: k === 'finish' ? e.target.checked : s.can_finish_rounds,
+                            })}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      {[s.can_publish_rounds && 'publica rodada nova', s.can_finish_rounds && 'encerra rodada'].filter(Boolean).join(' · ') || 'lança resultados'}
+                    </p>
+                  )
+                )}
+                {setPermissions.isError && setPermissions.variables?.staffId === s.id && (
+                  <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{setPermissions.error.message}</p>
+                )}
               </div>
               {isOrganizer && (
                 <IconButton

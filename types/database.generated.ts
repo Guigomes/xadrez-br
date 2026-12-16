@@ -3417,6 +3417,8 @@ export type Database = {
       }
       tournament_staff: {
         Row: {
+          can_finish_rounds: boolean
+          can_publish_rounds: boolean
           created_at: string
           id: string
           invited_by: string | null
@@ -3428,6 +3430,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          can_finish_rounds?: boolean
+          can_publish_rounds?: boolean
           created_at?: string
           id?: string
           invited_by?: string | null
@@ -3438,6 +3442,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          can_finish_rounds?: boolean
+          can_publish_rounds?: boolean
           created_at?: string
           id?: string
           invited_by?: string | null
@@ -3980,6 +3986,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       billing_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_manage_rounds: {
+        Args: { p_action: string; p_tournament_id: string }
+        Returns: boolean
+      }
       can_use_teacher_batch_registration: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4103,6 +4113,13 @@ export type Database = {
           key: string
           limit_int: number
           used: number
+        }[]
+      }
+      get_my_round_permissions: {
+        Args: { p_tournament_id: string }
+        Returns: {
+          can_finish: boolean
+          can_publish: boolean
         }[]
       }
       get_my_staff_invites: {
@@ -4401,6 +4418,8 @@ export type Database = {
       get_tournament_staff: {
         Args: { p_tournament_id: string }
         Returns: {
+          can_finish_rounds: boolean
+          can_publish_rounds: boolean
           email: string
           full_name: string
           id: string
@@ -4445,6 +4464,8 @@ export type Database = {
       has_entitlement: { Args: { p_key: string }; Returns: boolean }
       invite_staff: {
         Args: {
+          p_can_finish?: boolean
+          p_can_publish?: boolean
           p_email: string
           p_role: Database["public"]["Enums"]["staff_role"]
           p_tournament_id: string
@@ -4664,6 +4685,14 @@ export type Database = {
       set_series_points_rules: {
         Args: { p_rules: Json; p_series_id: string }
         Returns: number
+      }
+      set_staff_round_permissions: {
+        Args: {
+          p_can_finish: boolean
+          p_can_publish: boolean
+          p_staff_id: string
+        }
+        Returns: undefined
       }
       set_user_plan: {
         Args: { p_plan_code: string; p_user_id: string }

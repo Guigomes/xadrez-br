@@ -32,6 +32,7 @@ vi.mock('@/lib/hooks/use-native-rounds', () => ({
 }));
 vi.mock('@/lib/hooks/use-staff', () => ({
   useMyTournamentRole: () => ({ data: 'organizer' }),
+  useMyRoundPermissions: () => ({ data: { canPublish: true, canFinish: true } }),
   useStaff: () => ({ data: [] }), useBoardArbiters: () => ({ data: [] }),
   useAssignBoard: () => ({ mutate: vi.fn(), isPending: false }),
   useUnassignBoard: () => ({ mutate: vi.fn(), isPending: false }),

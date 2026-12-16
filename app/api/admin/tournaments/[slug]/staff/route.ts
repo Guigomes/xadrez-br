@@ -43,6 +43,9 @@ export async function POST(
     p_tournament_id: tournament.id,
     p_email: email,
     p_role: role as 'arbiter' | 'organizer',
+    // Só o árbitro precisa de permissão marcada; organizador já pode tudo (a RPC zera para ele).
+    p_can_publish: body?.canPublishRounds === true,
+    p_can_finish: body?.canFinishRounds === true,
   });
   if (error) {
     const known = KNOWN_ERRORS.find(([code]) => error.message?.includes(code));
