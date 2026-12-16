@@ -6,6 +6,7 @@ import { ACCOUNT_PLAYER_COUNT_KEY } from '@/lib/hooks/use-auth';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
+import { FichaAvatar } from '@/components/player-hub/account-player-photo';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { relationLabel, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 
@@ -81,6 +82,8 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
             <AccountPlayerForm player={p} onSaved={saved} onCancel={() => setEditing(null)} />
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+              <FichaAvatar fichaId={p.id} version={p.photo_updated_at} name={p.full_name} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words font-semibold text-gray-900 dark:text-gray-100">{p.full_name}</h2>
@@ -101,6 +104,7 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
                 {!p.player_id && (
                   <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">O perfil aparece aqui quando a ficha é vinculada a um cadastro do Gambito.</p>
                 )}
+              </div>
               </div>
               <div className="flex flex-wrap gap-2 sm:shrink-0">
                 <Button size="sm" className="max-sm:min-h-11" variant="secondary" onClick={() => setEditing(p.id)}>Editar</Button>

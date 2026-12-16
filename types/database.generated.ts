@@ -25,6 +25,9 @@ export type Database = {
           fide_id: string | null
           full_name: string
           id: string
+          photo_show_on_podium: boolean
+          photo_show_on_profile: boolean
+          photo_updated_at: string | null
           player_id: string | null
           relation: string
           sex: string | null
@@ -43,6 +46,9 @@ export type Database = {
           fide_id?: string | null
           full_name: string
           id?: string
+          photo_show_on_podium?: boolean
+          photo_show_on_profile?: boolean
+          photo_updated_at?: string | null
           player_id?: string | null
           relation?: string
           sex?: string | null
@@ -60,6 +66,9 @@ export type Database = {
           fide_id?: string | null
           full_name?: string
           id?: string
+          photo_show_on_podium?: boolean
+          photo_show_on_profile?: boolean
+          photo_updated_at?: string | null
           player_id?: string | null
           relation?: string
           sex?: string | null
@@ -1474,6 +1483,7 @@ export type Database = {
           player_id: string
           show_on_podium: boolean
           show_on_profile: boolean
+          source_account_player_id: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1483,6 +1493,7 @@ export type Database = {
           player_id: string
           show_on_podium?: boolean
           show_on_profile?: boolean
+          source_account_player_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1491,6 +1502,7 @@ export type Database = {
           player_id?: string
           show_on_podium?: boolean
           show_on_profile?: boolean
+          source_account_player_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1500,6 +1512,13 @@ export type Database = {
             columns: ["player_id"]
             isOneToOne: true
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_photo_permissions_source_account_player_id_fkey"
+            columns: ["source_account_player_id"]
+            isOneToOne: false
+            referencedRelation: "account_players"
             referencedColumns: ["id"]
           },
         ]

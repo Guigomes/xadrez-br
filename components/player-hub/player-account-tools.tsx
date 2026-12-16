@@ -1,7 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/server';
 import { isCheckinEnabled } from '@/lib/data/checkin';
 import { CheckinButton } from '@/components/player-hub/checkin-button';
-import { MyPlayerPhoto } from '@/components/player-hub/my-player-photo';
 
 /** Ações privadas que não pertencem ao histórico público do enxadrista. */
 export async function PlayerAccountTools({ userId }: { userId: string }) {
@@ -25,9 +24,11 @@ export async function PlayerAccountTools({ userId }: { userId: string }) {
     (!t.checkin_opens_at || now >= Date.parse(t.checkin_opens_at)) &&
     (!t.checkin_closes_at || now <= Date.parse(t.checkin_closes_at)));
 
+  // A foto saiu daqui: fica no cadastro da ficha (Editar, em Meus enxadristas).
+  if (!open.length) return null;
   return (
     <div className="mt-5 space-y-4">
-      {open.length > 0 && (
+      {(
         <section className="card account-area-card space-y-3 p-4">
           <h2 className="font-semibold">Confirmação de presença</h2>
           {open.map((entry) => (
@@ -38,12 +39,6 @@ export async function PlayerAccountTools({ userId }: { userId: string }) {
           ))}
         </section>
       )}
-      <details className="card p-4">
-        <summary className="cursor-pointer py-2 font-semibold">Gerenciar fotos dos enxadristas vinculados</summary>
-        <div className="mt-3 space-y-3">
-          {players.map((p) => <MyPlayerPhoto key={p.id} playerId={p.id} playerName={p.name} />)}
-        </div>
-      </details>
     </div>
   );
 }

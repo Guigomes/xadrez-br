@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/api/guards';
+import { createAdminClient } from '@/lib/supabase/server';
+import { accountPlayerPhotoPath, PLAYER_PHOTOS_BUCKET } from '@/lib/player-photos/config';
 import {
   ACCOUNT_PLAYER_COLUMNS, accountPlayerErrorMessage, accountPlayerPatchSchema, type AccountPlayer,
 } from '@/lib/account-players';
@@ -42,5 +44,8 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     .select('id');
   if (error) return NextResponse.json({ error: 'Não foi possível remover o enxadrista.' }, { status: 500 });
   if (!data?.length) return NextResponse.json({ error: 'Enxadrista não encontrado.' }, { status: 404 });
+  // A foto guardada na ficha sai junto (melhor esforço; a autorização já caiu em cascata).
+  const photo = accountPlayerPhotoPath(id);
+  if (photo) await createAdminClient().storage.from(PLAYER_PHOTOS_BUCKET).remove([photo]).then(() => undefined, () => undefined);
   return NextResponse.json({ ok: true });
 }

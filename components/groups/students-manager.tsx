@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
+import { FichaAvatar } from '@/components/player-hub/account-player-photo';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { filterStudents, type StudentListItem } from '@/lib/teacher/student-list';
 import { IconButton, ActionIcon, iconButtonClass } from '@/components/ui/action-icon';
@@ -133,7 +134,8 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    {ficha && <FichaAvatar fichaId={ficha.id} version={ficha.photo_updated_at} name={item.name} />}
+                    <div className="min-w-0 flex-1">
                       <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{item.name}</h3>
                       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         {details.filter(Boolean).join(' · ') || 'Sem outros dados'}

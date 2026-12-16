@@ -10,6 +10,8 @@ import { useParticipantNameSearch } from '@/lib/hooks/use-player';
 import { studentSuggestions, type GroupStudents, type StudentSuggestion } from '@/lib/teacher/student-suggestions';
 import { BR_STATES } from '@/lib/utils/chess';
 import type { AccountPlayer, AccountPlayerRelation } from '@/lib/account-players';
+import { playerPhotoFileError } from '@/lib/player-photos/config';
+import { AccountPlayerPhoto, EMPTY_PHOTO_DRAFT, PhotoDraftFields, uploadFichaPhoto, type PhotoDraft } from '@/components/player-hub/account-player-photo';
 
 type Draft = {
   relation: AccountPlayerRelation;
@@ -59,6 +61,8 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   // a que já é 'self' continua assim ao editar.
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, defaultRelation));
   const [saving, setSaving] = useState(false);
+  // Ficha nova: a foto escolhida vai logo depois do cadastro.
+  const [photo, setPhoto] = useState<PhotoDraft>(EMPTY_PHOTO_DRAFT);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState<'full_name' | 'birth_year' | null>(null);
   const fieldId = useId();
@@ -140,6 +144,12 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
       return;
     }
     setInvalidField(null);
+    const withPhoto = !player && !existing && !!photo.file;
+    if (withPhoto) {
+      const problem = playerPhotoFileError(photo.file!);
+      if (problem) { setError(problem); return; }
+      if (!photo.consent) { setError('Confirme a autorização de uso da foto ou tire a foto escolhida.'); return; }
+    }
     setSaving(true);
     try {
       const body = {
@@ -168,7 +178,17 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o enxadrista.');
-      onSaved(existing ?? (json.player as AccountPlayer));
+      const saved = existing ?? (json.player as AccountPlayer);
+      if (withPhoto && saved?.id) {
+        try {
+          await uploadFichaPhoto(saved.id, photo.file!, photo.permissions);
+        } catch (photoError) {
+          // A ficha já foi salva: avisa e deixa trocar a foto pelo Editar.
+          window.alert(`${saved.full_name} foi cadastrado(a), mas a foto não foi enviada: ${photoError instanceof Error ? photoError.message : 'tente de novo em Editar'}.`);
+        }
+        setPhoto(EMPTY_PHOTO_DRAFT);
+      }
+      onSaved(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar o enxadrista.');
     } finally {
@@ -266,6 +286,8 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
           ? 'Os dados do aluno ficam só na sua conta. Com o ID CBX ou FIDE, as partidas dele aparecem no painel do grupo.'
           : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do enxadrista aparece na sua área.'}
       </p>
+      {player ? <AccountPlayerPhoto fichaId={player.id} name={player.full_name} />
+        : <PhotoDraftFields value={photo} onChange={setPhoto} disabled={saving} />}
       </>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap gap-2">

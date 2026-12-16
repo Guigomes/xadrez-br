@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createAdminClient, createClient as createSessionClient } from '@/lib/supabase/server';
 import { buildPodiumOptions } from '@/lib/tournament/podium';
-import { playerPhotoPath, PLAYER_PHOTOS_BUCKET } from '@/lib/player-photos/config';
+import { playerPhotoPath, resolvedPlayerPhotoPath, PLAYER_PHOTOS_BUCKET } from '@/lib/player-photos/config';
 import type { Database, StandingRow } from '@/types/database';
 
 export const runtime = 'nodejs';
@@ -41,9 +41,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const admin = createAdminClient();
   // Só aparece no pódio se a conta vinculada ao enxadrista autorizou.
   const { data: permission, error: permissionError } = await admin.from('player_photo_permissions')
-    .select('show_on_podium').eq('player_id', player.toLowerCase()).maybeSingle();
+    .select('show_on_podium, source_account_player_id').eq('player_id', player.toLowerCase()).maybeSingle();
   if (permissionError || !permission?.show_on_podium) return missing();
-  const photo = await admin.storage.from(PLAYER_PHOTOS_BUCKET).download(path);
+  const file = resolvedPlayerPhotoPath(player, permission.source_account_player_id);
+  if (!file) return missing();
+  const photo = await admin.storage.from(PLAYER_PHOTOS_BUCKET).download(file);
   if (photo.error || !photo.data) return missing();
   return new NextResponse(photo.data, { headers: { ...headers, 'Content-Type': 'image/webp', 'Content-Disposition': 'inline; filename="podium-player.webp"' } });
 }
