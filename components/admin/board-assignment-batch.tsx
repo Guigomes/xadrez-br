@@ -246,25 +246,29 @@ export function BoardAssignmentBatch({
     qc.invalidateQueries({ queryKey: ['board-arbiters'] });
   }
 
+  // Uma chamada só, em transação (set_board_arbiters): antes era uma ida ao servidor por mesa.
+  async function sendBatch(items: Array<{ group_id: string; board: number; user_id: string | null }>) {
+    const { data, error: rpcError } = await createClient().rpc('set_board_arbiters', {
+      p_tournament_id: tournamentId, p_items: items,
+    });
+    if (rpcError) throw new Error(rpcError.message.replace(/^[A-Z_]+:\s*/, ''));
+    return data ?? 0;
+  }
+
   async function apply() {
     setBusy(true);
     setError('');
-    const supabase = createClient();
+    setProgress('Gravando…');
     try {
-      let n = 0;
-      for (const [k, who] of changes) {
+      const done = await sendBatch(changes.map(([k, who]) => {
         const [groupId, board] = k.split(':');
-        setProgress(`Gravando ${++n} de ${changes.length}…`);
-        const { error: rpcError } = who
-          ? await supabase.rpc('assign_board_arbiter', { p_group_id: groupId, p_board_number: Number(board), p_user_id: who })
-          : await supabase.rpc('unassign_board_arbiter', { p_group_id: groupId, p_board_number: Number(board) });
-        if (rpcError) throw rpcError;
-      }
-      setProgress(`${changes.length} ${changes.length === 1 ? 'mesa atualizada' : 'mesas atualizadas'}.`);
+        return { group_id: groupId, board: Number(board), user_id: who };
+      }));
+      setProgress(`${done} ${done === 1 ? 'mesa atualizada' : 'mesas atualizadas'}.`);
       setRanges({});
       setPainted(new Map());
     } catch (e) {
-      setError(`Parou no meio: ${e instanceof Error ? e.message : 'erro ao gravar'}. As mesas já gravadas ficaram.`);
+      setError(`Nada foi gravado: ${e instanceof Error ? e.message : 'erro ao gravar'}`);
       setProgress('');
     } finally {
       setBusy(false);
@@ -276,16 +280,9 @@ export function BoardAssignmentBatch({
     setBusy(true);
     setError('');
     setConfirmClear(false);
-    const supabase = createClient();
+    setProgress('Liberando…');
     try {
-      let n = 0;
-      for (const e of existing ?? []) {
-        setProgress(`Liberando ${++n} de ${existing!.length}…`);
-        const { error: rpcError } = await supabase.rpc('unassign_board_arbiter', {
-          p_group_id: e.pairing_group_id, p_board_number: e.board_number,
-        });
-        if (rpcError) throw rpcError;
-      }
+      await sendBatch((existing ?? []).map((e) => ({ group_id: e.pairing_group_id, board: e.board_number, user_id: null })));
       setProgress('Todas as mesas estão livres.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao liberar mesas');
