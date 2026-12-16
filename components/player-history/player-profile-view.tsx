@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
-import { usePlayer, usePlayerProfilePhoto, usePlayerTournaments } from '@/lib/hooks/use-player';
+import { usePlayer, usePlayerProfilePhoto, usePlayerTournaments, useRefreshCbxRatings } from '@/lib/hooks/use-player';
 import { playerProfilePhotoUrl } from '@/lib/player-photos/config';
 import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 import { usePlayerFollow, useUser } from '@/lib/hooks/use-auth';
@@ -19,6 +19,7 @@ import { PageSpinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
 import { FederationBadge } from '@/components/player/origin-badge';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/action-icon';
 import { ShareButton } from '@/components/ui/share-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getTournamentStatusColor, getTournamentStatusLabel, formatScore } from '@/lib/utils/chess';
@@ -104,10 +105,15 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
 
         {/* Ratings */}
-        <div className="grid grid-cols-3 gap-3 py-4 border-t border-gray-100 dark:border-gray-800">
-          <RatingCell label="Rating Std" value={player.rating_std} />
-          <RatingCell label="Rating Rápido" value={player.rating_rpd} />
-          <RatingCell label="Rating Blitz" value={player.rating_blz} />
+        <div className="relative border-t border-gray-100 dark:border-gray-800">
+          <div className="grid grid-cols-3 gap-3 py-4">
+            <RatingCell label="Rating Std" value={player.rating_std} />
+            <RatingCell label="Rating Rápido" value={player.rating_rpd} />
+            <RatingCell label="Rating Blitz" value={player.rating_blz} />
+          </div>
+          {user && player.cbx_id && (
+            <CbxRefresh playerId={id} checkedAt={player.cbx_rating_checked_at} />
+          )}
         </div>
 
         {/* IDs */}
@@ -209,6 +215,31 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
       )}
 
+    </div>
+  );
+}
+
+/** Botão no canto dos ratings: busca os ratings direto no perfil da CBX. */
+function CbxRefresh({ playerId, checkedAt }: { playerId: string; checkedAt: string | null | undefined }) {
+  const refresh = useRefreshCbxRatings(playerId);
+  const result = refresh.data;
+  let message = '';
+  if (refresh.isError) message = refresh.error.message;
+  else if (result?.fromCache) message = `Atualizado há pouco na CBX. Tente de novo em ${result.retryInMinutes ?? 60} min.`;
+  else if (result) message = 'Ratings atualizados com os da CBX.';
+  else if (checkedAt) message = `Conferido na CBX em ${formatDate(checkedAt)}.`;
+  return (
+    <div className="absolute right-0 top-1 flex max-w-[70%] flex-col items-end text-right">
+      <IconButton
+        icon="refresh" size="sm" label="Atualizar ratings na CBX"
+        loading={refresh.isPending} onClick={() => refresh.mutate()}
+      />
+      {message && (
+        <p role="status" aria-live="polite"
+          className={`mt-0.5 break-words text-[11px] ${refresh.isError ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
+          {message}
+        </p>
+      )}
     </div>
   );
 }
