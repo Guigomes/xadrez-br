@@ -25,7 +25,7 @@ export default async function NewsDetailPage({ params }: Props) {
         ← Todas as notícias
       </Link>
 
-      <article className="mx-auto mt-4 max-w-2xl">
+      <article lang="pt-BR" className="mx-auto mt-4 max-w-2xl">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Badge className="bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">
             {newsScopeLabel(news.scope as NewsScope, news.state)}

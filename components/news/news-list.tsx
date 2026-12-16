@@ -38,7 +38,7 @@ export function NewsList({ initialNews }: { initialNews?: NewsCardData[] }) {
   }
 
   return (
-    <div className="container-app py-8">
+    <div lang="pt-BR" className="container-app py-8">
       <div className="mb-6">
         <h1 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">Notícias</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">

@@ -1,4 +1,5 @@
 import { getPublicNewsArticle } from '@/lib/data/news-article';
+import { publicNewsPath } from '@/lib/seo';
 import { newsCoverUrl } from '@/lib/utils/news';
 import type { Metadata } from 'next';
 
@@ -12,11 +13,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getPublicNewsArticle(slug);
   if (!data) return {};
 
+  const canonical = publicNewsPath(data.slug);
   const cover = newsCoverUrl(data.cover_path);
   return {
     title: data.title,
     description: data.summary ?? undefined,
+    alternates: { canonical },
     openGraph: {
+      url: canonical,
+      locale: 'pt_BR',
       title: data.title,
       description: data.summary ?? undefined,
       type: 'article',

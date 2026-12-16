@@ -5,6 +5,11 @@ export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || FALLBACK_SITE_URL).replace(/\/+$/, '');
 }
 
+/** Notícias têm conteúdo em português, mesmo quando abertas com /en ou /es. */
+export function publicNewsPath(slug?: string): string {
+  return slug ? `/noticias/${encodeURIComponent(slug)}` : '/noticias';
+}
+
 /**
  * Torneio só vale pro Google se qualquer pessoa consegue abrir: público e fora
  * de rascunho (a lista pública, `search_tournaments`, usa a mesma regra). Draft
