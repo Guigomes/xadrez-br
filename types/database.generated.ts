@@ -4404,6 +4404,11 @@ export type Database = {
         }[]
       }
       series_identity_key: { Args: { p_player_id: string }; Returns: string }
+      set_board_arbiters: {
+        Args: { p_items: Json; p_tournament_id: string }
+        Returns: number
+        SetofOptions: undefined
+      }
       set_board_numbering: {
         Args: {
           p_group_order: string[]
