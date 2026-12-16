@@ -231,10 +231,6 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
       </section>
       )}
 
-      <div className="container-app pt-6">
-        <WhatsappFeedback />
-      </div>
-
       {highlights.length > 0 && (
         <div className="container-app space-y-4 pt-6">
           {highlights.map((s) => <SeriesHighlight key={s.slug} series={s} today={today} />)}
@@ -317,6 +313,10 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
           </div>
         </section>
       )}
+
+      <div className="container-app pt-6">
+        <WhatsappFeedback />
+      </div>
 
       {featuredGuides.length > 0 && (
         <section aria-labelledby="home-chess-guide" className="container-app py-10 sm:py-12">
