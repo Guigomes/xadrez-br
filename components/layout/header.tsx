@@ -42,6 +42,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const showArbiter = hasAccountInterest(profile, 'arbiter');
   const { data: accountPlayerCount = 0 } = useAccountPlayerCount();
   const personalLinks = [
+    ...(accountPlayerCount > 0 ? [{ href: '/minha-area/jogadores', label: tNav('myPlayers') }] : []),
     ...getHeaderAreaShortcuts(profile).map(({ id, href }) => ({ href, label: tAccount(id === 'organizer' ? 'myTournaments' : 'teacherArea') })),
     { href: '/conta', label: tAccount('settings') },
   ];
@@ -74,9 +75,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
     { href: '/series',      label: tNav('series') },
     { href: '/jogadores',     label: tNav('players') },
     ...(showGuide ? [{ href: '/guia', label: tNav('guide') }] : []),
-    // Atalhos da conta no menu principal: Meus enxadristas quando há ficha cadastrada
-    // e o Painel do desenvolvedor só para admin (saiu de Meus torneios).
-    ...(user && accountPlayerCount ? [{ href: '/minha-area/jogadores', label: tNav('myPlayers') }] : []),
+    // Painel do desenvolvedor só para admin (saiu de Meus torneios).
     ...(user && profile?.role === 'admin' ? [{ href: '/admin/dev', label: tNav('dev') }] : []),
     // Planos fora do menu enquanto as telas de assinatura estão desligadas (lib/billing/visibility.ts).
     ...(BILLING_UI_VISIBLE ? [{ href: '/planos', label: tNav('plans') }] : []),
