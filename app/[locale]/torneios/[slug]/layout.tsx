@@ -78,7 +78,7 @@ export default async function TournamentLayout({ children, params }: Props) {
     ? 'Suíço e todos contra todos'
     : (groupSystems.size ? groupSystems.has('swiss') && groupSystems.size === 1 : tournament.tournament_type === 'swiss') ? 'Suíço' : null;
   // Transmissão ao vivo só enquanto o torneio acontece: encerrado/cancelado, a aba some.
-  const showLiveBroadcast = !!tournament.live_broadcast_url
+  const showLiveBroadcast = !!(tournament.live_broadcast_url || (tournament.mode === 'native' && tournament.live_scoresheets))
     && effectiveStatus !== 'finished' && effectiveStatus !== 'cancelled';
   const showStatistics = slug === SCHOOL_TOURNAMENT_SLUG;
   const lastImport = lastImportAt ? { last_run_at: lastImportAt, last_status: lastImportStatus } : null;

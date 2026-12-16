@@ -1033,6 +1033,114 @@ export type Database = {
           },
         ]
       }
+      live_game_events: {
+        Row: {
+          client_at: string | null
+          device_id: string | null
+          id: number
+          kind: string
+          pairing_id: string
+          payload: NonNullable<Json>
+          seq: number
+          server_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_at?: string | null
+          device_id?: string | null
+          id?: number
+          kind: string
+          pairing_id: string
+          payload?: NonNullable<Json>
+          seq: number
+          server_at?: string
+        }
+        Update: {
+          client_at?: string | null
+          device_id?: string | null
+          id?: number
+          kind?: string
+          pairing_id?: string
+          payload?: NonNullable<Json>
+          seq?: number
+          server_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_game_events_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "scoresheet_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_game_events_pairing_id_fkey"
+            columns: ["pairing_id"]
+            isOneToOne: false
+            referencedRelation: "pairings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_games: {
+        Row: {
+          device_id: string | null
+          pairing_id: string
+          plies: NonNullable<Json>
+          ply_times: NonNullable<Json>
+          proposed_result: string | null
+          status: string
+          tournament_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          device_id?: string | null
+          pairing_id: string
+          plies?: NonNullable<Json>
+          ply_times?: NonNullable<Json>
+          proposed_result?: string | null
+          status?: string
+          tournament_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          device_id?: string | null
+          pairing_id?: string
+          plies?: NonNullable<Json>
+          ply_times?: NonNullable<Json>
+          proposed_result?: string | null
+          status?: string
+          tournament_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_games_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "scoresheet_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_games_pairing_id_fkey"
+            columns: ["pairing_id"]
+            isOneToOne: true
+            referencedRelation: "pairings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_games_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       news: {
         Row: {
           author_id: string | null
@@ -1874,6 +1982,103 @@ export type Database = {
           },
           {
             foreignKeyName: "rounds_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scoresheet_devices: {
+        Row: {
+          app_version: string | null
+          battery_pct: number | null
+          board_number: number | null
+          charging: boolean | null
+          created_at: string
+          id: string
+          label: string | null
+          last_seen_at: string | null
+          pairing_group_id: string | null
+          revoked_at: string | null
+          screen_state: string | null
+          secret_hash: string
+          tournament_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          battery_pct?: number | null
+          board_number?: number | null
+          charging?: boolean | null
+          created_at?: string
+          id?: string
+          label?: string | null
+          last_seen_at?: string | null
+          pairing_group_id?: string | null
+          revoked_at?: string | null
+          screen_state?: string | null
+          secret_hash: string
+          tournament_id: string
+        }
+        Update: {
+          app_version?: string | null
+          battery_pct?: number | null
+          board_number?: number | null
+          charging?: boolean | null
+          created_at?: string
+          id?: string
+          label?: string | null
+          last_seen_at?: string | null
+          pairing_group_id?: string | null
+          revoked_at?: string | null
+          screen_state?: string | null
+          secret_hash?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scoresheet_devices_pairing_group_id_fkey"
+            columns: ["pairing_group_id"]
+            isOneToOne: false
+            referencedRelation: "pairing_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scoresheet_devices_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scoresheet_enroll_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          tournament_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          tournament_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scoresheet_enroll_codes_tournament_id_fkey"
             columns: ["tournament_id"]
             isOneToOne: false
             referencedRelation: "tournaments"
@@ -3255,6 +3460,8 @@ export type Database = {
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
+          live_delay_minutes: number
+          live_scoresheets: string | null
           max_participants: number | null
           mode: Database["public"]["Enums"]["tournament_mode"]
           name: string
@@ -3316,6 +3523,8 @@ export type Database = {
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
+          live_delay_minutes?: number
+          live_scoresheets?: string | null
           max_participants?: number | null
           mode?: Database["public"]["Enums"]["tournament_mode"]
           name: string
@@ -3373,6 +3582,8 @@ export type Database = {
           is_public?: boolean
           live_broadcast_note?: string | null
           live_broadcast_url?: string | null
+          live_delay_minutes?: number
+          live_scoresheets?: string | null
           max_participants?: number | null
           mode?: Database["public"]["Enums"]["tournament_mode"]
           name?: string
@@ -3551,6 +3762,7 @@ export type Database = {
           plan_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           state: string | null
+          support_phone: string | null
           teacher_since: string | null
           teacher_terms_accepted_at: string | null
           trial_email_opt_out: boolean
@@ -3582,6 +3794,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          support_phone?: string | null
           teacher_since?: string | null
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
@@ -3612,6 +3825,7 @@ export type Database = {
           plan_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           state?: string | null
+          support_phone?: string | null
           teacher_since?: string | null
           teacher_terms_accepted_at?: string | null
           trial_email_opt_out?: boolean
@@ -3762,6 +3976,10 @@ export type Database = {
       derive_player_category: {
         Args: { p_tournament_id: string; p_tp_id: string }
         Returns: string
+      }
+      dev_delete_account: {
+        Args: { p_confirmation?: string; p_email: string; p_target_id?: string }
+        Returns: Json
       }
       dismiss_my_area_guide: { Args: { p_area: string }; Returns: string[] }
       ensure_student_player: {
@@ -4064,6 +4282,8 @@ export type Database = {
           is_public: boolean
           live_broadcast_note: string | null
           live_broadcast_url: string | null
+          live_delay_minutes: number
+          live_scoresheets: string | null
           max_participants: number | null
           mode: Database["public"]["Enums"]["tournament_mode"]
           name: string
@@ -4301,6 +4521,10 @@ export type Database = {
       save_round_draft: {
         Args: { p_group_id: string; p_pairings: Json; p_round_number: number }
         Returns: string
+      }
+      scoresheet_live_signal: {
+        Args: { p_tournament_id: string }
+        Returns: undefined
       }
       search_staff_candidates: {
         Args: { p_query: string; p_tournament_id: string }

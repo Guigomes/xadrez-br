@@ -43,6 +43,8 @@ export interface UserProfile {
   fide_id: string | null;
   cbx_id: string | null;
   phone: string | null;
+  /** Contato de suporte; indefinido em ambientes sem a migration. */
+  support_phone?: string | null;
   avatar_url: string | null;
   /** Perfil de professor (migration 20261201230000): área do professor em /grupos. */
   is_teacher: boolean;
@@ -115,6 +117,9 @@ export interface Tournament {
   banner_url: string | null;
   /** Transmissão ao vivo oferecida pela organização (ex.: broadcast do Lichess) — aba "Acompanhe ao Vivo". */
   live_broadcast_url: string | null;
+  /** Súmula eletrônica: transmissão dos tablets (null = desligada). */
+  live_scoresheets?: 'logged_in' | 'public' | null;
+  live_delay_minutes?: number;
   /** Observação da transmissão (ex.: quais mesas são transmitidas), mostrada no aviso da aba. */
   live_broadcast_note: string | null;
   mode: TournamentMode;

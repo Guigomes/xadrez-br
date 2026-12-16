@@ -59,6 +59,8 @@ export function AdminTournamentTabs({ slug, mode, status }: Props) {
     // rota /imports continua existindo pra quem editar a URL/grupo (mesmo
     // padrão de "some a navegação, não o acesso" já usado acima pro hasStarted).
     ...(mode !== 'native' ? [] : [{ href: `${base}/equipe`, label: 'Árbitros', icon: 'staff' as TournamentTabIconName }]),
+    // Súmula eletrônica (tablets do app nas mesas e transmissão ao vivo): só no nativo.
+    ...(mode !== 'native' ? [] : [{ href: `${base}/sumulas`, label: 'Súmulas', icon: 'live' as TournamentTabIconName }]),
   ];
 
   return (

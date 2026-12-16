@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getTournamentPageData } from '@/lib/data/tournament-page-data';
 import { lichessBroadcastEmbedUrl } from '@/lib/utils/live-broadcast';
+import { LiveScoresheets } from '@/components/tournament/live-scoresheets';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -23,11 +24,14 @@ export default async function LiveBroadcastPage({ params }: Props) {
   const { slug } = await params;
   const data = await getTournamentPageData(slug);
   const url = data?.tournament.live_broadcast_url;
-  if (!data || !url) notFound();
+  const scoresheets = data?.tournament.mode === 'native' && !!data.tournament.live_scoresheets;
+  if (!data || (!url && !scoresheets)) notFound();
   // Torneio encerrado/cancelado não tem mais transmissão: link antigo cai na visão geral.
   if (data.effectiveStatus === 'finished' || data.effectiveStatus === 'cancelled') {
     redirect(`/torneios/${slug}?visao=geral`);
   }
+  // Súmula eletrônica (tablets do app nas mesas): a transmissão é do próprio Gambito.
+  if (!url) return <LiveScoresheets slug={slug} tournamentId={data.tournament.id} />;
 
   const note = data.tournament.live_broadcast_note?.trim();
   const embedUrl = lichessBroadcastEmbedUrl(url);
