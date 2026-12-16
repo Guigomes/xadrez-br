@@ -8,7 +8,7 @@ export function AccountAreaHeader({ title, description, pose = 'acenando', child
   children?: ReactNode;
 }) {
   return (
-    <header className="rounded-2xl border border-brand-200/80 bg-gradient-to-br from-brand-100/70 to-brand-50/30 p-4 shadow-sm sm:p-6 dark:border-brand-900 dark:from-brand-950/80 dark:to-gray-900">
+    <header className="area-banner p-4 sm:p-6">
       <div className="flex items-center justify-between gap-3 sm:gap-5">
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-gray-100">{title}</h1>

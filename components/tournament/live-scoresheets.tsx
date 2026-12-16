@@ -75,9 +75,9 @@ function GameCard({ game }: { game: LiveGame }) {
           ? <span className="rounded bg-purple-100 px-1.5 py-0.5 font-semibold text-purple-900 dark:bg-purple-900/40 dark:text-purple-200">{RESULT_LABEL[game.result] ?? game.result}</span>
           : <span className="flex items-center gap-1 font-medium text-green-700 dark:text-green-400"><span className="h-1.5 w-1.5 rounded-full bg-green-500" />ao vivo</span>}
       </header>
-      <p className="truncate text-sm font-medium" title={game.black.name}>♚ {game.black.name}{game.black.rating ? <span className="text-gray-500"> ({game.black.rating})</span> : null}</p>
+      <p className="break-words text-sm font-medium">♚ {game.black.name}{game.black.rating ? <span className="text-gray-500"> ({game.black.rating})</span> : null}</p>
       <div className="my-1.5"><MiniBoard fen={fen} /></div>
-      <p className="truncate text-sm font-medium" title={game.white.name}>♔ {game.white.name}{game.white.rating ? <span className="text-gray-500"> ({game.white.rating})</span> : null}</p>
+      <p className="break-words text-sm font-medium">♔ {game.white.name}{game.white.rating ? <span className="text-gray-500"> ({game.white.rating})</span> : null}</p>
       <p className="mt-1.5 min-h-[1.25rem] truncate font-mono text-xs text-gray-600 dark:text-gray-400">{tail || 'Aguardando o primeiro lance'}</p>
     </article>
   );

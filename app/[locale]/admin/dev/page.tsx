@@ -69,6 +69,9 @@ function DevPanel() {
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Gere participantes fictícios para testar torneios rapidamente. Visível só para admin.
         </p>
+        <Link href="/admin/estatisticas" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
+          Estatísticas do site <span aria-hidden="true">→</span>
+        </Link>
       </div>
 
       {error && (

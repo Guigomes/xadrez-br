@@ -138,10 +138,8 @@ export default function AdminPlayersPage({ params }: Props) {
       <div key={tp.id} className="flex items-center gap-3 px-4 py-3">
         <span className="text-xs text-gray-400 w-5 text-center">{tp.initial_ranking ?? i + 1}</span>
         <div className="flex-1 min-w-0">
-          {/* line-clamp-2 em vez de truncate: nome comprido de participante
-              cortado com "..." na primeira palavra é ilegível — deixar quebrar
-              em até duas linhas mostra o nome inteiro nos casos reais. */}
-          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 line-clamp-2">
+          {/* Nome inteiro, quebrando linha quando precisar: nunca truncar nomes. */}
+          <p className="break-words text-sm font-medium text-gray-900 dark:text-gray-100">
             {tpAny.player?.full_name}
           </p>
           <p className="text-xs text-gray-400">

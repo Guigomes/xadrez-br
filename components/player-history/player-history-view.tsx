@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/select';
 import { ExpandableRows } from './expandable-rows';
 import { GameViewerButton, RESULT_TEXT } from './game-viewer';
 import { cn } from '@/lib/utils/cn';
+import { revealSection } from '@/lib/utils/scroll';
 import { useIsDev } from '@/lib/hooks/use-is-dev';
 import { formatDate } from '@/lib/utils/date';
 import { filterOpponents } from '@/lib/player-history/opponent-search';
@@ -63,22 +64,17 @@ function bump(rec: { wins: number; draws: number; losses: number }, g: HGame) {
   else rec.losses++;
 }
 
-export function PlayerHistoryView({ games }: { games: HGame[] }) {
-  const isDev = useIsDev(); // homologação é informação interna: só o desenvolvedor vê
-  const [openOpponents, setOpenOpponents] = useState<Set<string>>(new Set());
-  const [opponentSort, setOpponentSort] = useState<OpponentSort>('games');
-  const [opponentQuery, setOpponentQuery] = useState('');
+/**
+ * Números do histórico (torneios, partidas, vitórias…) e o detalhe aberto por eles. Fica
+ * acima das listas no perfil: primeiro os dados, depois as listas.
+ */
+export function PlayerHistorySummary({ games }: { games: HGame[] }) {
   const [detail, setDetail] = useState<Detail | null>(null);
 
   function toggleDetail(next: Detail) {
-    setDetail((cur) => (cur === next ? null : next));
-  }
-  function toggleOpponent(opponentKey: string) {
-    setOpenOpponents((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(opponentKey)) next.add(opponentKey);
-      return next;
-    });
+    const opening = detail !== next;
+    setDetail(opening ? next : null);
+    if (opening) revealSection('detalhe');
   }
 
   const stats = useMemo(() => {
@@ -90,6 +86,89 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
     const played = s.wins + s.draws + s.losses;
     return { ...s, played, pct: played ? ((s.wins + s.draws / 2) / played) * 100 : 0 };
   }, [games]);
+
+  const tournamentCount = useMemo(() => new Set(games.map((g) => `${g.source}:${g.tournamentId}`)).size, [games]);
+
+  const detailGames = useMemo(() => {
+    if (detail !== 'win' && detail !== 'draw' && detail !== 'loss' && detail !== 'pgn') return [];
+    return games
+      .filter((g) => (detail === 'pgn' ? g.hasPgn : g.outcome === detail))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.tournamentId.localeCompare(a.tournamentId) || a.round - b.round);
+  }, [games, detail]);
+
+  const pgnCount = games.filter((g) => g.hasPgn).length;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <Stat label="Torneios" value={tournamentCount} href="#torneios" />
+        <Stat label="Partidas" value={stats.played} href="#partidas" />
+        <Stat label="Vitórias" value={stats.wins} className="text-brand-600 dark:text-brand-400" active={detail === 'win'} onClick={() => toggleDetail('win')} />
+        <Stat label="Empates" value={stats.draws} className="text-gray-600 dark:text-gray-300" active={detail === 'draw'} onClick={() => toggleDetail('draw')} />
+        <Stat label="Derrotas" value={stats.losses} className="text-red-600 dark:text-red-400" active={detail === 'loss'} onClick={() => toggleDetail('loss')} />
+        <Stat label="Com lances" value={pgnCount} active={detail === 'pgn'} onClick={pgnCount > 0 ? () => toggleDetail('pgn') : undefined} />
+        <Stat label="Aproveitamento" value={stats.played ? `${numberLabel(stats.pct)}%` : '—'} />
+      </div>
+      {stats.forfeits > 0 && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          + {stats.forfeits} {stats.forfeits === 1 ? 'partida' : 'partidas'} por W.O., fora das estatísticas.
+        </p>
+      )}
+
+      {detail && (
+        <section id="detalhe" className="card scroll-mt-20 p-4 outline-none sm:p-6" aria-live="polite">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400">
+              {`${detail === 'win' ? 'Vitórias' : detail === 'draw' ? 'Empates' : detail === 'loss' ? 'Derrotas' : 'Partidas com lances'} (${detailGames.length})`}
+            </h2>
+            <button type="button" onClick={() => setDetail(null)} className="shrink-0 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2">
+              fechar
+            </button>
+          </div>
+
+          <ExpandableRows key={detail} rows={detailGames} moreLabel="Ver mais partidas">
+            {(visible) => (
+              <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800/60">
+                {visible.map((g) => (
+                  <li key={g.id} className="py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <OpponentName g={g} className="font-medium hover:underline break-words" />
+                      {detail === 'pgn' && (
+                        <span className={cn('shrink-0 text-xs font-semibold', OUTCOME_CLASS[g.outcome])}>{OUTCOME_LABEL[g.outcome]}</span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <Link href={tournamentHref(g)} className="hover:underline">{g.tournamentName}</Link>
+                      {` · ${formatDate(g.date)} · Rodada ${g.round}${g.groupName ? ` (${g.groupName})` : ''} · ${g.color === 'white' ? '♔ Brancas' : '♚ Pretas'}`}
+                      {g.timeControl && ` · ${g.timeControl}`}
+                    </p>
+                    {g.hasPgn && <GameViewerButton game={viewable(g)} orientation={g.color} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ExpandableRows>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function PlayerHistoryView({ games }: { games: HGame[] }) {
+  const isDev = useIsDev(); // homologação é informação interna: só o desenvolvedor vê
+  const [openOpponents, setOpenOpponents] = useState<Set<string>>(new Set());
+  const [opponentSort, setOpponentSort] = useState<OpponentSort>('games');
+  const [opponentQuery, setOpponentQuery] = useState('');
+  function toggleOpponent(opponentKey: string) {
+    setOpenOpponents((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(opponentKey)) {
+        next.add(opponentKey);
+        revealSection(`adversario-${opponentKey}`, { block: 'nearest', focus: false });
+      }
+      return next;
+    });
+  }
 
   // Confronto direto com cada adversário (só partidas jogadas, sem W.O.).
   const opponents = useMemo(() => {
@@ -139,18 +218,9 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
     );
   }, [games]);
 
-  const detailGames = useMemo(() => {
-    if (detail !== 'win' && detail !== 'draw' && detail !== 'loss' && detail !== 'pgn') return [];
-    return games
-      .filter((g) => (detail === 'pgn' ? g.hasPgn : g.outcome === detail))
-      .sort((a, b) => b.date.localeCompare(a.date) || b.tournamentId.localeCompare(a.tournamentId) || a.round - b.round);
-  }, [games, detail]);
-
-  const pgnCount = games.filter((g) => g.hasPgn).length;
-
   return (
     <div className="space-y-8">
-      <section id="partidas" className="space-y-4 scroll-mt-20">
+      <section id="partidas" className="space-y-4 scroll-mt-20 outline-none">
         <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400">Partidas por torneio</h2>
         <ExpandableRows rows={byTournament} moreLabel="Ver partidas de mais torneios">
           {(tournaments) => tournaments.map(({ first, games: tg }) => (
@@ -170,17 +240,18 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
                 {(visible) => (
                   <ul className="divide-y divide-gray-100 dark:divide-gray-800/60">
                     {visible.map((g) => (
-                      <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm">
-                        <div className="min-w-0 flex items-center gap-2">
-                          <span className="text-xs text-gray-400 w-8 shrink-0">R{g.round}</span>
-                          <span title={g.color === 'white' ? 'Brancas' : 'Pretas'} className="shrink-0">{g.color === 'white' ? '♔' : '♚'}</span>
-                          <OpponentName g={g} className="truncate hover:underline" />
-                          {g.opp.rating ? <span className="text-xs text-gray-400 shrink-0">({g.opp.rating})</span> : null}
-                        </div>
-                        <div className="shrink-0 flex items-center gap-3">
+                      <li key={g.id} className="grid grid-cols-[2rem_1.25rem_minmax(0,1fr)_auto] items-start gap-x-2 py-2 text-sm">
+                        <span className="pt-0.5 text-xs text-gray-400">R{g.round}</span>
+                        <span title={g.color === 'white' ? 'Brancas' : 'Pretas'}>{g.color === 'white' ? '♔' : '♚'}</span>
+                        {/* Nome inteiro, quebrando linha: o resultado fica sempre na última coluna. */}
+                        <span className="min-w-0 break-words">
+                          <OpponentName g={g} className="hover:underline" />
+                          {g.opp.rating ? <span className="ml-1 whitespace-nowrap text-xs text-gray-400">({g.opp.rating})</span> : null}
+                        </span>
+                        <span className="flex items-center gap-3 justify-self-end">
                           {g.hasPgn && <GameViewerButton game={viewable(g)} orientation={g.color} />}
-                          <span className={cn('text-xs font-semibold', OUTCOME_CLASS[g.outcome])}>{OUTCOME_LABEL[g.outcome]}</span>
-                        </div>
+                          <span className={cn('whitespace-nowrap text-xs font-semibold', OUTCOME_CLASS[g.outcome])}>{OUTCOME_LABEL[g.outcome]}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -218,7 +289,7 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
                   const open = openOpponents.has(o.key);
                   const total = o.wins + o.draws + o.losses;
                   return (
-                    <li key={o.key} className="py-3">
+                    <li key={o.key} id={`adversario-${o.key}`} className="scroll-mt-20 py-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           {o.id ? (
@@ -276,56 +347,6 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
         </section>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-        <Stat label="Torneios" value={byTournament.length} href="#torneios" />
-        <Stat label="Partidas" value={stats.played} href="#partidas" />
-        <Stat label="Vitórias" value={stats.wins} className="text-brand-600 dark:text-brand-400" active={detail === 'win'} onClick={() => toggleDetail('win')} />
-        <Stat label="Empates" value={stats.draws} className="text-gray-600 dark:text-gray-300" active={detail === 'draw'} onClick={() => toggleDetail('draw')} />
-        <Stat label="Derrotas" value={stats.losses} className="text-red-600 dark:text-red-400" active={detail === 'loss'} onClick={() => toggleDetail('loss')} />
-        <Stat label="Com lances" value={pgnCount} active={detail === 'pgn'} onClick={pgnCount > 0 ? () => toggleDetail('pgn') : undefined} />
-        <Stat label="Aproveitamento" value={stats.played ? `${numberLabel(stats.pct)}%` : '—'} />
-      </div>
-      {stats.forfeits > 0 && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 -mt-5">
-          + {stats.forfeits} {stats.forfeits === 1 ? 'partida' : 'partidas'} por W.O., fora das estatísticas.
-        </p>
-      )}
-
-      {detail && (
-        <section id="detalhe" className="card p-4 sm:p-6" aria-live="polite">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400">
-              {`${detail === 'win' ? 'Vitórias' : detail === 'draw' ? 'Empates' : detail === 'loss' ? 'Derrotas' : 'Partidas com lances'} (${detailGames.length})`}
-            </h2>
-            <button type="button" onClick={() => setDetail(null)} className="shrink-0 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2">
-              fechar
-            </button>
-          </div>
-
-          <ExpandableRows key={detail} rows={detailGames} moreLabel="Ver mais partidas">
-            {(visible) => (
-              <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800/60">
-                {visible.map((g) => (
-                  <li key={g.id} className="py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <OpponentName g={g} className="font-medium hover:underline break-words" />
-                      {detail === 'pgn' && (
-                        <span className={cn('shrink-0 text-xs font-semibold', OUTCOME_CLASS[g.outcome])}>{OUTCOME_LABEL[g.outcome]}</span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      <Link href={tournamentHref(g)} className="hover:underline">{g.tournamentName}</Link>
-                      {` · ${formatDate(g.date)} · Rodada ${g.round}${g.groupName ? ` (${g.groupName})` : ''} · ${g.color === 'white' ? '♔ Brancas' : '♚ Pretas'}`}
-                      {g.timeControl && ` · ${g.timeControl}`}
-                    </p>
-                    {g.hasPgn && <GameViewerButton game={viewable(g)} orientation={g.color} />}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ExpandableRows>
-        </section>
-      )}
     </div>
   );
 }
@@ -359,7 +380,8 @@ function Stat({
   const hint = 'text-[11px] font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2';
   if (href) {
     return (
-      <a href={href} className={cn(base, interactive)}>
+      <a href={href} className={cn(base, interactive)}
+        onClick={(e) => { e.preventDefault(); revealSection(href.slice(1)); }}>
         {body}
         <span className={hint}>{href === '#torneios' ? 'ver torneios' : 'ver partidas'}</span>
       </a>

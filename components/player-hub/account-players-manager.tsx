@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ACCOUNT_PLAYER_COUNT_KEY } from '@/lib/hooks/use-auth';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
@@ -19,10 +21,14 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
   const [editing, setEditing] = useState<string | 'new' | null>(startOpen ? 'new' : null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const qc = useQueryClient();
+  // O atalho do menu principal depende de haver ficha: recontar após cadastrar ou remover.
+  const recount = () => qc.invalidateQueries({ queryKey: [ACCOUNT_PLAYER_COUNT_KEY] });
 
   function saved(player: AccountPlayer) {
     setPlayers((list) => sortAccountPlayers([...list.filter((p) => p.id !== player.id), player]));
     setEditing(null);
+    recount();
   }
 
   async function remove(player: AccountPlayer) {
@@ -34,6 +40,7 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível remover o enxadrista.');
       setPlayers((list) => list.filter((p) => p.id !== player.id));
+      recount();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível remover o enxadrista.');
     } finally {

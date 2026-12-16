@@ -3,7 +3,8 @@ import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionProfile, getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
-import { StudentsManager } from '@/components/groups/students-manager';
+import { NewStudentButton, StudentsManager } from '@/components/groups/students-manager';
+import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
 import { memberGroupOptions, type GroupNode } from '@/lib/groups/hierarchy';
 import { buildStudentList, type StudentMemberRow, type StudentPlayerInfo } from '@/lib/teacher/student-list';
@@ -39,15 +40,16 @@ export default async function MyStudentsPage() {
   const students = buildStudentList({ fichas, members, players: (playerRows ?? []) as StudentPlayerInfo[], groups });
 
   return (
-    <div className="container-app max-w-3xl py-8 space-y-6">
+    <div className="container-app max-w-3xl space-y-5 py-6 sm:py-8">
       <PlayerAreaTabs />
-      <header>
-        <Link href="/grupos" className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">← Área do professor</Link>
-        <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">Meus alunos</h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Todos os seus alunos, com os grupos de cada um. Cadastre, edite, inclua em outro grupo ou tire de um grupo.
-        </p>
-      </header>
+      <Link href="/grupos" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">← Área do professor</Link>
+      <AccountAreaHeader
+        title="Meus alunos"
+        description="Todos os seus alunos e os grupos de cada um. Cadastre, edite ou mude de grupo por aqui."
+        pose="classificacao"
+      >
+        {groups.length > 0 && <NewStudentButton groups={groups} />}
+      </AccountAreaHeader>
       <StudentsManager students={students} groups={groups} schools={schools} isTeacher={profile?.is_teacher === true} />
     </div>
   );

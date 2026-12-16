@@ -235,7 +235,7 @@ export default async function CitiesPage({ params, searchParams }: Props) {
                 <li key={r.tp_id}>
                   <Link href={`/torneios/${slug}/jogadores/${r.tp_id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-gray-50 sm:px-5 dark:hover:bg-gray-800/60">
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{playerDisplayName(r.full_name, r.fide_name, locale)}</span>
+                      <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{playerDisplayName(r.full_name, r.fide_name, locale)}</span>
                       <span className="block text-xs text-gray-500 dark:text-gray-400">{placeByTp.get(r.tp_id)?.section ?? r.pairing_group_name ?? '—'}</span>
                     </span>
                     <span className="shrink-0 text-right tabular-nums">

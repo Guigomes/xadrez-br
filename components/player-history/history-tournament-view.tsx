@@ -184,19 +184,18 @@ export function HistoryTournamentView({ slug }: { slug: string }) {
               </h3>
               <ul className="divide-y divide-gray-100 dark:divide-gray-800/60">
                 {list.map((g) => (
-                  <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm">
-                    <div className="min-w-0 flex items-center gap-2">
-                      <PlayerLink id={g.white_player_id} name={g.white_name} />
-                      <span className="text-gray-400 text-xs shrink-0">x</span>
-                      <PlayerLink id={g.black_player_id} name={g.black_name} />
-                    </div>
-                    <div className="shrink-0 flex items-center gap-3">
+                  <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-start gap-x-2 py-2 text-sm">
+                    {/* Nomes inteiros, quebrando linha; o resultado fica sempre na última coluna. */}
+                    <PlayerLink id={g.white_player_id} name={g.white_name} />
+                    <span className="pt-0.5 text-xs text-gray-400">x</span>
+                    <PlayerLink id={g.black_player_id} name={g.black_name} />
+                    <div className="flex items-center gap-3 justify-self-end">
                       {pgnIds?.has(g.id) && (
                         <GameViewerButton
                           game={{ source: 'history', gameId: g.id, whiteName: g.white_name, blackName: g.black_name, resultText: RESULT_TEXT[g.result] ?? g.result, round: g.round, tournamentName: t.name }}
                         />
                       )}
-                      <span className={cn('text-xs font-semibold tabular-nums', g.result === '1/2-1/2' ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-gray-100')}>
+                      <span className={cn('whitespace-nowrap text-xs font-semibold tabular-nums', g.result === '1/2-1/2' ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-gray-100')}>
                         {RESULT_TEXT[g.result] ?? g.result}
                       </span>
                     </div>
@@ -213,8 +212,8 @@ export function HistoryTournamentView({ slug }: { slug: string }) {
 
 function PlayerLink({ id, name }: { id: string | null; name: string }) {
   return id ? (
-    <Link href={`/jogadores/${id}`} className="truncate hover:underline">{name}</Link>
+    <Link href={`/jogadores/${id}`} className="min-w-0 break-words hover:underline">{name}</Link>
   ) : (
-    <span className="truncate">{name}</span>
+    <span className="min-w-0 break-words">{name}</span>
   );
 }

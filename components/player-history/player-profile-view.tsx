@@ -11,7 +11,7 @@ import { usePlayerHistory } from '@/lib/hooks/use-player-history';
 import { usePlayerHistoryAccess } from '@/lib/hooks/use-player-history-access';
 import { isHistorySubscriptionRequired } from '@/lib/billing/player-history';
 import { formatPlanPrice } from '@/lib/billing/organizer';
-import { PlayerHistoryView } from '@/components/player-history/player-history-view';
+import { PlayerHistorySummary, PlayerHistoryView } from '@/components/player-history/player-history-view';
 import { PlayerInsights } from '@/components/player-history/player-insights';
 import { ExpandableRows } from '@/components/player-history/expandable-rows';
 import { toGames, tournamentHref } from '@/lib/player-history/types';
@@ -120,7 +120,12 @@ export function PlayerProfileView({ id }: { id: string }) {
         )}
       </div>
 
-      <section id="torneios" aria-labelledby="recent-tournaments-title" className="mb-8 scroll-mt-20">
+      {/* Primeiro os números do histórico; as listas vêm depois. */}
+      {showHistory && !loadingHistory && games.length > 0 && (
+        <div className="mb-8"><PlayerHistorySummary key={id} games={games} /></div>
+      )}
+
+      <section id="torneios" aria-labelledby="recent-tournaments-title" className="mb-8 scroll-mt-20 outline-none">
         <h2 id="recent-tournaments-title" className="mb-3 text-xl font-bold text-gray-900 dark:text-gray-100">Últimos torneios</h2>
         {!recentTournaments.length ? (
           loadingTournaments || (showHistory && loadingHistory) ? <PageSpinner /> : <EmptyState icon="♟" title="Nenhum torneio registrado" />
