@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Select } from '@/components/ui/select';
 import { GameViewerButton, RESULT_TEXT } from './game-viewer';
@@ -61,7 +61,7 @@ function bump(rec: { wins: number; draws: number; losses: number }, g: HGame) {
   else rec.losses++;
 }
 
-export function PlayerHistoryView({ games }: { games: HGame[] }) {
+export function PlayerHistoryView({ games, afterSummary }: { games: HGame[]; afterSummary?: ReactNode }) {
   const isDev = useIsDev(); // homologação é informação interna: só o desenvolvedor vê
   const [openOpponents, setOpenOpponents] = useState<Set<string>>(new Set());
   const [opponentSort, setOpponentSort] = useState<OpponentSort>('games');
@@ -161,6 +161,7 @@ export function PlayerHistoryView({ games }: { games: HGame[] }) {
           + {stats.forfeits} {stats.forfeits === 1 ? 'partida' : 'partidas'} por W.O., fora das estatísticas.
         </p>
       )}
+      {afterSummary}
 
       {detail && (
         <section id="detalhe" className="card p-4 sm:p-6" aria-live="polite">

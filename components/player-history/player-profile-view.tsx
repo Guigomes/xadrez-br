@@ -103,10 +103,7 @@ export function PlayerProfileView({ id }: { id: string }) {
           {loadingHistory ? (
             <PageSpinner />
           ) : games.length > 0 ? (
-            <>
-              <PlayerInsights games={games} />
-              <PlayerHistoryView games={games} />
-            </>
+            <PlayerHistoryView games={games} afterSummary={<PlayerInsights key={id} games={games} />} />
           ) : (
             <EmptyState icon="♟" title="Nenhuma partida no histórico" />
           )}

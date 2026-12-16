@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { ActionIcon, IconButton } from '@/components/ui/action-icon';
@@ -174,89 +174,110 @@ export function AddMember({ groupId, memberIds, memberAccountIds, students }: {
   );
 }
 
-export function MemberNote({ groupId, memberId, note }: { groupId: string; memberId: string; note: string | null }) {
+/** Confirmações destrutivas da página do grupo, sem diálogos do navegador. */
+function GroupRemoval({ title, description, actionLabel, url, body, destination, renderTrigger }: {
+  title: string;
+  description: ReactNode;
+  actionLabel: string;
+  url: string;
+  body: object;
+  destination?: '/grupos';
+  renderTrigger: (props: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; disabled: boolean }) => ReactNode;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState(note ?? '');
-  const [busy, setBusy] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [state, setState] = useState<'closed' | 'confirm' | 'working' | 'removed'>('closed');
   const [error, setError] = useState('');
-  async function save() {
-    setBusy(true);
+
+  function close() {
+    if (state !== 'confirm') return;
+    setState('closed');
+    trigger.current?.focus();
+  }
+
+  async function confirm() {
+    if (state !== 'confirm') return;
+    setState('working');
     setError('');
     try {
-      await send(`/api/groups/${groupId}/members`, 'PATCH', { memberId, note: text });
-      setOpen(false);
-      router.refresh();
+      await send(url, 'DELETE', body);
+      if (destination) {
+        router.replace(destination);
+      } else {
+        setState('removed');
+        router.refresh();
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Falha ao salvar.');
-    } finally {
-      setBusy(false);
+      setError(cause instanceof Error ? cause.message : 'Não foi possível concluir. Tente de novo.');
+      setState('confirm');
     }
   }
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={note ? 'Editar anotação' : 'Adicionar anotação'}
-        className="mt-1 inline-flex min-h-8 items-start gap-1.5 rounded-lg py-1 text-left text-xs text-gray-500 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400">
-        <ActionIcon name="note" className="h-4 w-4" />
-        {note ? <span className="whitespace-pre-line">{note}</span> : <span>Anotação</span>}
-      </button>
-    );
-  }
+
   return (
-    <div className="space-y-1">
-      <textarea className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2 text-sm" rows={3}
-        value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} aria-label="Anotação privada sobre o enxadrista" />
-      <div className="flex gap-2">
-        <Button size="sm" loading={busy} onClick={save}>Salvar</Button>
-        <Button size="sm" variant="ghost" onClick={() => { setOpen(false); setText(note ?? ''); }}>Cancelar</Button>
-      </div>
-      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-    </div>
+    <>
+      {renderTrigger({
+        ref: trigger,
+        disabled: state === 'working' || state === 'removed',
+        onClick: () => { if (state === 'closed') { setError(''); setState('confirm'); } },
+      })}
+      {(state === 'confirm' || state === 'working') && (
+        <Modal title={title} onClose={close}>
+          <div className="space-y-4">
+            <div className="space-y-2 break-words text-sm text-gray-700 dark:text-gray-300">{description}</div>
+            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="secondary" className="min-h-11" onClick={close} disabled={state === 'working'} autoFocus>
+                Cancelar
+              </Button>
+              <Button type="button" variant="danger" className="min-h-11" loading={state === 'working'} onClick={confirm}>
+                {actionLabel}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 
-export function RemoveMember({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  async function remove() {
-    if (!window.confirm(`Tirar ${name} do grupo? A anotação sobre o aluno neste grupo também será apagada.`)) return;
-    setBusy(true);
-    try {
-      await send(`/api/groups/${groupId}/members`, 'DELETE', { memberId });
-      router.refresh();
-    } catch (cause) {
-      window.alert(cause instanceof Error ? cause.message : 'Falha ao remover.');
-      setBusy(false);
-    }
-  }
+export function RemoveMember({ groupId, memberId, name, hasNote }: { groupId: string; memberId: string; name: string; hasNote: boolean }) {
   return (
-    <IconButton icon="remove-member" tone="danger" size="sm" label={`Tirar ${name} do grupo`} loading={busy} onClick={remove} />
+    <GroupRemoval title="Remover aluno do grupo?" actionLabel="Remover do grupo"
+      url={`/api/groups/${groupId}/members`} body={{ memberId }}
+      description={<>
+        <p><strong>{name}</strong> só sai deste grupo. A ficha, os outros grupos e o histórico de torneios não mudam.</p>
+        {hasNote && <p>A anotação deste grupo também será apagada.</p>}
+      </>}
+      renderTrigger={(props) => (
+        <IconButton {...props} icon="delete" tone="danger" aria-haspopup="dialog" label={`Remover ${name} do grupo`}
+          className="size-11 text-red-600 dark:text-red-400" />
+      )}
+    />
   );
 }
 
 /** Fim da página do grupo: exclui com confirmação. Turmas de uma escola excluída ficam soltas. */
 export function DeleteGroup({ groupId, name, kind, classes = 0 }: { groupId: string; name: string; kind: GroupKind; classes?: number }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
   const school = kind === 'school';
-  async function remove() {
-    const detail = school
-      ? (classes ? ` As ${classes} turma(s) dela continuam, sem escola.` : '')
-      : ' Os alunos continuam cadastrados na sua conta; só o grupo e as anotações dele somem.';
-    if (!window.confirm(`Excluir ${school ? 'a escola' : 'o grupo'} "${name}"?${detail}`)) return;
-    setBusy(true);
-    try {
-      await send('/api/groups', 'DELETE', { id: groupId });
-      router.push('/grupos');
-    } catch (cause) {
-      window.alert(cause instanceof Error ? cause.message : 'Falha ao excluir.');
-      setBusy(false);
-    }
-  }
+  const actionLabel = school ? 'Excluir escola' : 'Excluir grupo';
+
   return (
-    <Button size="sm" variant="ghost" loading={busy} onClick={remove}
-      className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40">
-      <ActionIcon name="delete" className="h-4 w-4" />{school ? 'Excluir escola' : 'Excluir grupo'}
-    </Button>
+    <GroupRemoval title={school ? 'Excluir esta escola?' : 'Excluir este grupo?'} actionLabel={actionLabel}
+      url="/api/groups" body={{ id: groupId }} destination="/grupos"
+      description={<>
+        <p><strong>{name}</strong> será {school ? 'excluída' : 'excluído'}.</p>
+        {school ? classes > 0 && (
+          <p>{classes === 1 ? 'A turma e seus alunos continuam cadastrados. A turma fica sem escola.' : 'As turmas e seus alunos continuam cadastrados. As turmas ficam sem escola.'}</p>
+        ) : (
+          <p>Os alunos e o histórico de torneios continuam cadastrados. As anotações que ainda existirem neste grupo serão apagadas.</p>
+        )}
+      </>}
+      renderTrigger={(props) => (
+        <Button {...props} type="button" size="sm" variant="ghost" aria-haspopup="dialog"
+          className="min-h-11 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40">
+          <ActionIcon name="delete" className="h-4 w-4" />{actionLabel}
+        </Button>
+      )}
+    />
   );
 }

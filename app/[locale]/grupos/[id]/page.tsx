@@ -6,7 +6,7 @@ import { localizedTitle } from '@/lib/utils/player-title';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
-import { AddMember, DeleteGroup, GroupDialogButton, MemberNote, RemoveMember } from '@/components/groups/group-actions';
+import { AddMember, DeleteGroup, GroupDialogButton, RemoveMember } from '@/components/groups/group-actions';
 import {
   GROUP_KIND_LABEL, SORT_LABEL, groupSummary, memberAge, memberPct, sortMembers,
   type GroupKind, type GroupMemberRow, type SortKey,
@@ -159,32 +159,52 @@ export default async function GroupPage({
             <ul aria-label="Alunos do grupo" className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {[...members].sort((a, b) => a.full_name.localeCompare(b.full_name, 'pt-BR')).map((m) => {
                 const age = memberAge(m.birth_year);
+                const student = (
+                  <>
+                    <span className="break-words font-medium text-gray-900 dark:text-gray-100"
+                      title={m.player_id ? undefined : 'As partidas aparecem depois da primeira inscrição aprovada ou com o ID CBX/FIDE na ficha'}>
+                      {m.title ? `${localizedTitle(m.title, locale)} ` : ''}{m.full_name}
+                      {!m.player_id && <span className="text-xs font-normal text-gray-500 dark:text-gray-400"> (sem histórico ainda)</span>}
+                    </span>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{[age ? `${age} anos` : null, m.state, m.cbx_id ? `CBX ${m.cbx_id}` : null].filter(Boolean).join(' · ')}</p>
+                    {m.cbx_id && (
+                      <dl aria-label="Ratings CBX" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+                        {([
+                          ['Clássico', m.rating_std],
+                          ['Rápido', m.rating_rpd],
+                          ['Blitz', m.rating_blz],
+                        ] as const).map(([label, rating]) => (
+                          <div key={label} className="flex items-baseline gap-1.5">
+                            <dt>{label}</dt>
+                            <dd className="font-semibold tabular-nums text-gray-900 dark:text-gray-100">{rating != null && rating > 0 ? rating : '—'}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </>
+                );
                 return (
-                  <li key={m.member_id} className="px-3 py-2">
+                  <li key={m.member_id} className="px-2 py-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        {m.player_id ? (
-                          <Link href={`/jogadores/${m.player_id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
-                            {m.title ? `${localizedTitle(m.title, locale)} ` : ''}{m.full_name}
-                          </Link>
-                        ) : (
-                          <span className="font-medium text-gray-900 dark:text-gray-100" title="As partidas aparecem depois da primeira inscrição aprovada ou com o ID CBX/FIDE na ficha">
-                            {m.full_name} <span className="text-xs font-normal text-gray-400">(sem histórico ainda)</span>
+                      {m.player_id ? (
+                        <Link href={`/jogadores/${m.player_id}`} aria-label={`Ver perfil de ${m.full_name}`}
+                          className="group min-h-11 min-w-0 flex-1 rounded-lg p-2 transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-brand-950/50 dark:focus-visible:outline-brand-400">
+                          {student}
+                          <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 group-hover:underline dark:text-brand-300">
+                            Ver perfil <span aria-hidden="true">→</span>
                           </span>
-                        )}
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{[age ? `${age} anos` : null, m.state, m.cbx_id ? `CBX ${m.cbx_id}` : null].filter(Boolean).join(' · ')}</p>
-                        {!isSchool && <MemberNote groupId={id} memberId={m.member_id} note={m.note} />}
-                      </div>
-                      {!isSchool && <RemoveMember groupId={id} memberId={m.member_id} name={m.full_name} />}
+                        </Link>
+                      ) : <div className="min-w-0 flex-1 p-2">{student}</div>}
+                      {!isSchool && <RemoveMember groupId={id} memberId={m.member_id} name={m.full_name} hasNote={!!m.note} />}
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-          {!!members.length && <p className="mt-2 text-xs text-gray-400">
-            {isSchool ? 'Para anotar ou tirar um aluno, abra a turma dele.' : 'As anotações são privadas: só você vê.'}
-          </p>}
+          {isSchool && members.length > 0 && (
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Para retirar um aluno, abra a turma dele.</p>
+          )}
         </section>
 
         </>
