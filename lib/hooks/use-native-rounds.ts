@@ -23,8 +23,8 @@ export function useGroups(tournamentId: string) {
   });
 }
 
-export function useGroupRounds(groupId: string) {
-  return useQuery({
+export function groupRoundsQueryOptions(groupId: string) {
+  return {
     queryKey: ['group-rounds', groupId],
     enabled: !!groupId,
     queryFn: async (): Promise<Round[]> => {
@@ -34,10 +34,14 @@ export function useGroupRounds(groupId: string) {
       if (error) throw error;
       return data ?? [];
     },
-  });
+  };
 }
 
-function invalidateRoundQueries(qc: QueryClient, tournamentId: string, groupId: string) {
+export function useGroupRounds(groupId: string) {
+  return useQuery(groupRoundsQueryOptions(groupId));
+}
+
+export function invalidateRoundQueries(qc: QueryClient, tournamentId: string, groupId: string) {
   qc.invalidateQueries({ queryKey: ['group-rounds', groupId] });
   qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] });
   qc.invalidateQueries({ queryKey: ['pairings'] });
@@ -384,4 +388,31 @@ function useResultMutation<T extends ResultSubmission>(
       invalidateRoundQueries(qc, tournamentId, groupId);
     },
   });
+}
+
+/** Gera o rascunho da próxima rodada de um grupo (mesma rota do botão de cada grupo). */
+export async function generateNextRoundForGroup(tournamentSlug: string, groupId: string) {
+  const res = await fetch(`/api/admin/tournaments/${tournamentSlug}/groups/${groupId}/rounds/generate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? 'Falha ao gerar a rodada');
+  return body as { roundId: string; roundNumber: number };
+}
+
+/** Publica um rascunho e avisa os inscritos (o aviso nunca atrasa nem derruba a publicação). */
+export async function publishRoundById(roundId: string) {
+  await roundRpc('publish_round')(roundId);
+  void fetch(`/api/admin/rounds/${roundId}/notify`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'published' }),
+  }).catch(() => undefined);
+}
+
+/** Ausências pedidas de uma rodada em todos os grupos do torneio (para checar rascunhos desatualizados). */
+export async function fetchRequestedByeIds(tournamentId: string, roundNumber: number): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('requested_byes').select('tp_id')
+    .eq('tournament_id', tournamentId).eq('round_number', roundNumber);
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.tp_id));
 }
