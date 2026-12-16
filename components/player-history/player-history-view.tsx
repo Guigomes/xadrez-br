@@ -2,11 +2,13 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { GameViewerButton, RESULT_TEXT } from './game-viewer';
 import { cn } from '@/lib/utils/cn';
 import { useIsDev } from '@/lib/hooks/use-is-dev';
 import { formatDate } from '@/lib/utils/date';
+import { filterOpponents } from '@/lib/player-history/opponent-search';
 import {
   OUTCOME_CLASS,
   OUTCOME_LABEL,
@@ -65,6 +67,7 @@ export function PlayerHistoryView({ games, afterSummary }: { games: HGame[]; aft
   const isDev = useIsDev(); // homologação é informação interna: só o desenvolvedor vê
   const [openOpponents, setOpenOpponents] = useState<Set<string>>(new Set());
   const [opponentSort, setOpponentSort] = useState<OpponentSort>('games');
+  const [opponentQuery, setOpponentQuery] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailLimit, setDetailLimit] = useState(DETAIL_PAGE);
 
@@ -123,6 +126,7 @@ export function PlayerHistoryView({ games, afterSummary }: { games: HGame[]; aft
     };
     return [...opponents].sort(compare[opponentSort]);
   }, [opponents, opponentSort]);
+  const visibleOpponents = filterOpponents(sortedOpponents, opponentQuery);
 
   const byTournament = useMemo(() => {
     const map = new Map<string, { first: HGame; games: HGame[] }>();
@@ -242,14 +246,25 @@ export function PlayerHistoryView({ games, afterSummary }: { games: HGame[]; aft
       {opponents.length > 0 && (
         <section className="card p-4 sm:p-6">
           <h2 className="text-xl font-bold text-brand-700 dark:text-brand-400 mb-3">Adversários ({opponents.length})</h2>
-          <Select label="Ordenar por" value={opponentSort} onChange={(e) => setOpponentSort(e.target.value as OpponentSort)}>
-            {OPPONENT_SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </Select>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 mb-2">V / E / D = vitórias, empates e derrotas</p>
-          <ul className="divide-y divide-gray-100 dark:divide-gray-800/60">
-            {sortedOpponents.map((o) => {
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,auto)]">
+            <Input label="Buscar adversário" type="search" autoComplete="off" placeholder="Nome ou ID CBX"
+              value={opponentQuery} onChange={(e) => setOpponentQuery(e.target.value)} />
+            <Select label="Ordenar por" value={opponentSort} onChange={(e) => setOpponentSort(e.target.value as OpponentSort)}>
+              {OPPONENT_SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </Select>
+          </div>
+          <p role="status" className="mt-3 mb-2 text-sm text-gray-600 empty:hidden dark:text-gray-400">
+            {opponentQuery.trim() && (visibleOpponents.length === 0
+              ? 'Nenhum adversário encontrado.'
+              : `${visibleOpponents.length} de ${opponents.length} adversários`)}
+          </p>
+          {visibleOpponents.length > 0 && (
+            <p className="mt-3 mb-2 text-xs text-gray-500 dark:text-gray-400">V / E / D = vitórias, empates e derrotas</p>
+          )}
+          <ul hidden={visibleOpponents.length === 0} className="divide-y divide-gray-100 dark:divide-gray-800/60">
+            {visibleOpponents.map((o) => {
               const open = openOpponents.has(o.key);
               const total = o.wins + o.draws + o.losses;
               return (

@@ -32,7 +32,7 @@ function GroupLink({ id, name, details, standalone = false }: {
   return (
     <Link
       href={`/grupos/${id}`}
-      className={`flex min-h-11 items-center justify-between gap-3 rounded-lg transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 active:bg-brand-100 dark:hover:bg-brand-950 dark:focus-visible:outline-brand-400 dark:active:bg-brand-900 ${standalone ? 'card p-4' : 'px-3 py-2'}`}
+      className={`flex min-h-11 items-center justify-between gap-3 rounded-lg transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 active:bg-brand-100 dark:hover:bg-brand-950 dark:focus-visible:outline-brand-400 dark:active:bg-brand-900 ${standalone ? 'card account-area-card p-4' : 'px-3 py-2'}`}
     >
       <span className="min-w-0 break-words">
         <span className="block font-medium text-gray-900 dark:text-gray-100">{name}</span>
@@ -117,7 +117,7 @@ export default async function GruposPage() {
       {profile && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
       {groups.length === 0 ? (
-        <section className="card border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500" aria-labelledby="first-group">
+        <section className="card account-area-card p-4 sm:p-5" aria-labelledby="first-group">
           <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Como você quer reunir seus alunos?</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Use “Novo grupo” e escolha a opção que faz mais sentido pra você.</p>
           <dl className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -132,7 +132,7 @@ export default async function GruposPage() {
       ) : (
         <div className="space-y-6">
           {tree.schools.map(({ school, classes }) => (
-            <section key={school.id} className="card p-4 sm:p-5">
+            <section key={school.id} className="card account-area-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <Link href={`/grupos/${school.id}`} className="group">
                   <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Escola</span>

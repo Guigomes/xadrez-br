@@ -5,7 +5,7 @@ import { isCheckinEnabled } from '@/lib/data/checkin';
 import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { Badge } from '@/components/ui/badge';
 import { registrationStatusClass, registrationStatusLabel } from '@/lib/utils/registration-status';
-import { Gambito } from '@/components/mascot/gambito';
+import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 import { CheckinButton } from '@/components/player-hub/checkin-button';
 import { PayRegistrationButton } from '@/components/player-hub/pay-registration-button';
 import { ShareResultButton } from '@/components/player-hub/share-result-button';
@@ -97,16 +97,18 @@ export default async function PlayerHubPage() {
   return (
     <div className="container-app py-8">
       <PlayerAreaTabs />
-      <div className="relative mb-8 overflow-hidden rounded-2xl bg-brand-50 p-5 pr-28 dark:bg-brand-950/30 sm:pr-44">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Partidas e inscrições</h1>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Partidas, colocações, inscrições e presença em um só lugar.</p>
-        <Gambito pose="classificacao" alt="" className="absolute -bottom-8 right-2 w-32 sm:right-8 sm:w-44" />
+      <div className="mb-6">
+        <AccountAreaHeader
+          title="Partidas e inscrições"
+          pose="classificacao"
+          description="Acompanhe suas inscrições, confira as colocações e veja quando é hora de confirmar a presença."
+        />
       </div>
 
       {hasAccountInterest(profile, 'player') && ((accountPlayers ?? []).length === 0 ? (
         <WhoPlaysCard showTeacher={!profile?.is_teacher && showAccountTeacherSettings(profile)} />
       ) : playerIds.length === 0 && (
-        <div className="card mb-6 p-5">
+        <div className="card account-area-card mb-6 p-5">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Histórico dos seus enxadristas</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">O histórico aparece aqui quando um enxadrista da sua conta tem ID CBX ou FIDE já conhecido no Gambito, ou depois da primeira inscrição dele aprovada.</p>
           <Link href="/minha-area/jogadores" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Meus enxadristas →</Link>
@@ -124,7 +126,7 @@ export default async function PlayerHubPage() {
               const opponent = mineWhite ? p?.black?.players?.full_name : p?.white?.players?.full_name;
               const checkinOpen = checkinOn && t.checkin_enabled && (!t.checkin_opens_at || now >= new Date(t.checkin_opens_at).getTime()) && (!t.checkin_closes_at || now <= new Date(t.checkin_closes_at).getTime());
               return (
-                <article key={entry.id} className="card p-5">
+                <article key={entry.id} className="card account-area-card p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div><h3 className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</h3><p className="text-sm text-gray-500">{entry.players?.full_name}</p></div>
                     <Badge className="bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">{entry.current_score} pts · {entry.current_rank ? `${entry.current_rank}º` : 'sem posição'}</Badge>

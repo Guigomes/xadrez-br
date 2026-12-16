@@ -16,6 +16,7 @@ import { PlayerInsights } from '@/components/player-history/player-insights';
 import { toGames } from '@/lib/player-history/types';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
+import { FederationBadge } from '@/components/player/origin-badge';
 import { Button } from '@/components/ui/button';
 import { ShareButton } from '@/components/ui/share-button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -88,11 +89,11 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
 
         {/* IDs */}
-        {(player.fide_id || player.cbx_id) && (
-          <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+        {(player.fide_id || player.cbx_id || player.federation) && (
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
             {player.fide_id && <IdLink href={fideProfileUrl(player.fide_id)} label={`FIDE ${player.fide_id}`} />}
             {player.cbx_id && <IdLink href={cbxProfileUrl(player.cbx_id)} label={`CBX ${player.cbx_id}`} />}
-            {player.federation && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{player.federation}</Badge>}
+            <FederationBadge federation={player.federation} />
           </div>
         )}
       </div>

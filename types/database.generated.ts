@@ -3807,6 +3807,19 @@ export type Database = {
           title: string
         }[]
       }
+      get_group_performance: {
+        Args: { p_days?: number; p_group_id: string }
+        Returns: {
+          draws: number
+          full_name: string
+          games: number
+          losses: number
+          member_id: string
+          player_id: string
+          tournaments: number
+          wins: number
+        }[]
+      }
       get_group_recent_games: {
         Args: { p_days?: number; p_group_id: string; p_only_pgn?: boolean }
         Returns: {

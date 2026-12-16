@@ -323,14 +323,14 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
           <div className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
             <div>
               <h2 id="home-chess-guide" className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                Guia do xadrez de torneio
+                Artigos de xadrez
               </h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                 Da primeira rodada ao desempate: entenda o que acontece no torneio e como ler a classificação.
               </p>
             </div>
             <Link href="/guia" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
-              Ver todos os guias <span aria-hidden="true">→</span>
+              Ver todos os artigos <span aria-hidden="true">→</span>
             </Link>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

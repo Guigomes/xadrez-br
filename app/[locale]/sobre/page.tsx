@@ -55,7 +55,7 @@ export default function AboutPage() {
 
       <h2>Como produzimos o conteúdo</h2>
       <p>
-        Os artigos do <Link href="/guia">Guia</Link> explicam regras e termos do xadrez de torneio e citam, no fim de
+        Nossos <Link href="/guia">artigos de xadrez</Link> explicam regras e termos dos torneios e citam, no fim de
         cada um, as fontes oficiais (como as Leis do Xadrez e os regulamentos da FIDE e da CBX). Os resumos das{' '}
         <Link href="/noticias">notícias</Link> são escritos a partir dos dados publicados de cada torneio:
         classificação, rodadas e resultados. Se você achar um erro em um artigo ou em um resumo, avise pelo{' '}

@@ -28,7 +28,7 @@ export default async function AccountOverviewPage() {
       {areas.length ? (
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {areas.map((area) => (
-            <section key={area.id} className="card flex flex-col border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500">
+            <section key={area.id} className="card account-area-card flex flex-col p-4 sm:p-5">
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">{area.title}</h2>
               <dl className="my-4 grid auto-cols-fr grid-flow-col gap-2">
                 {area.metrics.map(({ key, label }) => (
