@@ -15,6 +15,7 @@ import { PgnAttachButton } from '@/components/tournament/pgn-attach';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
+import { BatchRounds } from '@/components/admin/batch-rounds';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageSpinner } from '@/components/ui/spinner';
 import { ROUND_STATUS_COLORS, ROUND_STATUS_LABELS, winnerSide } from '@/lib/utils/chess';
@@ -86,6 +87,9 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
             </Link>
           </p>
         </div>
+      )}
+      {groups.length > 1 && tournament.status !== 'finished' && (
+        <div className="mb-4"><BatchRounds tournament={tournament} groups={groups} /></div>
       )}
       {groups.length > 1 && (
         <div className="flex gap-2 mb-4 flex-wrap">
