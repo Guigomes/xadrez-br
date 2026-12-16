@@ -7,7 +7,7 @@ import { isRegistrationPaymentEnabled } from '@/lib/data/registration-payment';
 import { RegistrationForm } from '@/components/tournament/registration-form';
 import { TeacherBatchRegistration } from '@/components/tournament/teacher-batch-registration';
 import { ACCOUNT_PLAYER_COLUMNS, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
-import { PLAYER_ACTIVITY_HREF } from '@/lib/account-interests';
+import { PayRegistrationButton } from '@/components/player-hub/pay-registration-button';
 import { loadAccountPlayerSituations } from '@/lib/registration/account-player-situation';
 import { formatDateRange } from '@/lib/utils/date';
 import { todayInBrazil } from '@/lib/utils/date';
@@ -141,13 +141,13 @@ export default async function RegisterPage({ params }: Props) {
             {myRegistrations.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span className="min-w-0 font-medium text-gray-900 dark:text-gray-100">{r.full_name}</span>
-                <Badge className={registrationStatusClass(r)}>{registrationStatusLabel(r)}</Badge>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Badge className={registrationStatusClass(r)}>{registrationStatusLabel(r)}</Badge>
+                  {paymentOn && r.payment_status === 'pending' && <PayRegistrationButton registrationId={r.id} />}
+                </div>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Acompanhe todas em <Link href={PLAYER_ACTIVITY_HREF} className="text-brand-600 hover:underline dark:text-brand-400">Partidas e inscrições</Link>.
-          </p>
         </section>
       )}
 

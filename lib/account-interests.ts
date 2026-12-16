@@ -42,7 +42,6 @@ const emptyOverviewGuide: AccountAreaGuideContent = {
   guide: 'Em Preferências, escolha o que você quer fazer no Gambito. Os atalhos dessas áreas vão ficar aqui, à mão quando você precisar.',
 };
 
-export const PLAYER_ACTIVITY_HREF = '/minha-area/jogadores/atividade';
 export const ACCOUNT_INBOX_HREF = '/minha-area/mensagens';
 
 interface InterestProfile {

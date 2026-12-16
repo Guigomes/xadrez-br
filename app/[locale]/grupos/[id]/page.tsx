@@ -9,24 +9,21 @@ import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { AddMember, DeleteGroup, GroupDialogButton, RemoveMember } from '@/components/groups/group-actions';
 import { GroupPerformance } from '@/components/groups/group-performance';
 import {
-  GROUP_KIND_LABEL, SORT_LABEL, groupSummary, memberAge, memberPct, sortMembers,
-  type GroupKind, type GroupMemberRow, type SortKey,
+  GROUP_KIND_LABEL, memberAge, type GroupKind, type GroupMemberRow,
 } from '@/lib/groups/overview';
-import { numberLabel } from '@/lib/player-history/types';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
 
 export const metadata: Metadata = { title: 'Painel do grupo' };
 
 const PERIODS = [30, 90, 365];
-const VIEWS = [['alunos', 'Alunos'], ['ranking', 'Ranking'], ['desempenho', 'Desempenho']] as const;
+const VIEWS = [['alunos', 'Alunos'], ['desempenho', 'Desempenho']] as const;
 type View = (typeof VIEWS)[number][0];
-const fmt = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
 
 export default async function GroupPage({
   params, searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ordem?: string; dias?: string; ver?: string }>;
+  searchParams: Promise<{ dias?: string; ver?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const locale = await getLocale();
@@ -34,9 +31,8 @@ export default async function GroupPage({
   if (!user) return redirectToLogin(`/grupos/${id}`);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const sort: SortKey = (Object.keys(SORT_LABEL) as SortKey[]).includes(sp.ordem as SortKey) ? (sp.ordem as SortKey) : 'std';
   const days = PERIODS.includes(Number(sp.dias)) ? Number(sp.dias) : 90;
-  const requestedView = sp.ver === 'partidas' ? 'desempenho' : sp.ver;
+  const requestedView = sp.ver === 'partidas' || sp.ver === 'ranking' ? 'desempenho' : sp.ver;
   const view: View = VIEWS.find(([v]) => v === requestedView)?.[0] ?? 'alunos';
 
   const supabase = await createClient();
@@ -45,13 +41,16 @@ export default async function GroupPage({
   const kind = group.kind as GroupKind;
   const isSchool = kind === 'school';
 
-  const [{ data: overview }, { data: performance, error: performanceError }, { data: studentRows }, { data: schoolRows }, { data: classRows }] = await Promise.all([
+  const [{ data: overview }, { data: performance, error: performanceError }, { data: podiums }, { data: studentRows }, { data: schoolRows }, { data: classRows }] = await Promise.all([
     view !== 'desempenho'
       ? supabase.rpc('get_group_overview', { p_group_id: id, p_days: days })
       : Promise.resolve({ data: null }),
     view === 'desempenho'
       ? supabase.rpc('get_group_performance', { p_group_id: id, p_days: days })
       : Promise.resolve({ data: null, error: null }),
+    view === 'desempenho'
+      ? supabase.rpc('get_group_podium_counts', { p_group_id: id, p_days: days })
+      : Promise.resolve({ data: null }),
     view === 'alunos' && !isSchool
       ? supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id).in('relation', ['student', 'other']).order('full_name')
       : Promise.resolve({ data: [] }),
@@ -65,12 +64,11 @@ export default async function GroupPage({
   const classes = ((classRows ?? []) as { id: string; name: string; player_group_members: { count: number }[] }[])
     .map((c) => ({ id: c.id, name: c.name, members: c.player_group_members?.[0]?.count ?? 0 }));
   const students = (studentRows ?? []) as AccountPlayer[];
-  const members = sortMembers((overview ?? []) as GroupMemberRow[], sort);
-  const summary = groupSummary(members);
+  const members = (overview ?? []) as GroupMemberRow[];
   const hasMembers = !isSchool && (members.length > 0 || !!performance?.length || !!performanceError);
 
-  const link = (over: Partial<{ ordem: SortKey; dias: number; ver: View }>) => {
-    const q = new URLSearchParams({ ver: view, ordem: sort, dias: String(days) });
+  const link = (over: Partial<{ dias: number; ver: View }>) => {
+    const q = new URLSearchParams({ ver: view, dias: String(days) });
     for (const [k, v] of Object.entries(over)) {
       if (v !== undefined) q.set(k, String(v));
     }
@@ -202,87 +200,6 @@ export default async function GroupPage({
         </>
       )}
 
-      {view === 'ranking' && (
-        <>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-gray-500 dark:text-gray-400">Período:</span>
-          {PERIODS.map((d) => <Link key={d} href={link({ dias: d })} className={pill(d === days)}>{d === 365 ? '1 ano' : `${d} dias`}</Link>)}
-        </div>
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metric label="Alunos" value={String(summary.members)} />
-          <Metric label={`Jogaram (${days} dias)`} value={String(summary.active)} />
-          <Metric label="Partidas no período" value={`${summary.games}${summary.pgnGames ? ` · ${summary.pgnGames} c/ lances` : ''}`} />
-          <Metric label="Rating clássico médio" value={summary.avgStd ? String(summary.avgStd) : '—'} />
-        </section>
-
-
-        <section>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Ranking interno</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <Link key={k} href={link({ ordem: k })} className={pill(k === sort)}>{SORT_LABEL[k]}</Link>)}
-            </div>
-          </div>
-          {members.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">{isSchool ? 'As turmas ainda não têm alunos.' : 'Inclua alunos na aba Alunos para montar o ranking.'}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-900 text-left text-xs text-gray-500 dark:text-gray-400">
-                  <tr>
-                    <th className="px-3 py-2 font-medium">#</th>
-                    <th className="px-3 py-2 font-medium">Aluno</th>
-                    <th className="px-3 py-2 font-medium text-right">Clássico</th>
-                    <th className="hidden px-3 py-2 font-medium text-right sm:table-cell">Rápido</th>
-                    <th className="hidden px-3 py-2 font-medium text-right sm:table-cell">Blitz</th>
-                    <th className="px-3 py-2 font-medium text-right">Partidas</th>
-                    <th className="px-3 py-2 font-medium text-right">Aprov.</th>
-                    <th className="hidden px-3 py-2 font-medium md:table-cell">Último torneio</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {members.map((m, i) => {
-                    const pct = memberPct(m);
-                    const age = memberAge(m.birth_year);
-                    return (
-                      <tr key={m.member_id} className="border-t border-gray-100 dark:border-gray-800 align-top">
-                        <td className="px-3 py-2 tabular-nums text-gray-500">{i + 1}</td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-start justify-between gap-2">
-                            {m.player_id ? (
-                              <Link href={`/jogadores/${m.player_id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
-                                {m.title ? `${localizedTitle(m.title, locale)} ` : ''}{m.full_name}
-                              </Link>
-                            ) : (
-                              <span className="font-medium text-gray-900 dark:text-gray-100" title="As partidas aparecem depois da primeira inscrição aprovada ou com o ID CBX/FIDE na ficha">
-                                {m.full_name} <span className="text-xs font-normal text-gray-400">(sem histórico ainda)</span>
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{[age ? `${age} anos` : null, m.state, m.cbx_id ? `CBX ${m.cbx_id}` : null].filter(Boolean).join(' · ')}</p>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">{m.rating_std ?? '—'}</td>
-                        <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">{m.rating_rpd ?? '—'}</td>
-                        <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">{m.rating_blz ?? '—'}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{m.games}{m.pgn_games ? <span className="text-xs text-gray-400"> ({m.pgn_games} c/ lances)</span> : null}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{pct === null ? '—' : `${numberLabel(pct)}%`}</td>
-                        <td className="hidden px-3 py-2 text-xs text-gray-600 dark:text-gray-400 md:table-cell">{m.last_tournament_name ? `${m.last_tournament_name} (${fmt(m.last_tournament_date)})` : '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p className="mt-2 text-xs text-gray-400">
-            Ratings atuais do cadastro. Partidas e aproveitamento contam só partidas jogadas no período (sem W.O.);
-            o aproveitamento só ordena quem jogou ao menos 3.
-          </p>
-        </section>
-
-        </>
-      )}
-
       {view === 'desempenho' && (
         <section aria-labelledby="group-performance-title" className="space-y-3">
           <h2 id="group-performance-title" className="text-lg font-semibold text-gray-900 dark:text-gray-100">Desempenho dos alunos</h2>
@@ -298,7 +215,7 @@ export default async function GroupPage({
           {performanceError ? (
             <p role="alert" className="text-sm text-gray-600 dark:text-gray-300">Não conseguimos carregar o desempenho agora. Tente novamente em instantes.</p>
           ) : performance?.length ? (
-            <GroupPerformance rows={performance} />
+            <GroupPerformance rows={performance} podiums={podiums} />
           ) : (
             <p className="text-sm text-gray-500 dark:text-gray-400">Quando houver alunos no grupo, você poderá acompanhar o desempenho deles aqui.</p>
           )}
@@ -308,15 +225,6 @@ export default async function GroupPage({
       <div className="border-t border-gray-200 pt-4 dark:border-gray-800">
         <DeleteGroup groupId={id} name={group.name} kind={kind} classes={classes.length} />
       </div>
-    </div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-3">
-      <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{value}</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
     </div>
   );
 }

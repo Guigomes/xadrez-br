@@ -5,6 +5,7 @@ import type { Database } from '@/types/database.generated';
 
 type PerformanceRow = Database['public']['Functions']['get_group_performance']['Returns'][number];
 type Student = Omit<PerformanceRow, 'player_id'> & { player_id: string | null };
+type PodiumRow = Database['public']['Functions']['get_group_podium_counts']['Returns'][number];
 
 const metrics = [
   ['tournaments', 'Torneios'],
@@ -13,6 +14,7 @@ const metrics = [
   ['wins', 'Vitórias'],
   ['draws', 'Empates'],
   ['losses', 'Derrotas'],
+  ['podiums', 'Pódios'],
 ] as const;
 
 function StudentName({ student }: { student: Student }) {
@@ -25,10 +27,15 @@ function StudentName({ student }: { student: Student }) {
   );
 }
 
-export function GroupPerformance({ rows }: { rows: Student[] }) {
+export function GroupPerformance({ rows, podiums }: { rows: Student[]; podiums: PodiumRow[] | null }) {
+  const podiumCounts = new Map(podiums?.map((entry) => [entry.player_id, entry.podiums]));
   const students = rows.map((student) => {
     const pct = memberPct({ games: student.games, points: student.wins + student.draws / 2 });
-    return { ...student, rate: pct === null ? '—' : `${numberLabel(pct)}%` };
+    return {
+      ...student,
+      rate: pct === null ? '—' : `${numberLabel(pct)}%`,
+      podiums: podiums && student.player_id ? podiumCounts.get(student.player_id) ?? 0 : '—',
+    };
   });
 
   return (
@@ -39,7 +46,9 @@ export function GroupPerformance({ rows }: { rows: Student[] }) {
             <h3 className="mb-2 text-sm"><StudentName student={student} /></h3>
             <dl className="grid grid-cols-[1fr_1fr_1.3fr] gap-x-1 gap-y-3 rounded-lg bg-gray-50 px-2 py-3 text-center dark:bg-gray-900">
               {metrics.map(([key, label]) => (
-                <div key={key} className="flex min-w-0 flex-col-reverse">
+                <div key={key} className={key === 'podiums'
+                  ? 'col-span-3 flex items-center justify-center gap-2 border-t border-gray-200 pt-2 dark:border-gray-800'
+                  : 'flex min-w-0 flex-col-reverse'}>
                   <dt className="text-xs leading-tight text-gray-600 [overflow-wrap:anywhere] dark:text-gray-400">{label}</dt>
                   <dd className={`text-base font-semibold tabular-nums ${key === 'rate' ? 'text-brand-700 dark:text-brand-300' : 'text-gray-900 dark:text-gray-100'}`}>
                     {student[key]}
@@ -75,6 +84,7 @@ export function GroupPerformance({ rows }: { rows: Student[] }) {
       </div>
       <p className="text-xs text-gray-500 dark:text-gray-400">
         Entram apenas partidas jogadas em torneios que começaram no período. Folgas e W.O. não contam.
+        Pódios são os três primeiros lugares registrados em torneios já encerrados no mesmo recorte.
       </p>
     </>
   );

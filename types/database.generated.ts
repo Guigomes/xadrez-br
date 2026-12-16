@@ -3820,6 +3820,13 @@ export type Database = {
           wins: number
         }[]
       }
+      get_group_podium_counts: {
+        Args: { p_days?: number; p_group_id: string }
+        Returns: {
+          player_id: string
+          podiums: number
+        }[]
+      }
       get_group_recent_games: {
         Args: { p_days?: number; p_group_id: string; p_only_pgn?: boolean }
         Returns: {

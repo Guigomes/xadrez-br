@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { AccountPlayersManager } from '@/components/player-hub/account-players-manager';
+import { PlayerAccountTools } from '@/components/player-hub/player-account-tools';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
 
 export const metadata: Metadata = { title: 'Meus enxadristas' };
@@ -25,6 +27,9 @@ export default async function AccountPlayersPage({ searchParams }: { searchParam
         initialPlayers={(data ?? []) as AccountPlayer[]}
         startOpen={!!novo}
       />
+      <Suspense fallback={null}>
+        <PlayerAccountTools userId={user.id} />
+      </Suspense>
     </div>
   );
 }

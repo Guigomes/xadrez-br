@@ -5,7 +5,6 @@ import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
-import { PLAYER_ACTIVITY_HREF } from '@/lib/account-interests';
 import { relationLabel, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 
 interface Props {
@@ -51,9 +50,6 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
         {editing !== 'new' && (
           <Button className="min-h-11" onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
         )}
-        <Link href={PLAYER_ACTIVITY_HREF} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-medium text-brand-800 hover:bg-brand-50 dark:border-brand-800 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-gray-800">
-          Partidas e inscrições <span aria-hidden="true">→</span>
-        </Link>
       </AccountAreaHeader>
 
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
@@ -91,9 +87,12 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
                     p.cbx_id && `CBX ${p.cbx_id}`, p.fide_id && `FIDE ${p.fide_id}`].filter(Boolean).join(' · ') || 'Sem outros dados'}
                 </p>
                 {p.player_id && (
-                  <Link href={`/jogadores/${p.player_id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
-                    Ver histórico <span aria-hidden="true">→</span>
+                  <Link href={`/jogadores/${p.player_id}`} aria-label={`Ver perfil de ${p.full_name}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
+                    Ver perfil <span aria-hidden="true">→</span>
                   </Link>
+                )}
+                {!p.player_id && (
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">O perfil aparece aqui quando a ficha é vinculada a um cadastro do Gambito.</p>
                 )}
               </div>
               <div className="flex flex-wrap gap-2 sm:shrink-0">
