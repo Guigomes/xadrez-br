@@ -184,7 +184,7 @@ export interface CbxRatingResult {
  * `tournamentId` só serve pra saber qual lista de participantes invalidar
  * depois — use-player.ts não tem esse contexto sozinho.
  */
-export function useSyncCbxRating(tournamentId: string) {
+export function useSyncCbxRating(tournamentId: string, { refetchOnSuccess = true } = {}) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (playerId: string): Promise<CbxRatingResult> => {
@@ -193,7 +193,7 @@ export function useSyncCbxRating(tournamentId: string) {
       if (!res.ok) throw new Error(body.error ?? 'Falha ao consultar rating na CBX');
       return body as CbxRatingResult;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }),
+    onSuccess: refetchOnSuccess ? () => qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }) : undefined,
   });
 }
 

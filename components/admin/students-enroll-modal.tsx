@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { useAddTournamentPlayer } from '@/lib/hooks/use-tournament';
+import { invalidateTournamentPlayerLists, tournamentKeys, useAddTournamentPlayer } from '@/lib/hooks/use-tournament';
 import { useSyncCbxRating } from '@/lib/hooks/use-player';
 import { useMyStudentsForTournament } from '@/lib/hooks/use-teacher';
 import { deriveCategory, type CategoryCandidate } from '@/lib/utils/classification-match';
@@ -37,11 +37,12 @@ export function StudentsEnrollModal({
 }) {
   const qc = useQueryClient();
   const { data, isLoading, error: loadError } = useMyStudentsForTournament(tournamentId);
-  const addPlayer = useAddTournamentPlayer(tournamentId);
-  const syncCbxRating = useSyncCbxRating(tournamentId);
+  const addPlayer = useAddTournamentPlayer(tournamentId, { refetchOnSettled: false });
+  const syncCbxRating = useSyncCbxRating(tournamentId, { refetchOnSuccess: false });
   const [group, setGroup] = useState('');
   const [selected, setSelected] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ processed: number; total: number } | null>(null);
+  const busy = progress !== null;
   const [error, setError] = useState('');
   const [results, setResults] = useState<BatchRegistrationResult[] | null>(null);
 
@@ -80,13 +81,15 @@ export function StudentsEnrollModal({
   }
 
   async function submit() {
+    if (busy) return;
     setError('');
     if (!chosen.length) { setError('Marque pelo menos um aluno.'); return; }
     const missingGroup = chosen.find((s) => !resolveGroupId(selected[studentKey(s)]));
     if (missingGroup) { setError(`Escolha a classificação de ${missingGroup.full_name} para definir o grupo de emparceiramento.`); return; }
-    setBusy(true);
+    setProgress({ processed: 0, total: chosen.length });
     const supabase = createClient();
     const out: BatchRegistrationResult[] = [];
+    const ratingUpdates: Promise<boolean>[] = [];
     // Um por vez: cada inclusão confere vagas e o limite do plano do organizador.
     for (const s of chosen) {
       const base = { account_player_id: s.account_player_id, player_id: s.player_id, full_name: s.full_name };
@@ -102,7 +105,9 @@ export function StudentsEnrollModal({
           player_id: playerId, category_id: categoryId, pairing_group_id: resolveGroupId(categoryId ?? ''),
           account_player_id: s.account_player_id ?? undefined,
         });
-        if (s.cbx_id) syncCbxRating.mutate(playerId);
+        if (s.cbx_id) {
+          ratingUpdates.push(syncCbxRating.mutateAsync(playerId).then((rating) => !rating.fromCache, () => false));
+        }
         out.push({ ...base, outcome: 'registered' });
       } catch (err) {
         const message = err instanceof Error ? err.message : '';
@@ -111,11 +116,20 @@ export function StudentsEnrollModal({
           message: message.includes('duplicate') || message.includes('23505') ? 'Já participa do torneio.' : message || 'Não foi possível incluir.',
         });
       }
+      setProgress({ processed: out.length, total: chosen.length });
     }
     setResults(out);
     setSelected({});
-    setBusy(false);
+    setProgress(null);
+    const refreshLists = invalidateTournamentPlayerLists(qc, tournamentId);
     void qc.invalidateQueries({ queryKey: ['my-students-for-tournament'] });
+    // Mostra o resultado sem esperar pela CBX. Só ratings novos justificam
+    // uma atualização adicional da lista de participantes, não das inscrições.
+    if (ratingUpdates.length > 0) {
+      void Promise.all([refreshLists, Promise.all(ratingUpdates)]).then(([, changes]) => {
+        if (changes.some(Boolean)) return qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) });
+      });
+    }
   }
 
   const close = () => { if (!busy) onClose(); };
@@ -164,14 +178,14 @@ export function StudentsEnrollModal({
             <div className="flex flex-wrap items-end gap-3">
               {groupNames.length > 0 && (
                 <div className="min-w-[12rem] flex-1">
-                  <Select label="Grupo" value={group} onChange={(e) => setGroup(e.target.value)}>
+                  <Select label="Grupo" value={group} disabled={busy} onChange={(e) => setGroup(e.target.value)}>
                     <option value="">Todos os alunos</option>
                     {groupNames.map((g) => <option key={g} value={g}>{g}</option>)}
                     {students.some((s) => !s.group_names?.length) && <option value="__none">Sem grupo</option>}
                   </Select>
                 </div>
               )}
-              <Button type="button" variant="secondary" disabled={!available.length}
+              <Button type="button" variant="secondary" disabled={busy || !available.length}
                 onClick={() => available.forEach((s) => toggle(s, !allMarked))}>
                 {allMarked ? 'Desmarcar todos' : group ? 'Marcar todos do grupo' : 'Marcar todos'}
               </Button>
@@ -209,6 +223,9 @@ export function StudentsEnrollModal({
               })}
             </ul>
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
+            <p role="status" className="empty:hidden text-sm font-medium text-gray-600 dark:text-gray-300">
+              {progress ? `${progress.processed} de ${progress.total} alunos processados.` : null}
+            </p>
             <div className="flex gap-2">
               <Button type="button" loading={busy} disabled={!chosen.length} onClick={submit}>
                 {chosen.length ? `Incluir ${chosen.length} aluno${chosen.length > 1 ? 's' : ''}` : 'Incluir alunos'}

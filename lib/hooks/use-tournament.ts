@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { compareParticipantOrder } from '@/lib/utils/chess';
 import type {
@@ -340,7 +340,15 @@ export function useDeleteTournament(slug: string) {
   });
 }
 
-export function useAddTournamentPlayer(tournamentId: string) {
+export function invalidateTournamentPlayerLists(qc: QueryClient, tournamentId: string) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }),
+    qc.invalidateQueries({ queryKey: ['registrations', tournamentId] }),
+    qc.invalidateQueries({ queryKey: ['organizer-subscription', tournamentId] }),
+  ]);
+}
+
+export function useAddTournamentPlayer(tournamentId: string, { refetchOnSettled = true } = {}) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ account_player_id: accountPlayerId, ...payload }: {
@@ -372,13 +380,7 @@ export function useAddTournamentPlayer(tournamentId: string) {
       if (regError) throw new Error('O enxadrista entrou como participante, mas a inscrição aprovada não foi registrada. Tente de novo mais tarde.');
       return data;
     },
-    onSettled: async () => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }),
-        qc.invalidateQueries({ queryKey: ['registrations', tournamentId] }),
-        qc.invalidateQueries({ queryKey: ['organizer-subscription', tournamentId] }),
-      ]);
-    },
+    onSettled: refetchOnSettled ? () => invalidateTournamentPlayerLists(qc, tournamentId) : undefined,
   });
 }
 
