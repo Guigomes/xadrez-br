@@ -62,6 +62,16 @@ html[data-pwa-splash="tournament"] .pwa-launch-art {
     @apply border-l-4 border-l-brand-500 shadow-sm shadow-brand-900/10 dark:border-l-brand-500 dark:shadow-black/30;
   }
 
+  /* Cabeçalho das áreas (Meus enxadristas, Área do professor, abas do torneio): degradê da marca. */
+  .area-banner {
+    @apply rounded-2xl border border-brand-200/80 bg-gradient-to-br from-brand-100/70 to-brand-50/30 shadow-sm dark:border-brand-900 dark:from-brand-950/80 dark:to-gray-900;
+  }
+
+  /* Aviso informativo no mesmo degradê, mais discreto que o cabeçalho. */
+  .area-notice {
+    @apply rounded-xl border border-brand-200/80 bg-gradient-to-br from-brand-50 to-white px-4 py-3 text-sm text-gray-700 shadow-sm shadow-brand-900/5 dark:border-brand-900 dark:from-brand-950/60 dark:to-gray-900 dark:text-gray-300;
+  }
+
   /* Score badge */
   .score-badge {
     @apply inline-flex items-center justify-center min-w-[2rem] h-8 px-2 rounded-md text-sm font-semibold tabular-nums;

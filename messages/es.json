@@ -13,7 +13,9 @@
     "news": "Noticias",
     "panel": "Panel",
     "signIn": "Entrar",
-    "menu": "Menú"
+    "menu": "Menú",
+    "myPlayers": "Mis ajedrecistas",
+    "dev": "Dev"
   },
   "account": {
     "myArea": "Mi área",

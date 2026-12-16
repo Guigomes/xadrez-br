@@ -71,8 +71,9 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
 
   return (
     <div className="space-y-4">
-      {groups.length > 0 ? <NewStudentButton groups={groups} /> : (
-        <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="students-first-group">
+      {/* O botão "Cadastrar aluno" fica no cabeçalho da página (NewStudentButton). */}
+      {groups.length === 0 && (
+        <section className="card account-area-card space-y-3 p-4 sm:p-5" aria-labelledby="students-first-group">
           <div>
             <h2 id="students-first-group" className="font-semibold text-gray-900 dark:text-gray-100">Reúna seus alunos em um grupo</h2>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
@@ -107,9 +108,14 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
       {visible.length === 0 && (groups.length > 0 || students.length > 0) && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {students.length ? 'Nenhum aluno encontrado com esses filtros.' : 'Nenhum aluno cadastrado ainda.'}
-        </p>
+        <section className="card account-area-card p-4 sm:p-5">
+          <p className="font-semibold text-gray-900 dark:text-gray-100">
+            {students.length ? 'Nenhum aluno com esses filtros' : 'Nenhum aluno cadastrado ainda'}
+          </p>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            {students.length ? 'Limpe a busca ou escolha outro grupo.' : 'Toque em Cadastrar aluno, no alto da página, para começar.'}
+          </p>
+        </section>
       )}
 
       <ul className="space-y-3">
@@ -121,7 +127,7 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
             : [item.player?.birth_year && `Nascido(a) em ${item.player.birth_year}`, item.player?.state, item.player?.cbx_id && `CBX ${item.player.cbx_id}`];
           const otherGroups = groups.filter((g) => !item.groups.some((m) => m.groupId === g.id));
           return (
-            <li key={item.key} className="card p-4 sm:p-5" aria-label={item.name}>
+            <li key={item.key} className="card account-area-card p-4 sm:p-5" aria-label={item.name}>
               {editing === item.key && ficha ? (
                 <AccountPlayerForm player={ficha} onSaved={() => { setEditing(null); router.refresh(); }} onCancel={() => setEditing(null)} />
               ) : (
@@ -183,7 +189,7 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
 }
 
 /** Cadastrar aluno direto em "Meus alunos": escolhe a turma (ou Particulares) e preenche a ficha. */
-function NewStudentButton({ groups }: { groups: { id: string; name: string }[] }) {
+export function NewStudentButton({ groups }: { groups: { id: string; name: string }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [groupId, setGroupId] = useState(groups[0]?.id ?? '');

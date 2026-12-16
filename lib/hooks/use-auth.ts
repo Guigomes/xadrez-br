@@ -283,6 +283,27 @@ export function useAccountPlayerIds() {
   });
 }
 
+/**
+ * Quantos enxadristas (fichas, sem alunos) a conta tem em Meus enxadristas. O menu
+ * principal só mostra o atalho quando há ao menos um. A RLS limita às fichas da conta.
+ */
+export const ACCOUNT_PLAYER_COUNT_KEY = 'account-player-count';
+export function useAccountPlayerCount() {
+  const { user, loading } = useUser();
+  return useQuery({
+    queryKey: [ACCOUNT_PLAYER_COUNT_KEY, user?.id],
+    enabled: !loading && !!user && !user.is_anonymous,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { count, error } = await getClient()
+        .from('account_players').select('id', { count: 'exact', head: true })
+        .eq('user_id', user!.id).neq('relation', 'student');
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
 export function useFollowedInTournament(tournamentId: string) {
   const { user, loading } = useUser();
   const qc = useQueryClient();

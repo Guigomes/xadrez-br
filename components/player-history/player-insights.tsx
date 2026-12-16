@@ -1,5 +1,6 @@
 'use client';
 
+import { revealSection } from '@/lib/utils/scroll';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useEntitlements } from '@/lib/hooks/use-entitlements';
@@ -23,10 +24,13 @@ export function PlayerInsights({ games }: { games: HGame[] }) {
   return (
     <div className="space-y-3">
       <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto"
-        aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((open) => !open)}>
+        aria-expanded={expanded} aria-controls={panelId} onClick={() => {
+          if (!expanded) revealSection(panelId);
+          setExpanded(!expanded);
+        }}>
         {expanded ? 'Ocultar estatísticas avançadas' : 'Ver estatísticas avançadas'}
       </Button>
-      <div id={panelId} hidden={!expanded}>
+      <div id={panelId} hidden={!expanded} className="scroll-mt-20 outline-none">
         {expanded && (allowed ? <AdvancedStats games={games} /> : (
           <div className="card p-5 text-center">
             <p className="font-medium text-gray-900 dark:text-gray-100">Estatísticas avançadas</p>

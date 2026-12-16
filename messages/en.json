@@ -13,7 +13,9 @@
     "news": "News",
     "panel": "Dashboard",
     "signIn": "Sign in",
-    "menu": "Menu"
+    "menu": "Menu",
+    "myPlayers": "My players",
+    "dev": "Dev"
   },
   "account": {
     "myArea": "My dashboard",

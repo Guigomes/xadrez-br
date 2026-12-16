@@ -4,7 +4,7 @@ import { usePathname, Link } from '@/i18n/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils/cn';
-import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/use-auth';
+import { useUser, useProfile, useSignOut, useAccountPlayerCount, type InitialUser } from '@/lib/hooks/use-auth';
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -40,6 +40,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const signOut = useSignOut();
   const { data: profile } = useProfile();
   const showArbiter = hasAccountInterest(profile, 'arbiter');
+  const { data: accountPlayerCount = 0 } = useAccountPlayerCount();
   const personalLinks = [
     ...getHeaderAreaShortcuts(profile).map(({ id, href }) => ({ href, label: tAccount(id === 'organizer' ? 'myTournaments' : 'teacherArea') })),
     { href: '/conta', label: tAccount('settings') },
@@ -73,6 +74,10 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
     { href: '/series',      label: tNav('series') },
     { href: '/jogadores',     label: tNav('players') },
     ...(showGuide ? [{ href: '/guia', label: tNav('guide') }] : []),
+    // Atalhos da conta no menu principal: Meus enxadristas quando há ficha cadastrada
+    // e o Painel do desenvolvedor só para admin (saiu de Meus torneios).
+    ...(user && accountPlayerCount ? [{ href: '/minha-area/jogadores', label: tNav('myPlayers') }] : []),
+    ...(user && profile?.role === 'admin' ? [{ href: '/admin/dev', label: tNav('dev') }] : []),
     // Planos fora do menu enquanto as telas de assinatura estão desligadas (lib/billing/visibility.ts).
     ...(BILLING_UI_VISIBLE ? [{ href: '/planos', label: tNav('plans') }] : []),
     // Agenda fora do menu por enquanto (pedido do dono, 2026-12-01): a página continua

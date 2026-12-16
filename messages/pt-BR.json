@@ -13,7 +13,9 @@
     "news": "Notícias",
     "panel": "Painel",
     "signIn": "Entrar",
-    "menu": "Menu"
+    "menu": "Menu",
+    "myPlayers": "Meus enxadristas",
+    "dev": "Dev"
   },
   "account": {
     "myArea": "Minha área",

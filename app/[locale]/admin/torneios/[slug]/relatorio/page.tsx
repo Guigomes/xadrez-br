@@ -1,3 +1,4 @@
+import { AdminSectionHeader } from '@/components/admin/admin-section-header';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isCheckinEnabled } from '@/lib/data/checkin';
@@ -95,25 +96,28 @@ export default async function TournamentReportPage({ params }: { params: Promise
 
   return (
     <div className="mx-auto max-w-4xl print:max-w-none">
-      <header className="mb-6 flex items-start justify-between gap-4 print:block">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand-600">
-            {isFinal ? 'Relatório pós-torneio' : 'Relatório parcial'}
-          </p>
-          <h1 className="text-2xl font-bold">{tournament.name}</h1>
+      <div className="mb-6 print:hidden">
+        <AdminSectionHeader
+          title={isFinal ? 'Relatório pós-torneio' : 'Relatório parcial'}
+          description={isFinal
+            ? 'Os números do torneio em uma página, para guardar ou enviar à federação e aos apoiadores.'
+            : 'O torneio ainda está em andamento: os números mudam até a última rodada.'}
+        >
+          <PrintReportButton />
+        </AdminSectionHeader>
+      </div>
+      {/* Na impressão o cabeçalho do painel some: o nome e as datas do torneio vão no papel. */}
+      <header className="mb-6 hidden print:block">
+        <p className="text-sm font-semibold uppercase tracking-wide text-brand-600">
+          {isFinal ? 'Relatório pós-torneio' : 'Relatório parcial'}
+        </p>
+        <h1 className="text-2xl font-bold">{tournament.name}</h1>
           <p className="mt-1 text-sm text-gray-500">
             {joinInfo([
               tournamentPlace(tournament),
               !tournament.start_date_pending && `${formatDate(tournament.start_date)}${tournament.end_date && tournament.end_date !== tournament.start_date ? ` a ${formatDate(tournament.end_date)}` : ''}`,
             ])}
           </p>
-          {!isFinal && (
-            <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-              Torneio ainda em andamento: os números mudam até a última rodada.
-            </p>
-          )}
-        </div>
-        <div className="print:hidden"><PrintReportButton /></div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -126,8 +130,8 @@ export default async function TournamentReportPage({ params }: { params: Promise
       </section>
 
       <section className="mt-6 grid gap-6 md:grid-cols-2">
-        <div className="card p-5">
-          <h2 className="font-bold">Resultados das partidas</h2>
+        <div className="card account-area-card p-4 sm:p-5">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Resultados das partidas</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <Row label="Vitórias das brancas" value={`${whiteWins} (${pct(whiteWins)})`} />
             <Row label="Vitórias das pretas" value={`${blackWins} (${pct(blackWins)})`} />
@@ -137,8 +141,8 @@ export default async function TournamentReportPage({ params }: { params: Promise
             {pending > 0 && <Row label="Ainda sem resultado" value={pending} />}
           </dl>
         </div>
-        <div className="card p-5">
-          <h2 className="font-bold">Enxadristas</h2>
+        <div className="card account-area-card p-4 sm:p-5">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Enxadristas</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <Row label="Rating médio" value={avgRating ?? '–'} />
             <Row label="Com rating" value={`${rated.length} de ${standings.length}`} />
@@ -151,14 +155,14 @@ export default async function TournamentReportPage({ params }: { params: Promise
 
       <section className="mt-6 grid gap-6 md:grid-cols-2">
         {tournament.has_absolute_classification !== false && (
-          <div className="card p-5">
-            <h2 className="font-bold">Pódio absoluto</h2>
+          <div className="card account-area-card p-4 sm:p-5">
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Pódio absoluto</h2>
             <Podium rows={top} />
           </div>
         )}
         {isNative && (
-          <div className="card p-5">
-            <h2 className="font-bold">Inscrições</h2>
+          <div className="card account-area-card p-4 sm:p-5">
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Inscrições</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <Row label="Recebidas" value={registrations?.length ?? 0} />
               <Row label="Aprovadas" value={(registrations ?? []).filter((r) => r.status === 'approved').length} />
@@ -176,12 +180,12 @@ export default async function TournamentReportPage({ params }: { params: Promise
 
       {categories.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-3 font-bold">Por categoria</h2>
+          <h2 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Por categoria</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
             {categories.map((c) => (
-              <div key={c.name} className="card p-4 break-inside-avoid">
+              <div key={c.name} className="card account-area-card p-4 break-inside-avoid">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">{c.name}</h3>
+                  <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{c.name}</h3>
                   <span className="text-xs text-gray-500">{c.count} enxadrista{c.count !== 1 ? 's' : ''}</span>
                 </div>
                 <Podium rows={c.podium} compact />
@@ -209,17 +213,17 @@ function Podium({ rows, compact = false }: { rows: StandingRow[]; compact?: bool
   return (
     <ol className={compact ? 'mt-2 space-y-1.5 text-sm' : 'mt-3 space-y-3'}>
       {rows.map((row, i) => (
-        <li key={row.tp_id} className="flex items-center justify-between gap-3">
-          <span className="min-w-0">
+        <li key={row.tp_id} className="flex items-start justify-between gap-3">
+          <span className="min-w-0 break-words">
             <strong className="mr-2 text-brand-600">{i + 1}º</strong>
             {row.title && `${localizedTitle(row.title, 'pt-BR')} `}{row.full_name}
           </span>
-          <span className="shrink-0 text-sm text-gray-500">{row.points} pts</span>
+          <span className="shrink-0 whitespace-nowrap text-sm text-gray-500">{row.points} pts</span>
         </li>
       ))}
     </ol>
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) { return <div className="card p-4"><p className="text-sm text-gray-500">{label}</p><p className="mt-1 text-3xl font-black text-gray-900 dark:text-gray-100">{value}</p></div>; }
-function Row({ label, value }: { label: string; value: string | number }) { return <div className="flex justify-between gap-3"><dt className="text-gray-500">{label}</dt><dd className="font-semibold">{value}</dd></div>; }
+function Metric({ label, value }: { label: string; value: string }) { return <div className="card account-area-card p-4"><p className="text-sm text-gray-500 dark:text-gray-400">{label}</p><p className="mt-1 text-3xl font-black text-gray-900 dark:text-gray-100">{value}</p></div>; }
+function Row({ label, value }: { label: string; value: string | number }) { return <div className="flex justify-between gap-3"><dt className="text-gray-500 dark:text-gray-400">{label}</dt><dd className="font-semibold">{value}</dd></div>; }

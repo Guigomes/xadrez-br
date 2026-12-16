@@ -55,7 +55,7 @@ export default function PlayersPage() {
               className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
             >
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                <p className="break-words font-medium text-gray-900 dark:text-gray-100">
                   {player.title && <span className="text-amber-600 dark:text-amber-400 mr-1">{localizedTitle(player.title, locale)}</span>}
                   {player.full_name}
                 </p>
