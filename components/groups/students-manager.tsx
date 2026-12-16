@@ -134,7 +134,7 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    {ficha && <FichaAvatar fichaId={ficha.id} version={ficha.photo_updated_at} name={item.name} />}
+                    {ficha && <FichaAvatar fichaId={ficha.id} version={ficha.photo_updated_at} playerId={ficha.player_id} name={item.name} />}
                     <div className="min-w-0 flex-1">
                       <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{item.name}</h3>
                       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
