@@ -1,8 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale } from 'next-intl';
-import { localizedTitle } from '@/lib/utils/player-title';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { ActionIcon, IconButton } from '@/components/ui/action-icon';
@@ -11,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { BR_STATES } from '@/lib/utils/chess';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
-import { usePlayerSearch } from '@/lib/hooks/use-player';
 import { GROUP_KIND_LABEL, type GroupKind } from '@/lib/groups/overview';
 import type { AccountPlayer } from '@/lib/account-players';
 
@@ -37,7 +34,7 @@ const KIND_HELP: Record<GroupKind, string> = {
  * Criar ou editar um grupo da área do professor: Escola (reúne turmas, com cidade/UF),
  * Turma (solta ou dentro de uma escola) ou Particulares. Abre num modal.
  */
-export function GroupDialogButton({ group, schools, label, variant = 'primary', iconOnly, lockKind, hasMembers, hasClasses }: {
+export function GroupDialogButton({ group, schools, label, variant = 'primary', iconOnly, lockKind, hasMembers, hasClasses, className }: {
   group?: GroupDraft;
   schools: SchoolOption[];
   label: string;
@@ -48,13 +45,14 @@ export function GroupDialogButton({ group, schools, label, variant = 'primary', 
   /** Grupo com alunos não vira escola; escola com turmas não muda de tipo. */
   hasMembers?: boolean;
   hasClasses?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {iconOnly
-        ? <IconButton icon="edit" label={label} onClick={() => setOpen(true)} />
-        : <Button size="sm" className="min-h-11" variant={variant} onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />{label}</Button>}
+        ? <IconButton icon="edit" label={label} className={className} onClick={() => setOpen(true)} />
+        : <Button size="sm" className={`min-h-11 ${className ?? ''}`} variant={variant} onClick={() => setOpen(true)}><ActionIcon name="add" className="h-4 w-4" />{label}</Button>}
       {open && (
         <Modal title={label} onClose={() => setOpen(false)}>
           <GroupForm group={group} schools={schools} lockKind={lockKind} hasMembers={hasMembers} hasClasses={hasClasses} onDone={() => setOpen(false)} />
@@ -147,136 +145,32 @@ function GroupForm({ group, schools, lockKind, hasMembers, hasClasses, onDone }:
   );
 }
 
-type AddMode = 'mine' | 'new' | 'search';
-const ADD_MODES: [AddMode, string][] = [['mine', 'Meus alunos'], ['new', 'Novo aluno'], ['search', 'Buscar no cadastro']];
-
-/**
- * Incluir no grupo: um aluno já cadastrado na conta (ficha), um aluno novo (vira ficha
- * de aluno) ou um enxadrista do cadastro do site.
- */
+/** Abre a ficha só quando a pessoa quer incluir alguém na turma. */
 export function AddMember({ groupId, memberIds, memberAccountIds, students }: {
   groupId: string; memberIds: string[]; memberAccountIds: string[]; students: AccountPlayer[];
 }) {
-  const [mode, setMode] = useState<AddMode>(students.length ? 'mine' : 'new');
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="tablist">
-        {ADD_MODES.map(([value, label]) => (
-          <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => setMode(value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${mode === value ? 'bg-brand-600 text-white dark:bg-brand-500' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {mode === 'mine' && <AddFromStudents groupId={groupId} students={students} memberIds={memberIds} memberAccountIds={memberAccountIds} />}
-      {mode === 'new' && <AddNewStudent groupId={groupId} />}
-      {mode === 'search' && <AddFromSearch groupId={groupId} memberIds={memberIds} />}
-    </div>
-  );
-}
-
-function AddNewStudent({ groupId }: { groupId: string }) {
   const router = useRouter();
-  const [key, setKey] = useState(0);
+  const [open, setOpen] = useState(false);
   const [done, setDone] = useState('');
   return (
-    <div className="space-y-2">
-      {done && <p className="text-sm text-green-700 dark:text-green-400" aria-live="polite">✓ {done} entrou no grupo.</p>}
-      <AccountPlayerForm key={key} defaultRelation="student" endpoint={`/api/groups/${groupId}/members`}
-        onSaved={(player) => { setDone(player.full_name); setKey((k) => k + 1); router.refresh(); }} />
-    </div>
-  );
-}
-
-function AddFromStudents({ groupId, students, memberIds, memberAccountIds }: {
-  groupId: string; students: AccountPlayer[]; memberIds: string[]; memberAccountIds: string[];
-}) {
-  const router = useRouter();
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  if (!students.length) {
-    return <p className="text-sm text-gray-500 dark:text-gray-400">Você ainda não tem alunos cadastrados. Use “Novo aluno”.</p>;
-  }
-  async function add(accountPlayerId: string) {
-    setBusyId(accountPlayerId);
-    setError('');
-    try {
-      await send(`/api/groups/${groupId}/members`, 'POST', { accountPlayerId });
-      router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Falha ao incluir.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-  return (
-    <div className="space-y-2">
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-200 dark:border-gray-800">
-        {students.map((s) => {
-          const already = memberAccountIds.includes(s.id) || (!!s.player_id && memberIds.includes(s.player_id));
-          return (
-            <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
-              <span className="text-sm text-gray-900 dark:text-gray-100">
-                {s.full_name}
-                <span className="ml-1 text-xs text-gray-500">{[s.birth_year, s.state, s.cbx_id ? `CBX ${s.cbx_id}` : null].filter(Boolean).join(' · ')}</span>
-              </span>
-              <Button size="sm" variant="secondary" disabled={already || busyId === s.id} onClick={() => add(s.id)}>
-                {already ? 'No grupo' : 'Incluir'}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function AddFromSearch({ groupId, memberIds }: { groupId: string; memberIds: string[] }) {
-  const locale = useLocale();
-  const router = useRouter();
-  const [query, setQuery] = useState('');
-  const { data: results, isFetching } = usePlayerSearch(query);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  async function add(playerId: string) {
-    setBusyId(playerId);
-    setError('');
-    try {
-      await send(`/api/groups/${groupId}/members`, 'POST', { playerId });
-      router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Falha ao incluir.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-  return (
-    <div className="space-y-2">
-      <input className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900" value={query} onChange={(e) => setQuery(e.target.value)}
-        placeholder="Buscar enxadrista por nome, ID CBX ou FIDE" aria-label="Buscar enxadrista" />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {query.trim().length >= 2 && (
-        <ul className="max-h-64 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-200 dark:border-gray-800">
-          {isFetching && !results?.length && <li className="px-3 py-2 text-sm text-gray-500">Buscando…</li>}
-          {!isFetching && !results?.length && <li className="px-3 py-2 text-sm text-gray-500">Nenhum enxadrista encontrado.</li>}
-          {(results ?? []).map((p) => {
-            const already = memberIds.includes(p.id);
-            return (
-              <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="text-sm text-gray-900 dark:text-gray-100">
-                  {p.title ? `${localizedTitle(p.title, locale)} ` : ''}{p.full_name}
-                  <span className="ml-1 text-xs text-gray-500">{[p.state, p.rating_std, p.cbx_id ? `CBX ${p.cbx_id}` : null].filter(Boolean).join(' · ')}</span>
-                </span>
-                <Button size="sm" variant="secondary" disabled={already || busyId === p.id} onClick={() => add(p.id)}>
-                  {already ? 'No grupo' : 'Incluir'}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+    <>
+      <Button type="button" size="sm" className="min-h-11" onClick={() => { setDone(''); setOpen(true); }}>
+        <ActionIcon name="add" className="size-4" /> Incluir aluno
+      </Button>
+      <span className="sr-only" role="status">{done}</span>
+      {open && (
+        <Modal title="Incluir aluno" onClose={() => setOpen(false)}>
+          <AccountPlayerForm defaultRelation="student" endpoint={`/api/groups/${groupId}/members`}
+            groupStudents={{ students, memberIds, memberAccountIds }}
+            onCancel={() => setOpen(false)}
+            onSaved={(player) => {
+              setOpen(false);
+              setDone(`${player.full_name} entrou no grupo.`);
+              router.refresh();
+            }} />
+        </Modal>
       )}
-    </div>
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getSessionUser, redirectToLogin } from '@/lib/data/session';
+import { getSessionProfile, getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { StudentsManager } from '@/components/groups/students-manager';
 import { ACCOUNT_PLAYER_COLUMNS, type AccountPlayer } from '@/lib/account-players';
@@ -16,11 +16,12 @@ export default async function MyStudentsPage() {
   if (!user) return redirectToLogin('/grupos/alunos');
 
   const supabase = await createClient();
-  const [{ data: fichaRows }, { data: memberRows }, { data: groupRows }] = await Promise.all([
+  const [{ data: fichaRows }, { data: memberRows }, { data: groupRows }, profile] = await Promise.all([
     supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id),
     // RLS (player_group_members_own): só membros dos grupos desta conta.
     supabase.from('player_group_members').select('id, group_id, account_player_id, player_id'),
     supabase.from('player_groups').select('id, name, kind, parent_id').order('name'),
+    getSessionProfile(),
   ]);
   const members = (memberRows ?? []) as StudentMemberRow[];
   const fichas = (fichaRows ?? []) as AccountPlayer[];
@@ -32,7 +33,9 @@ export default async function MyStudentsPage() {
     ? await supabase.from('players').select('id, full_name, birth_year, state, cbx_id').in('id', playerIds)
     : { data: [] };
   // Escola não recebe aluno direto: as opções são turmas e particulares, com "Escola › Turma".
-  const groups = memberGroupOptions((groupRows ?? []) as GroupNode[]).map((g) => ({ id: g.id, name: g.label }));
+  const groupNodes = (groupRows ?? []) as GroupNode[];
+  const groups = memberGroupOptions(groupNodes).map((g) => ({ id: g.id, name: g.label }));
+  const schools = groupNodes.filter(({ kind }) => kind === 'school').map(({ id, name }) => ({ id, name }));
   const students = buildStudentList({ fichas, members, players: (playerRows ?? []) as StudentPlayerInfo[], groups });
 
   return (
@@ -45,7 +48,7 @@ export default async function MyStudentsPage() {
           Todos os seus alunos, com os grupos de cada um. Cadastre, edite, inclua em outro grupo ou tire de um grupo.
         </p>
       </header>
-      <StudentsManager students={students} groups={groups} />
+      <StudentsManager students={students} groups={groups} schools={schools} isTeacher={profile?.is_teacher === true} />
     </div>
   );
 }

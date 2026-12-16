@@ -8,6 +8,7 @@ import { IconButton, ActionIcon, iconButtonClass } from '@/components/ui/action-
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
+import { GroupDialogButton, type SchoolOption } from '@/components/groups/group-actions';
 
 async function send(url: string, method: string, body?: object) {
   const response = await fetch(url, {
@@ -21,7 +22,9 @@ async function send(url: string, method: string, body?: object) {
 const field = 'h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100';
 
 /** Lista "Meus alunos" (/grupos/alunos): busca, grupos de cada aluno, editar e remover. */
-export function StudentsManager({ students, groups }: { students: StudentListItem[]; groups: { id: string; name: string }[] }) {
+export function StudentsManager({ students, groups, schools, isTeacher }: {
+  students: StudentListItem[]; groups: { id: string; name: string }[]; schools: SchoolOption[]; isTeacher: boolean;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('');
@@ -69,10 +72,19 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
   return (
     <div className="space-y-4">
       {groups.length > 0 ? <NewStudentButton groups={groups} /> : (
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          Ainda não há turmas ou grupos de particulares.{' '}
-          <Link href="/grupos" className="font-medium text-brand-600 underline dark:text-brand-400">Criar um grupo</Link> para organizar seus alunos.
-        </p>
+        <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="students-first-group">
+          <div>
+            <h2 id="students-first-group" className="font-semibold text-gray-900 dark:text-gray-100">Reúna seus alunos em um grupo</h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+              {isTeacher ? 'Crie uma turma ou um grupo de particulares. Depois, é só adicionar os alunos.' : 'Ative a área do professor para criar turmas e grupos de particulares.'}
+            </p>
+          </div>
+          {isTeacher ? <GroupDialogButton label="Criar um grupo" schools={schools} className="w-full sm:w-auto" /> : (
+            <Link href="/grupos" className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:w-auto">
+              Ir para a área do professor
+            </Link>
+          )}
+        </section>
       )}
       {students.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -87,12 +99,14 @@ export function StudentsManager({ students, groups }: { students: StudentListIte
           )}
         </div>
       )}
-      <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
-        {visible.length === students.length ? students.length : `${visible.length} de ${students.length}`} {students.length === 1 ? 'aluno' : 'alunos'}
-      </p>
+      {students.length > 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
+          {visible.length === students.length ? students.length : `${visible.length} de ${students.length}`} {students.length === 1 ? 'aluno' : 'alunos'}
+        </p>
+      )}
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
-      {visible.length === 0 && (
+      {visible.length === 0 && (groups.length > 0 || students.length > 0) && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {students.length ? 'Nenhum aluno encontrado com esses filtros.' : 'Nenhum aluno cadastrado ainda.'}
         </p>

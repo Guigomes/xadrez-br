@@ -16,7 +16,7 @@ export const ACCOUNT_INTERESTS = [
   },
   {
     id: 'teacher', label: 'Sou professor de xadrez', title: 'Área do professor', href: '/grupos',
-    guide: 'Vamos organizar suas aulas? Se está começando, crie uma turma ou cadastre seu primeiro aluno. Quando quiser acompanhar as partidas de uma turma, é só abrir o grupo.',
+    guide: 'Cadastre seus alunos e reúna suas turmas. Assim, na hora de inscrever alguém pelo Gambito, os dados já estão à mão. Com o ID CBX na ficha, você também acompanha os resultados dos torneios homologados pela CBX que aparecem aqui, inclusive os realizados fora do Gambito.',
     metrics: [{ key: 'classes', label: 'Turmas' }, { key: 'students', label: 'Alunos cadastrados' }],
   },
 ] as const;

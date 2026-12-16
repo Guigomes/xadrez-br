@@ -199,7 +199,8 @@ export function useUpdateAccountInterests() {
   const pathname = usePathname();
   return useMutation({
     mutationFn: async ({ profile, interests, supportPhone }: {
-      profile: UserProfile; interests: AccountInterest[]; fromWelcome?: boolean; supportPhone?: string;
+      profile: UserProfile; interests: AccountInterest[]; supportPhone?: string;
+      navigateFromWelcome?: (destination: string) => void;
     }) => {
       const { data, error } = await getClient()
         .from('user_profiles')
@@ -214,13 +215,15 @@ export function useUpdateAccountInterests() {
       if (error) throw error;
       return supportPhone === undefined ? data : { ...data, support_phone: supportPhone };
     },
-    onSuccess: async (data, { profile, interests, fromWelcome }) => {
+    onSuccess: async (data, { profile, navigateFromWelcome }) => {
       const queryKey = ['profile', profile.id];
       await qc.cancelQueries({ queryKey });
+      const destination = getWelcomeDestination(data.account_interests ?? []);
+      const shouldNavigate = navigateFromWelcome && destination && pathname !== destination;
+      // Começa a transição antes de atualizar o perfil e fechar as boas-vindas.
+      if (shouldNavigate) navigateFromWelcome(destination);
       qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, ...data } : old);
-      const destination = fromWelcome ? getWelcomeDestination(interests) : undefined;
-      if (destination && pathname !== destination) router.replace(destination);
-      else router.refresh();
+      if (!shouldNavigate) router.refresh();
     },
   });
 }

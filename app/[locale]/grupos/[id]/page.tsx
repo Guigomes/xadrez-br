@@ -59,7 +59,9 @@ export default async function GroupPage({
     view === 'partidas'
       ? supabase.rpc('get_group_recent_games', { p_group_id: id, p_days: days, p_only_pgn: onlyPgn })
       : Promise.resolve({ data: [] }),
-    supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id).in('relation', ['student', 'other']).order('full_name'),
+    view === 'alunos' && !isSchool
+      ? supabase.from('account_players').select(ACCOUNT_PLAYER_COLUMNS).eq('user_id', user.id).in('relation', ['student', 'other']).order('full_name')
+      : Promise.resolve({ data: [] }),
     supabase.from('player_groups').select('id, name').eq('kind', 'school').order('name'),
     isSchool
       ? supabase.from('player_groups').select('id, name, player_group_members(count)').eq('parent_id', id).order('name')
@@ -143,11 +145,16 @@ export default async function GroupPage({
         )}
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {isSchool ? 'Alunos das turmas' : 'Alunos'} ({members.length})
-          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {isSchool ? 'Alunos das turmas' : 'Alunos'} ({members.length})
+            </h2>
+            {!isSchool && <AddMember groupId={id} students={students}
+              memberIds={members.flatMap((m) => (m.player_id ? [m.player_id] : []))}
+              memberAccountIds={members.flatMap((m) => (m.account_player_id ? [m.account_player_id] : []))} />}
+          </div>
           {members.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">{isSchool ? 'As turmas ainda não têm alunos.' : 'Nenhum aluno ainda. Inclua abaixo.'}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{isSchool ? 'As turmas ainda não têm alunos.' : 'Ainda não há alunos neste grupo.'}</p>
           ) : (
             <ul aria-label="Alunos do grupo" className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {[...members].sort((a, b) => a.full_name.localeCompare(b.full_name, 'pt-BR')).map((m) => {
@@ -175,20 +182,10 @@ export default async function GroupPage({
               })}
             </ul>
           )}
-          <p className="mt-2 text-xs text-gray-400">
+          {!!members.length && <p className="mt-2 text-xs text-gray-400">
             {isSchool ? 'Para anotar ou tirar um aluno, abra a turma dele.' : 'As anotações são privadas: só você vê.'}
-          </p>
+          </p>}
         </section>
-        {!isSchool && (
-          <section className="card p-4 sm:p-5">
-            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Incluir alunos</h2>
-            <div>
-            <AddMember groupId={id} students={students}
-              memberIds={members.flatMap((m) => (m.player_id ? [m.player_id] : []))}
-              memberAccountIds={members.flatMap((m) => (m.account_player_id ? [m.account_player_id] : []))} />
-            </div>
-          </section>
-        )}
 
         </>
       )}

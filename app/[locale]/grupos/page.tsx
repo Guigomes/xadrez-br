@@ -118,7 +118,7 @@ export default async function GruposPage() {
 
       {groups.length === 0 ? (
         <section className="card border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500" aria-labelledby="first-group">
-          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Como você dá suas aulas?</h2>
+          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Como você quer reunir seus alunos?</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Use “Novo grupo” e escolha a opção que faz mais sentido pra você.</p>
           <dl className="mt-4 grid gap-2 sm:grid-cols-3">
             {groupOptions.map(({ title, description }) => (

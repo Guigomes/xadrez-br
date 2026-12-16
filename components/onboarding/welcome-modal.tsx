@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname } from '@/i18n/navigation';
+import { useState, useTransition } from 'react';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { Modal } from '@/components/ui/modal';
 import { Gambito } from '@/components/mascot/gambito';
 import { AccountInterestsForm } from '@/components/onboarding/account-interests-form';
@@ -19,17 +19,32 @@ function isQuietPath(pathname: string): boolean {
 
 export function WelcomeModal() {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: profile } = useProfile();
+  const [openingArea, startNavigation] = useTransition();
+
+  // O perfil pode fechar as boas-vindas antes de a próxima rota estar pronta.
+  if (openingArea) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white px-4 dark:bg-gray-950" role="status">
+        <Gambito pose="acenando" alt="" className="w-16" />
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Abrindo sua área…</p>
+      </div>
+    );
+  }
 
   if (!profile || profile.account_interests === undefined || isQuietPath(pathname)) return null;
-  if (profile.welcome_seen_at === null) return <WelcomeInterests key={profile.id} profile={profile} />;
+  if (profile.welcome_seen_at === null) {
+    return <WelcomeInterests key={profile.id} profile={profile}
+      navigate={(destination) => startNavigation(() => router.replace(destination))} />;
+  }
 
   const area = getAccountAreaGuide(pathname, profile);
   if (!area || !profile.dismissed_area_guides || profile.dismissed_area_guides.includes(area.id)) return null;
   return <AccountAreaGuide key={`${profile.id}:${area.id}`} area={area} userId={profile.id} />;
 }
 
-function WelcomeInterests({ profile }: { profile: UserProfile }) {
+function WelcomeInterests({ profile, navigate }: { profile: UserProfile; navigate: (destination: string) => void }) {
   const update = useUpdateAccountInterests();
   const [phone, setPhone] = useState('');
   const [invalidPhone, setInvalidPhone] = useState(false);
@@ -42,11 +57,11 @@ function WelcomeInterests({ profile }: { profile: UserProfile }) {
       setInvalidPhone(true);
       return;
     }
-    update.mutate({ profile, interests, fromWelcome: true, supportPhone: supportPhone ?? undefined });
+    update.mutate({ profile, interests, navigateFromWelcome: navigate, supportPhone: supportPhone ?? undefined });
   }
 
   function skip() {
-    if (!update.isPending) update.mutate({ profile, interests: [], fromWelcome: true });
+    if (!update.isPending) update.mutate({ profile, interests: [] });
   }
 
   return (
