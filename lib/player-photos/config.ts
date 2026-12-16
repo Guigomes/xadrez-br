@@ -8,6 +8,21 @@ export function playerPhotoPath(playerId: string): string | null {
     : null;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Foto guardada na ficha (account_players) antes de ela ter cadastro global. */
+export function accountPlayerPhotoPath(accountPlayerId: string): string | null {
+  return UUID.test(accountPlayerId) ? `account-players/${accountPlayerId.toLowerCase()}/photo.webp` : null;
+}
+
+/**
+ * Arquivo da foto de um jogador: o dele, ou o da ficha que a trouxe
+ * (player_photo_permissions.source_account_player_id, migration 20261216180000).
+ */
+export function resolvedPlayerPhotoPath(playerId: string, sourceAccountPlayerId: string | null | undefined): string | null {
+  return sourceAccountPlayerId ? accountPlayerPhotoPath(sourceAccountPlayerId) : playerPhotoPath(playerId);
+}
+
 export function playerPhotoFileError(file: { size: number; type: string }): string | null {
   if (file.size === 0) return 'Selecione uma foto não vazia.';
   if (file.size > PLAYER_PHOTO_MAX_BYTES) return 'A foto deve ter no máximo 3 MB.';

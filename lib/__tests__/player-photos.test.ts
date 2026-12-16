@@ -197,12 +197,18 @@ describe('private photo storage contract', () => {
     expect(migration).toContain("with check (bucket_id <> 'player-photos')");
     expect(migration).not.toMatch(/alter\s+table\s+(public\.)?players/i);
   });
-  it('does not render an image, preview or download URL in the Dev screen or in Minha área', () => {
+  it('does not render an image, preview or download URL in the Dev screen', () => {
     const page = readFileSync(new URL('../../app/[locale]/admin/dev/fotos-jogadores/page.tsx', import.meta.url), 'utf8');
     expect(page).not.toMatch(/<img|<Image|createObjectURL|getPublicUrl|createSignedUrl/);
     expect(page).not.toMatch(/method: 'PUT'/);
     expect(page).toContain("profile?.role !== 'admin'");
-    const mine = readFileSync(new URL('../../components/player-hub/my-player-photo.tsx', import.meta.url), 'utf8');
-    expect(mine).not.toMatch(/<img|<Image|createObjectURL|getPublicUrl|createSignedUrl/);
+  });
+  it('shows the photo to the responsible only through the private route, never a bucket URL', () => {
+    const mine = readFileSync(new URL('../../components/player-hub/account-player-photo.tsx', import.meta.url), 'utf8');
+    expect(mine).toContain('/api/me/account-players/');
+    expect(mine).not.toMatch(/getPublicUrl|createSignedUrl/);
+    const route = readFileSync(new URL('../../app/api/me/account-players/[id]/photo/route.ts', import.meta.url), 'utf8');
+    expect(route).toContain(".eq('user_id', gate.user.id)");
+    expect(route).not.toMatch(/getPublicUrl|createSignedUrl/);
   });
 });

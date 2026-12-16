@@ -12,7 +12,7 @@ export const photoJson = (body: object, status = 200) =>
 /** Status only: deliberately no URL, signed URL or image bytes. */
 export async function photoStatusResponse(admin: AdminClient, path: string) {
   const { data, error } = await admin.storage.from(PLAYER_PHOTOS_BUCKET)
-    .list(path.split('/')[0], { limit: 10, search: 'photo.webp' });
+    .list(path.slice(0, path.lastIndexOf('/')), { limit: 10, search: 'photo.webp' });
   if (error) return photoJson({ error: 'Não foi possível consultar a foto. Verifique a configuração do armazenamento.' }, 503);
   const photo = data?.find((item) => item.name === 'photo.webp');
   return photoJson({ hasPhoto: !!photo, updatedAt: photo?.updated_at ?? null });
@@ -53,4 +53,20 @@ export async function photoUploadResponse(
   const extra = afterSave ? await afterSave(form!, updatedAt) : {};
   if (!extra) return photoJson({ error: 'A foto foi salva, mas não foi possível gravar onde ela pode aparecer. Tente novamente.' }, 503);
   return photoJson({ hasPhoto: true, updatedAt, ...extra });
+}
+
+/** Bytes da foto para quem já teve o acesso conferido. Nunca expõe a URL do bucket. */
+export async function photoImageResponse(admin: AdminClient, path: string, cacheControl = 'private, no-store') {
+  const photo = await admin.storage.from(PLAYER_PHOTOS_BUCKET).download(path);
+  if (photo.error || !photo.data) {
+    return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+  }
+  return new NextResponse(photo.data, {
+    headers: {
+      'Content-Type': 'image/webp',
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': 'inline; filename="jogador.webp"',
+    },
+  });
 }

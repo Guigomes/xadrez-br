@@ -25,10 +25,12 @@ export interface AccountPlayer {
   cbx_id: string | null;
   fide_id: string | null;
   player_id: string | null;
+  /** Foto guardada na ficha (migration 20261216180000); muda a URL da miniatura. */
+  photo_updated_at?: string | null;
 }
 
 export const ACCOUNT_PLAYER_COLUMNS =
-  'id, relation, full_name, birth_year, sex, city, state, club_or_school, federation, cbx_id, fide_id, player_id';
+  'id, relation, full_name, birth_year, sex, city, state, club_or_school, federation, cbx_id, fide_id, player_id, photo_updated_at';
 
 const CURRENT_YEAR = new Date().getFullYear();
 

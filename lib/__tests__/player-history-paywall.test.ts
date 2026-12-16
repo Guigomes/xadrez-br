@@ -32,7 +32,7 @@ vi.mock('@/lib/hooks/use-player-history', () => ({ usePlayerHistory: (...args: u
 vi.mock('@/lib/player-history/types', async () => import('../player-history/types'));
 vi.mock('@/lib/billing/organizer', async () => import('../billing/organizer'));
 vi.mock('@/lib/billing/player-history', async () => import('../billing/player-history'));
-vi.mock('@/components/player-history/player-history-view', () => ({ PlayerHistoryView: ({ games }: { games: { opp: { name: string } }[] }) => React.createElement('div', { 'data-history': true }, games.map((g) => g.opp.name).join()) }));
+vi.mock('@/components/player-history/player-history-view', () => ({ PlayerHistoryView: ({ games }: { games: { opp: { name: string } }[] }) => React.createElement('div', { 'data-history': true }, games.map((g) => g.opp.name).join()), PlayerHistorySummary: () => null }));
 vi.mock('@/components/player-history/player-insights', () => ({ PlayerInsights: () => React.createElement('div', { 'data-insights': true }, 'Desempenho completo') }));
 vi.mock('@/components/ui/spinner', () => ({ PageSpinner: () => null }));
 vi.mock('@/components/ui/share-button', () => ({ ShareButton: () => null }));

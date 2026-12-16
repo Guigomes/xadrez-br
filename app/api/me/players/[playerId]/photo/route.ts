@@ -42,7 +42,8 @@ async function savePermissions(admin: AdminClient, playerId: string, userId: str
     show_on_profile: permissions.showOnProfile,
     updated_by: userId,
     updated_at: new Date().toISOString(),
-    ...(photoUpdatedAt ? { photo_updated_at: photoUpdatedAt } : {}),
+    // Foto enviada para o próprio jogador passa a valer no lugar da que veio de uma ficha.
+    ...(photoUpdatedAt ? { photo_updated_at: photoUpdatedAt, source_account_player_id: null } : {}),
   }, { onConflict: 'player_id' });
   return !error;
 }
