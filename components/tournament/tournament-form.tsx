@@ -185,6 +185,7 @@ interface Props {
 
 export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false, hidePremium = false, children }: Props) {
   const entitlements = useEntitlements();
+  const showPremium = BILLING_UI_VISIBLE && !hidePremium && (defaultValues?.mode ?? 'native') === 'native';
   const lacksOnlinePayment = !entitlements.isLoading && !entitlements.can('registration.payment');
   const normalizedDefaults = stripNulls(defaultValues);
   normalizedDefaults.checkin_opens_at = toLocalDateTime(normalizedDefaults.checkin_opens_at);
@@ -304,6 +305,8 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       onSubmit={handleSubmit((values) => {
         const payload: TournamentFormValues = {
           ...values,
+          // O campo oculto ou travado não altera o estado Premium já gravado.
+          is_premium: showPremium && !defaultValues?.is_premium ? values.is_premium : undefined,
           city: values.city?.trim() || null,
           state: values.state || null,
           organizer_name: values.organizer_name?.trim() || null,
@@ -662,7 +665,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       </div>
 
       {/* Premium: escolhido aqui ou depois (upgrade); nunca volta ao padrão. Só torneio nativo. */}
-      {BILLING_UI_VISIBLE && !hidePremium && (defaultValues?.mode ?? 'native') === 'native' && (
+      {showPremium && (
         <div className="card p-5" data-tour="premium">
           <label className="flex cursor-pointer items-start gap-3">
             <input

@@ -54,6 +54,34 @@ describe('berger round-robin', () => {
     for (const d of diff.values()) expect(Math.abs(d)).toBeLessThanOrEqual(1);
   });
 
+  // Tabelas de Berger da FIDE (Handbook C.05, Anexo 1). Brancas à esquerda.
+  const fideTables: Record<number, string[][]> = {
+    4: [['1-4', '2-3'], ['4-3', '1-2'], ['2-4', '3-1']],
+    6: [
+      ['1-6', '2-5', '3-4'],
+      ['6-4', '5-3', '1-2'],
+      ['2-6', '3-1', '4-5'],
+      ['6-5', '1-4', '2-3'],
+      ['3-6', '4-2', '5-1'],
+    ],
+    8: [
+      ['1-8', '2-7', '3-6', '4-5'],
+      ['8-5', '6-4', '7-3', '1-2'],
+      ['2-8', '3-1', '4-7', '5-6'],
+      ['8-6', '7-5', '1-4', '2-3'],
+      ['3-8', '4-2', '5-1', '6-7'],
+      ['8-7', '1-6', '2-5', '3-4'],
+      ['4-8', '5-3', '6-2', '7-1'],
+    ],
+  };
+
+  it.each([4, 6, 8])('segue a tabela de Berger da FIDE, com cores (n=%i)', (n) => {
+    fideTables[n].forEach((expected, i) => {
+      const got = bergerRoundPairs(n, i + 1).map((p) => `${p.white}-${p.black}`);
+      expect(new Set(got)).toEqual(new Set(expected));
+    });
+  });
+
   it('rejeita rodada fora do intervalo', () => {
     expect(() => bergerRoundPairs(4, 0)).toThrow();
     expect(() => bergerRoundPairs(4, 4)).toThrow();

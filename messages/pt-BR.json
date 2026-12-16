@@ -7,7 +7,7 @@
     "agenda": "Agenda",
     "series": "Festivais",
     "players": "Enxadristas",
-    "guide": "Guia",
+    "guide": "Artigos",
     "plans": "Planos",
     "history": "Histórico",
     "news": "Notícias",
@@ -16,9 +16,12 @@
     "menu": "Menu"
   },
   "account": {
-    "myAccount": "Minha conta",
     "myArea": "Minha área",
-    "settings": "Minha conta",
+    "settings": "Preferências",
+    "myTournaments": "Meus torneios",
+    "teacherArea": "Área do professor",
+    "messages": "Mensagens",
+    "unreadMessages": "{count, plural, one {Mensagens: # não lida} other {Mensagens: # não lidas}}",
     "organizerPanel": "Painel do organizador",
     "signOut": "Sair"
   },
@@ -31,6 +34,6 @@
     "terms": "Termos",
     "contact": "Contato",
     "about": "Sobre",
-    "guide": "Guia"
+    "guide": "Artigos"
   }
 }

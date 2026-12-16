@@ -4,9 +4,11 @@ import { routing, stripLocale, getLocalePrefix } from '@/i18n/routing';
 import { resolveLocale } from '@/i18n/detect';
 import { updateSession } from '@/lib/supabase/middleware';
 import { toPortuguesePath } from '@/lib/routing/legacy-paths';
+import { hasPublishedNewsSlug } from '@/lib/routing/news-status';
 import { isLoginAllowed, loginAllowlist, LOGIN_BLOCKED_MESSAGE } from '@/lib/auth/login-allowlist';
 
 const intlMiddleware = createIntlMiddleware(routing);
+const intlNewsMiddleware = createIntlMiddleware({ ...routing, alternateLinks: false, localeCookie: false });
 const GUIA_SLUGS = new Set((process.env.GUIA_SLUGS ?? '').split(',').filter(Boolean));
 const LOCALE_COOKIE = 'NEXT_LOCALE';
 const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -32,6 +34,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL('/pt-BR/guia-inexistente', request.url));
   }
 
+  // O loading do layout pode mandar 200 antes do notFound() de uma notícia dinâmica.
+  const newsMatch = /^\/noticias\/([^/]+)\/?$/.exec(stripLocale(pathname));
+  if (newsMatch && (request.method === 'GET' || request.method === 'HEAD')
+    && await hasPublishedNewsSlug(newsMatch[1]) === false) {
+    const locale = getLocalePrefix(pathname) || '/pt-BR';
+    return NextResponse.rewrite(new URL(`${locale}/noticia-inexistente`, request.url), {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' },
+    });
+  }
+
   // 0. URLs antigas em inglês (/torneios/x/rounds, /admin/tournaments/...) viraram
   // português — redireciona para a nova mantendo idioma e query, para link
   // compartilhado, QR code e notificação já enviada não quebrarem.
@@ -45,6 +58,7 @@ export async function middleware(request: NextRequest) {
   const hasLocalePrefix = routing.locales.some(
     (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`)
   );
+  const isNewsPage = /^\/noticias(?:\/|$)/.test(bareForLegacy);
 
   // 1. Decide o locale-alvo pra quem chegou SEM prefixo na URL. Cookie
   // (escolha explícita, já feita antes) tem prioridade sobre geo/Accept-
@@ -54,7 +68,8 @@ export async function middleware(request: NextRequest) {
   // conferido no source da lib), então sem este bloco um cookie NEXT_LOCALE
   // já gravado seria ignorado pela lib e a pessoa veria pt-BR de novo.
   let localeCookieToConfirm: string | null = null;
-  if (!hasLocalePrefix) {
+  // A URL canônica de Notícias precisa abrir em português mesmo com cookie ou geo de outro idioma.
+  if (!hasLocalePrefix && !isNewsPage) {
     const cookieValue = request.cookies.get(LOCALE_COOKIE)?.value;
     const validCookie =
       cookieValue && (routing.locales as readonly string[]).includes(cookieValue)
@@ -85,7 +100,8 @@ export async function middleware(request: NextRequest) {
 
   // 2. next-intl: rewrite interno (sem prefixo -> pt-BR) ou passthrough
   // (prefixo /es|/en explícito, já bate um locale suportado).
-  const intlResponse = intlMiddleware(request);
+  // Notícias ainda são em português em todas as URLs; não anuncie traduções via Link.
+  const intlResponse = (isNewsPage ? intlNewsMiddleware : intlMiddleware)(request);
   if (localeCookieToConfirm) {
     intlResponse.cookies.set(LOCALE_COOKIE, localeCookieToConfirm, {
       path: '/',

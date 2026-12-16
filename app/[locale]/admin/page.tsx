@@ -90,7 +90,7 @@ export default async function AdminDashboard({
         .order('start_date', { ascending: false })
         .limit(50)
     : { data: null };
-  // Filtro de estado (mesmo cookie da tela inicial). "Nenhum torneio criado" e
+  // Filtro de estado (mesmo cookie da tela inicial). O aviso de lista vazia e
   // o tour de primeira vez continuam olhando a lista inteira.
   const mine = filterByState(tournaments ?? [], uf);
   const creatorIds = [...new Set((others ?? []).map((t) => t.created_by))];
@@ -171,9 +171,9 @@ export default async function AdminDashboard({
       {(!tournaments?.length) ? (
         <div className="card p-10 text-center">
           <p className="text-4xl mb-3">♟</p>
-          <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Nenhum torneio criado</p>
+          <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Você ainda não criou um torneio</p>
           {!atTournamentLimit && <p className="text-sm text-gray-500 dark:text-gray-400">
-            Use &quot;Novo torneio&quot;, acima, para criar o primeiro.
+            Quando quiser começar, escolha “Novo torneio”.
           </p>}
         </div>
       ) : mine.length === 0 ? (

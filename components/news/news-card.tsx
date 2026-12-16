@@ -17,6 +17,7 @@ export function NewsCard({ news }: { news: NewsCardData }) {
   return (
     <Link
       href={`/noticias/${news.slug}`}
+      prefetch={false}
       className="card overflow-hidden flex flex-col transition-colors hover:border-gray-300 dark:hover:border-gray-600"
     >
       {cover ? (

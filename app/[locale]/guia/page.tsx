@@ -4,8 +4,10 @@ import { Badge } from '@/components/ui/badge';
 import { getSessionProfile } from '@/lib/data/session';
 import { listArticles } from '@/lib/guia';
 
+const title = 'Artigos de xadrez';
+
 export const metadata: Metadata = {
-  title: 'Guia do xadrez de torneio',
+  title,
   description:
     'Como funcionam torneios de xadrez: sistema suíço, desempates, rating CBX e FIDE, ritmos, regras na mesa e dicas ' +
     'para pais, jogadores e organizadores.',
@@ -18,7 +20,7 @@ export default async function GuiaListPage() {
 
   return (
     <div className="container-app max-w-3xl py-8">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Guia do xadrez de torneio</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{title}</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         Regras, formatos e dicas para quem joga, acompanha ou organiza torneios de xadrez.
       </p>

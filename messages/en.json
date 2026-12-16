@@ -7,7 +7,7 @@
     "agenda": "Schedule",
     "series": "Festivals",
     "players": "Players",
-    "guide": "Guide",
+    "guide": "Articles",
     "plans": "Plans",
     "history": "History",
     "news": "News",
@@ -16,9 +16,12 @@
     "menu": "Menu"
   },
   "account": {
-    "myAccount": "My account",
     "myArea": "My dashboard",
-    "settings": "Settings",
+    "settings": "Preferences",
+    "myTournaments": "My tournaments",
+    "teacherArea": "Teacher dashboard",
+    "messages": "Messages",
+    "unreadMessages": "{count, plural, one {Messages: # unread} other {Messages: # unread}}",
     "organizerPanel": "Organizer dashboard",
     "signOut": "Sign out"
   },
@@ -31,6 +34,6 @@
     "terms": "Terms",
     "contact": "Contact",
     "about": "About",
-    "guide": "Guide"
+    "guide": "Articles"
   }
 }

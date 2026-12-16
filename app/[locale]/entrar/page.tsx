@@ -2,9 +2,11 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useRouter, Link } from '@/i18n/navigation';
+import { useLocale } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { useSignIn, useSignUp, useSignInWithGoogle, useSignOut } from '@/lib/hooks/use-auth';
 import { LOGIN_BLOCKED_MESSAGE } from '@/lib/auth/login-allowlist';
+import { loginContinuationPath } from '@/lib/auth/login-destination';
 import { canSignUp, BETA_SIGNUP_MESSAGE } from '@/lib/auth/beta';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -23,17 +25,6 @@ function nextPath(): string | null {
   if (typeof window === 'undefined') return null;
   const next = new URLSearchParams(window.location.search).get('next');
   return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
-}
-
-/** Depois do login: volta ao ?next (recarregando, já com a sessão) ou vai ao painel. */
-function goAfterLogin(router: ReturnType<typeof useRouter>) {
-  const next = nextPath();
-  if (next) {
-    window.location.assign(next);
-    return;
-  }
-  router.push('/admin');
-  router.refresh();
 }
 
 /**
@@ -59,7 +50,7 @@ function BlockedNotice() {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
+  const locale = useLocale();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [emailRequested, setEmailRequested] = useState(false);
@@ -81,7 +72,11 @@ export default function LoginPage() {
 
   const signIn = useSignIn();
   const signUp = useSignUp();
-  const signInWithGoogle = useSignInWithGoogle();
+  const signInWithGoogle = useSignInWithGoogle(locale);
+
+  function goAfterLogin() {
+    window.location.replace(loginContinuationPath({ next: nextPath(), locale }));
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,7 +84,7 @@ export default function LoginPage() {
     try {
       if (mode === 'signin') {
         await signIn.mutateAsync({ email, password });
-        goAfterLogin(router);
+        goAfterLogin();
       } else {
         // Beta fechado: só a allowlist cria conta nova (lib/auth/beta.ts).
         if (!canSignUp(email)) {
@@ -101,8 +96,8 @@ export default function LoginPage() {
         setSuccess('Conta criada! Verifique seu email para confirmar o cadastro.');
         setMode('signin');
       }
-    } catch (err: any) {
-      setError(err.message ?? 'Erro ao processar. Tente novamente.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao processar. Tente novamente.');
     }
   }
 
@@ -113,8 +108,8 @@ export default function LoginPage() {
       // Não chega a resolver em caso de sucesso — signInWithOAuth já
       // navegou o browser pro Google. Erro (provider indisponível, etc.)
       // é o único caso que cai aqui de fato.
-    } catch (err: any) {
-      setError(err.message ?? 'Erro ao entrar com Google.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao entrar com Google.');
     }
   }
 
@@ -158,7 +153,7 @@ export default function LoginPage() {
           ) : (
             <>
               <GoogleSignInButton
-                onSuccess={() => goAfterLogin(router)}
+                onSuccess={goAfterLogin}
                 onError={setError}
                 onUnavailable={() => setGisUnavailable(true)}
               />

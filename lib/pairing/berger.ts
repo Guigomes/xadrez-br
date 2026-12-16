@@ -5,9 +5,11 @@
 // enfrenta folga naquela rodada. O agendamento é fixo (não depende de
 // resultados), derivado do número de largada (seed) de cada enxadrista.
 //
-// Método do círculo (equivalente às tabelas de Berger da FIDE): o slot n
-// fica fixo e os demais rotacionam a cada rodada. A cor do slot fixo alterna
-// por rodada, o que mantém o equilíbrio de cores ao longo do torneio.
+// Segue as tabelas de Berger da FIDE (Handbook C.05, Anexo 1), as mesmas
+// usadas pelo Swiss-Manager. Internamente usa o método do círculo (o slot n
+// fica fixo e os demais rotacionam) e reordena as rodadas para a ordem da
+// FIDE: a rodada FIDE r corresponde à rodada do círculo ((r-1)·n/2 mod (n-1))+1.
+// O slot fixo n joga de pretas nas rodadas ímpares e de brancas nas pares.
 
 export interface BergerPair {
   /** slot de largada (1..n) das brancas */
@@ -32,6 +34,16 @@ export function bergerRoundPairs(n: number, round: number): BergerPair[] {
   if (round < 1 || round > n - 1) {
     throw new Error(`bergerRoundPairs: rodada ${round} fora de 1..${n - 1}`);
   }
+  const circleRound = (((round - 1) * (n / 2)) % (n - 1)) + 1;
+  return circleRoundPairs(n, circleRound).map((p) => {
+    if (p.white !== n && p.black !== n) return p;
+    const other = p.white === n ? p.black : p.white;
+    return round % 2 === 1 ? { white: other, black: n } : { white: n, black: other };
+  });
+}
+
+/** Rodada `round` do método do círculo, na ordem de rotação (não é a ordem FIDE). */
+function circleRoundPairs(n: number, round: number): BergerPair[] {
   const r = round - 1;
   const m = n - 1; // slots que rotacionam (1..n-1); slot n é fixo
   const half = n / 2;

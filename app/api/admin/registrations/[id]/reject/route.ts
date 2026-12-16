@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { refundAsaasPayment } from '@/lib/asaas/client';
 import { sendUserNotification } from '@/lib/push';
-import { PLAYER_ACTIVITY_HREF } from '@/lib/account-interests';
 
 // Rejeita uma inscrição pendente. Se ela já tinha sido paga online
 // (migration 078), estorna na Asaas ANTES de marcar como rejeitada — dinheiro
@@ -83,7 +82,7 @@ export async function POST(
       await sendUserNotification(item.user_id, {
         title: 'Uma vaga foi liberada para você',
         body: tournament ? `Sua inscrição em ${tournament.name} saiu da lista de espera.` : 'Sua inscrição saiu da lista de espera.',
-        url: PLAYER_ACTIVITY_HREF,
+        url: tournament ? `/torneios/${tournament.slug}/inscricao` : '/minha-area/jogadores',
       });
     } catch (error) {
       console.error('[registrations/reject] push da lista de espera falhou:', error);

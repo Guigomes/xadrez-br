@@ -23,7 +23,7 @@ export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
 
   if (!user) return null;
   if (!invites?.length) {
-    return emptyText && invites ? <p className="text-sm text-gray-500 dark:text-gray-400">{emptyText}</p> : null;
+    return emptyText && invites ? <p className="card p-4 text-sm text-gray-600 dark:text-gray-400">{emptyText}</p> : null;
   }
 
   async function answer(staffId: string, accept: boolean) {
@@ -40,11 +40,11 @@ export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
   }
 
   return (
-    <section className="mb-6 space-y-3" aria-label="Convites para equipe">
+    <section className="space-y-3" aria-label="Convites para equipe">
       {invites.map((inv) => (
         <div
           key={inv.id}
-          className="card border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20"
+          className="card account-area-card p-4"
         >
           <p className="text-sm text-gray-900 dark:text-gray-100">
             <span className="font-semibold">{inv.invited_by_name ?? 'Um organizador'}</span>
@@ -61,6 +61,7 @@ export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
+              className="min-h-11"
               loading={busyId === inv.id && respond.variables?.accept === true}
               disabled={busyId !== null}
               onClick={() => answer(inv.id, true)}
@@ -69,6 +70,7 @@ export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
             </Button>
             <Button
               size="sm"
+              className="min-h-11"
               variant="ghost"
               loading={busyId === inv.id && respond.variables?.accept === false}
               disabled={busyId !== null}
@@ -79,7 +81,7 @@ export function StaffInvites({ emptyText }: { emptyText?: string } = {}) {
           </div>
         </div>
       ))}
-      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       {/* Some sozinho quando este aparelho já recebe os avisos da conta. */}
       <AccountPushToggle
         variant="prompt"

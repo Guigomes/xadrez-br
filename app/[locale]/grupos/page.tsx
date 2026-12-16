@@ -18,10 +18,35 @@ export const metadata: Metadata = {
 type GroupRow = GroupNode & { created_at: string; player_group_members: { count: number }[] };
 
 const groupOptions = [
-  { title: 'Escola', description: 'Reúna várias turmas de uma escola.' },
-  { title: 'Turma', description: 'Organize alunos que aprendem juntos.' },
-  { title: 'Particulares', description: 'Acompanhe seus alunos individuais.' },
+  { title: 'Escola', description: 'Reúna as turmas da escola onde você dá aula.' },
+  { title: 'Turma', description: 'Junte os alunos que aprendem juntos.' },
+  { title: 'Particulares', description: 'Reúna quem faz aulas particulares com você.' },
 ];
+
+function GroupLink({ id, name, details, standalone = false }: {
+  id: string;
+  name: string;
+  details: string;
+  standalone?: boolean;
+}) {
+  return (
+    <Link
+      href={`/grupos/${id}`}
+      className={`flex min-h-11 items-center justify-between gap-3 rounded-lg transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 active:bg-brand-100 dark:hover:bg-brand-950 dark:focus-visible:outline-brand-400 dark:active:bg-brand-900 ${standalone ? 'card account-area-card p-4' : 'px-3 py-2'}`}
+    >
+      <span className="min-w-0 break-words">
+        <span className="block font-medium text-gray-900 dark:text-gray-100">{name}</span>
+        <span className="block text-sm text-gray-600 dark:text-gray-400">{details}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-50 px-2 py-1 text-sm font-semibold text-brand-800 dark:bg-brand-950 dark:text-brand-300">
+        Abrir
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">
+          <path d="m8 5 5 5-5 5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </Link>
+  );
+}
 
 /**
  * Área do professor (docs/plano-perfil-professor.md). Tudo é grupo: Escola (reúne turmas),
@@ -36,7 +61,7 @@ export default async function GruposPage() {
         <AccountAreaHeader
           title="Área do professor"
           pose="classificacao"
-          description="Organize seus alunos e acompanhe partidas, rankings e anotações em um só lugar."
+          description="Dá aula de xadrez? Entre pra organizar suas turmas e acompanhar as partidas dos seus alunos."
         >
           <Link href="/entrar?next=/grupos" className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700">Entrar para criar um grupo</Link>
         </AccountAreaHeader>
@@ -74,8 +99,7 @@ export default async function GruposPage() {
         pose="classificacao"
         description={
           <>
-            Organize suas turmas e acompanhe a evolução dos seus alunos.
-            {studentCount ? <> Você tem <strong>{studentCount}</strong> {studentCount === 1 ? 'aluno cadastrado' : 'alunos cadastrados'}.</> : null}
+            {studentCount ? <>{groups.length ? 'Abra uma turma pra acompanhar seus alunos.' : 'Crie um grupo quando quiser reunir seus alunos.'} Você já cadastrou <strong>{studentCount}</strong> {studentCount === 1 ? 'aluno' : 'alunos'}.</> : 'Pode começar criando uma turma ou cadastrando um aluno.'}
             {BILLING_UI_VISIBLE && typeof limit === 'number' && (
               <> O plano gratuito permite acompanhar até <strong>{limit}</strong> aluno(s) somando os grupos.{' '}
                 <Link href="/planos" className="font-medium text-brand-600 underline dark:text-brand-400">Conhecer o plano Professor</Link>
@@ -93,9 +117,9 @@ export default async function GruposPage() {
       {profile && !profile.teacher_terms_accepted_at && <TeacherTermsNotice />}
 
       {groups.length === 0 ? (
-        <section className="card border-l-4 border-l-brand-500 p-4 shadow-sm sm:p-5 dark:border-l-brand-500" aria-labelledby="first-group">
-          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Crie seu primeiro grupo</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Em “Novo grupo”, escolha o formato que combina com suas aulas.</p>
+        <section className="card account-area-card p-4 sm:p-5" aria-labelledby="first-group">
+          <h2 id="first-group" className="font-semibold text-gray-900 dark:text-gray-100">Como você quer reunir seus alunos?</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Use “Novo grupo” e escolha a opção que faz mais sentido pra você.</p>
           <dl className="mt-4 grid gap-2 sm:grid-cols-3">
             {groupOptions.map(({ title, description }) => (
               <div key={title} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800/70">
@@ -108,7 +132,7 @@ export default async function GruposPage() {
       ) : (
         <div className="space-y-6">
           {tree.schools.map(({ school, classes }) => (
-            <section key={school.id} className="card p-4 sm:p-5">
+            <section key={school.id} className="card account-area-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <Link href={`/grupos/${school.id}`} className="group">
                   <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Escola</span>
@@ -124,10 +148,7 @@ export default async function GruposPage() {
                 <ul className="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
                   {classes.map((g) => (
                     <li key={g.id}>
-                      <Link href={`/grupos/${g.id}`} className="flex min-h-11 items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-900">
-                        <span className="font-medium text-gray-900 dark:text-gray-100">{g.name}</span>
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{studentsLabel(g.members)}</span>
-                      </Link>
+                      <GroupLink id={g.id} name={g.name} details={studentsLabel(g.members)} />
                     </li>
                   ))}
                 </ul>
@@ -141,10 +162,7 @@ export default async function GruposPage() {
               <ul className="space-y-2">
                 {tree.loose.map((g) => (
                   <li key={g.id}>
-                    <Link href={`/grupos/${g.id}`} className="card flex min-h-11 items-center justify-between gap-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-900">
-                      <span className="font-medium text-gray-900 dark:text-gray-100">{g.name}</span>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">{GROUP_KIND_LABEL[g.kind as GroupKind]} · {studentsLabel(g.members)}</span>
-                    </Link>
+                    <GroupLink id={g.id} name={g.name} details={`${GROUP_KIND_LABEL[g.kind as GroupKind]} · ${studentsLabel(g.members)}`} standalone />
                   </li>
                 ))}
               </ul>

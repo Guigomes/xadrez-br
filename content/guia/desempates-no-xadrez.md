@@ -1,8 +1,8 @@
 ---
 title: "Desempates no xadrez: Buchholz, Sonneborn-Berger e outros"
 description: Por que dois jogadores com os mesmos pontos ficam em posições diferentes? Veja como funcionam Buchholz, Sonneborn-Berger, confronto direto e vitórias.
-updated: 2026-12-12
-draft: true
+updated: 2026-12-15
+draft: false
 order: 2
 ---
 
@@ -32,6 +32,12 @@ Repare que o Buchholz depende do desempenho dos seus adversários **até a últi
 ### Buchholz com corte (Cut 1)
 
 Uma variação muito usada é o **Buchholz Cut 1**: faz-se a mesma soma, mas descartando o adversário com a menor pontuação. Isso reduz o peso de um único adversário muito fraco ou de uma rodada atípica. Existem também o Cut 2 (descarta os dois piores) e a **Mediana** (descarta o melhor e o pior).
+
+### Na prática: três jogadores com 4 pontos em Corumbá
+
+Na Taça Rosildo Barcelos de 2026, José Daniel Gemy, Ariel Martínez e Leonardo Neves terminaram com 4 pontos em 5 rodadas. O confronto direto não separou os três. No critério seguinte, o **Buchholz com corte de dois**, Gemy teve 11,5, Martínez 10,5 e Neves 9,5. Foi essa coluna que decidiu o pódio, não o número de vitórias: Neves venceu quatro partidas, uma a mais que o campeão.
+
+Compare a [classificação oficial](https://s1.chess-results.com/tnr1523058.aspx?lan=10&art=1) com o [resumo do torneio no Gambito](/noticias/resumo-grand-tour-ms-aberto-corumba-ms-20261113).
 
 ## Sonneborn-Berger
 

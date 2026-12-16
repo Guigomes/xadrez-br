@@ -6,7 +6,8 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { CbxLookupHint } from '@/components/player/cbx-lookup-hint';
 import { useCbxLookup } from '@/lib/hooks/use-cbx-lookup';
-import { useParticipantNameSearch, type ParticipantNameMatch } from '@/lib/hooks/use-player';
+import { useParticipantNameSearch } from '@/lib/hooks/use-player';
+import { studentSuggestions, type GroupStudents, type StudentSuggestion } from '@/lib/teacher/student-suggestions';
 import { BR_STATES } from '@/lib/utils/chess';
 import type { AccountPlayer, AccountPlayerRelation } from '@/lib/account-players';
 
@@ -42,16 +43,18 @@ interface Props {
   defaultRelation?: AccountPlayerRelation;
   /** Rota que cria a ficha (padrão: /api/me/account-players). O grupo do professor cria e já inclui o aluno. */
   endpoint?: string;
+  /** Ao incluir em uma turma, também ofereça fichas já cadastradas nesta conta. */
+  groupStudents?: GroupStudents;
   onSaved: (player: AccountPlayer) => void;
   onCancel?: () => void;
 }
 
 /**
  * Formulário da ficha de um enxadrista da conta (Meus enxadristas). Digitar o ID CBX busca o
- * enxadrista e preenche o resto, como na inscrição. Aluno novo: o nome sugere enxadristas do
- * cadastro do Gambito.
+ * enxadrista e preenche o resto. Para incluir em uma turma, o nome sugere fichas da conta
+ * e enxadristas do cadastro do Gambito.
  */
-export function AccountPlayerForm({ player = null, defaultRelation = 'other', endpoint, onSaved, onCancel }: Props) {
+export function AccountPlayerForm({ player = null, defaultRelation = 'other', endpoint, groupStudents, onSaved, onCancel }: Props) {
   // Sem a pergunta "Eu mesmo / sob minha responsabilidade" (não mudava nada): ficha nova é 'other';
   // a que já é 'self' continua assim ao editar.
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, defaultRelation));
@@ -63,17 +66,19 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
   const yearInput = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
-  // Aluno novo: digitar o nome (3 letras ou mais) sugere enxadristas do cadastro do Gambito
-  // (só a base do site, nada de CBX/FIDE). Escolher um preenche a ficha e já a liga ao cadastro.
+  // A busca por nome não consulta a CBX. Os alunos da conta aparecem junto aos resultados do Gambito.
   const suggest = !player && draft.relation === 'student';
-  const [picked, setPicked] = useState<ParticipantNameMatch | null>(null);
+  const [picked, setPicked] = useState<StudentSuggestion | null>(null);
   const [typedName, setTypedName] = useState('');
   const [debouncedName, setDebouncedName] = useState('');
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedName(typedName.trim()), 250);
     return () => clearTimeout(timer);
   }, [typedName]);
-  const { data: nameMatches } = useParticipantNameSearch(suggest && !picked && typedName.trim() === debouncedName ? debouncedName : '');
+  const searchName = suggest && !picked && typedName.trim() === debouncedName ? debouncedName : '';
+  const { data: nameMatches } = useParticipantNameSearch(searchName);
+  const suggestions = studentSuggestions(searchName, nameMatches ?? [], groupStudents);
+  const existing = picked?.source === 'account' ? picked.player : null;
 
   function changeName(value: string) {
     setTypedName(value);
@@ -86,10 +91,11 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
     set('full_name', value);
   }
 
-  function pick(found: ParticipantNameMatch) {
+  function pick(suggestion: StudentSuggestion) {
     if (invalidField === 'full_name') setInvalidField(null);
-    setPicked(found);
+    setPicked(suggestion);
     setTypedName('');
+    const found = suggestion.player;
     setDraft((d) => ({
       ...d,
       full_name: found.full_name,
@@ -105,6 +111,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
 
   const cbxLookup = useCbxLookup(draft.cbx_id, (found) => {
     if (invalidField === 'full_name') setInvalidField(null);
+    setTypedName('');
     setDraft((d) => ({
       ...d,
       full_name: found.full_name,
@@ -116,7 +123,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
       federation: found.federation ?? d.federation,
       fide_id: found.fide_id ?? d.fide_id,
     }));
-  }, { initialId: player?.cbx_id ?? '' });
+  }, { initialId: player?.cbx_id ?? '', enabled: !picked });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,7 +134,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
       return;
     }
     const year = draft.birth_year ? Number(draft.birth_year) : null;
-    if (year !== null && (!/^\d{4}$/.test(draft.birth_year) || year < 1900 || year > new Date().getFullYear())) {
+    if (!existing && year !== null && (!/^\d{4}$/.test(draft.birth_year) || year < 1900 || year > new Date().getFullYear())) {
       setInvalidField('birth_year');
       yearInput.current?.focus();
       return;
@@ -147,14 +154,21 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
         cbx_id: draft.cbx_id.trim() || null,
         fide_id: draft.fide_id.trim() || null,
       };
+      let payload: object = body;
+      if (endpoint && !player) {
+        payload = existing ? { accountPlayerId: existing.id } : {
+          student: body,
+          ...(picked?.source === 'gambito' ? { playerId: picked.player.id } : {}),
+        };
+      }
       const res = await fetch(player ? `/api/me/account-players/${player.id}` : endpoint ?? '/api/me/account-players', {
         method: player ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(endpoint && !player ? { student: body, ...(picked ? { playerId: picked.id } : {}) } : body),
+        body: JSON.stringify(payload),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o enxadrista.');
-      onSaved(json.player as AccountPlayer);
+      onSaved(existing ?? (json.player as AccountPlayer));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar o enxadrista.');
     } finally {
@@ -169,6 +183,7 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
           className="aria-[invalid=true]:border-red-500"
           aria-invalid={invalidField === 'full_name' || undefined}
           aria-describedby={invalidField === 'full_name' ? `${fieldId}-name-error` : undefined}
+          placeholder={groupStudents ? 'Digite o nome do aluno' : undefined}
           onChange={(e) => {
             if (invalidField === 'full_name') setInvalidField(null);
             if (suggest) changeName(e.target.value); else set('full_name', e.target.value);
@@ -176,33 +191,41 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
         {invalidField === 'full_name' && (
           <p id={`${fieldId}-name-error`} role="alert" className="text-sm text-red-700 dark:text-red-400">Informe o nome do enxadrista.</p>
         )}
-        {suggest && picked && (
-          <p className="text-xs text-green-700 dark:text-green-400">Ligado ao cadastro do Gambito. Volte a digitar o nome para cadastrar outra pessoa.</p>
+        {picked && (
+          <p className="text-xs text-green-700 dark:text-green-400">{existing ? 'Aluno já cadastrado na sua conta.' : 'Dados do cadastro do Gambito.'}</p>
         )}
-        {suggest && !picked && !!nameMatches?.length && (
-          <ul aria-label="Enxadristas encontrados no Gambito" className="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-700">
-            {nameMatches.map((found) => (
-              <li key={found.id}>
-                <button type="button" onClick={() => pick(found)}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50 dark:hover:bg-gray-800 dark:focus-visible:bg-gray-800">
-                  <span className="block font-medium text-gray-900 dark:text-gray-100">{found.full_name}</span>
-                  {(found.birth_year || found.state || found.cbx_id || found.fide_id) && (
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">
-                      {[found.birth_year, found.state, found.cbx_id && `CBX ${found.cbx_id}`, found.fide_id && `FIDE ${found.fide_id}`].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
+        {suggestions.length > 0 && (
+          <ul aria-label="Sugestões de alunos" className="max-h-56 overflow-y-auto divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-700">
+            {suggestions.map((suggestion) => {
+              const found = suggestion.player;
+              const label = suggestion.alreadyInGroup ? 'Já está no grupo' : suggestion.source === 'account' ? 'Da sua conta' : undefined;
+              const details = [label, found.birth_year, found.state, found.cbx_id && `CBX ${found.cbx_id}`, found.fide_id && `FIDE ${found.fide_id}`].filter(Boolean).join(' · ');
+              return (
+                <li key={`${suggestion.source}:${found.id}`}>
+                  <button type="button" disabled={suggestion.alreadyInGroup || saving} onClick={() => pick(suggestion)}
+                    className="min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-gray-50 disabled:opacity-60 dark:hover:bg-gray-800 dark:focus-visible:bg-gray-800">
+                    <span className="block font-medium text-gray-900 dark:text-gray-100">{found.full_name}</span>
+                    {details && <span className="block text-xs text-gray-500 dark:text-gray-400">{details}</span>}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
+      {!existing && <>
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">IDs de federação (opcionais)</legend>
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="min-w-0">
-            <Input id={`${fieldId}-cbx`} label="ID CBX" inputMode="numeric" value={draft.cbx_id} onChange={(e) => set('cbx_id', e.target.value.replace(/\D/g, ''))} />
-            <CbxLookupHint lookup={cbxLookup} />
+            <Input id={`${fieldId}-cbx`} label="ID CBX" inputMode="numeric" value={draft.cbx_id} onChange={(e) => {
+              const cbxId = e.target.value.replace(/\D/g, '');
+              if (picked && cbxId !== draft.cbx_id) {
+                setPicked(null);
+                setDraft((d) => ({ ...toDraft(null, d.relation), cbx_id: cbxId, club_or_school: d.club_or_school }));
+              } else set('cbx_id', cbxId);
+            }} />
+            <CbxLookupHint lookup={cbxLookup} compact />
           </div>
           <Input id={`${fieldId}-fide`} label="ID FIDE" inputMode="numeric" value={draft.fide_id} onChange={(e) => set('fide_id', e.target.value.replace(/\D/g, ''))} />
         </div>
@@ -243,9 +266,10 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
           ? 'Os dados do aluno ficam só na sua conta. Com o ID CBX ou FIDE, as partidas dele aparecem no painel do grupo.'
           : 'Os dados ficam só na sua conta e servem para preencher as inscrições. Com o ID CBX ou FIDE, o histórico do enxadrista aparece na sua área.'}
       </p>
+      </>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="min-h-11" loading={saving}>{player ? 'Salvar' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar enxadrista'}</Button>
+        <Button type="submit" className="min-h-11" loading={saving}>{player ? 'Salvar' : groupStudents ? 'Incluir aluno' : draft.relation === 'student' ? 'Cadastrar aluno' : 'Cadastrar enxadrista'}</Button>
         {onCancel && <Button type="button" className="min-h-11" variant="secondary" onClick={onCancel}>Cancelar</Button>}
       </div>
     </form>

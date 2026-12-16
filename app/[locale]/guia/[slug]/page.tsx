@@ -69,12 +69,12 @@ export default async function GuiaArticlePage({ params }: Props) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       )}
       <Link href="/guia" className="text-sm text-brand-600 dark:text-brand-400 hover:underline">
-        ← Todos os artigos do guia
+        ← Todos os artigos
       </Link>
 
       <article className="mx-auto mt-4 max-w-2xl">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Badge className="bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">Guia</Badge>
+          <Badge className="bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">Artigo</Badge>
           {article.draft && (
             <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Rascunho</Badge>
           )}

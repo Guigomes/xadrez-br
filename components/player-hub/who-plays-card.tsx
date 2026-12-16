@@ -10,7 +10,7 @@ const DISMISS_KEY = 'gambito:who-plays-dismissed';
  * Boas-vindas de quem ainda não cadastrou nenhum enxadrista na conta: um botão leva ao
  * cadastro (lá se escolhe você ou outra pessoa). Para quem ainda não ligou a área do
  * professor, oferece também essa opção. O × esconde neste navegador; tudo continua em
- * Meus enxadristas e em Minha conta.
+ * Meus enxadristas e na Área do professor.
  */
 export function WhoPlaysCard({ showTeacher = false }: { showTeacher?: boolean }) {
   const [hidden, setHidden] = useState(true);
@@ -38,7 +38,7 @@ export function WhoPlaysCard({ showTeacher = false }: { showTeacher?: boolean })
           <p className="mt-4 border-t border-brand-200 pt-3 text-sm text-gray-700 dark:border-brand-900 dark:text-gray-300">
             <span className="font-semibold text-gray-900 dark:text-gray-100">Dá aula de xadrez?</span>{' '}
             Ligue a área do professor para organizar suas turmas e inscrever os alunos de uma vez.{' '}
-            <Link href="/conta#professor" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">Ligar a área do professor →</Link>
+            <Link href="/grupos" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">Ligar a área do professor →</Link>
           </p>
         )}
       </div>

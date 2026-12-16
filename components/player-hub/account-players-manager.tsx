@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
+import { AccountAreaHeader } from '@/components/player-hub/account-area-header';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
 import { relationLabel, sortAccountPlayers, type AccountPlayer } from '@/lib/account-players';
 
@@ -41,31 +42,41 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <AccountAreaHeader
+        title="Meus enxadristas"
+        description="Deixe suas fichas à mão. Na próxima inscrição, é só escolher quem vai jogar."
+      >
+        {editing !== 'new' && (
+          <Button className="min-h-11" onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
+        )}
+      </AccountAreaHeader>
+
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
 
-      {editing === 'new' ? (
-        <div className="card p-4 sm:p-5">
+      {editing === 'new' && (
+        <div className="card account-area-card p-4 sm:p-5">
           <h2 className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Novo enxadrista</h2>
           <AccountPlayerForm onSaved={saved} onCancel={() => setEditing(null)} />
         </div>
-      ) : (
-        <Button className="min-h-11" onClick={() => setEditing('new')}>+ Cadastrar enxadrista</Button>
       )}
 
       {players.length === 0 && editing !== 'new' && (
-        <p className="card p-5 text-sm text-gray-500 dark:text-gray-400">Nenhum enxadrista cadastrado ainda.</p>
+        <section className="card account-area-card p-4 sm:p-5">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Quem vai jogar?</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Comece cadastrando você ou alguém que você inscreve em torneios.</p>
+        </section>
       )}
 
       {players.map((p) => (
-        <article key={p.id} className="card p-4 sm:p-5">
+        <article key={p.id} className="card account-area-card p-4 sm:p-5">
           {editing === p.id ? (
             <AccountPlayerForm player={p} onSaved={saved} onCancel={() => setEditing(null)} />
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="break-words font-semibold text-gray-900 dark:text-gray-100">{p.full_name}</h3>
+                  <h2 className="break-words font-semibold text-gray-900 dark:text-gray-100">{p.full_name}</h2>
                   {/* Só fichas antigas marcadas como "eu" levam selo; o cadastro não pergunta mais. */}
                   {p.relation === 'self' && (
                     <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800 dark:bg-brand-900/50 dark:text-brand-200">{relationLabel(p.relation)}</span>
@@ -76,12 +87,15 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
                     p.cbx_id && `CBX ${p.cbx_id}`, p.fide_id && `FIDE ${p.fide_id}`].filter(Boolean).join(' · ') || 'Sem outros dados'}
                 </p>
                 {p.player_id && (
-                  <Link href={`/jogadores/${p.player_id}`} className="mt-1 inline-block text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
-                    Ver histórico →
+                  <Link href={`/jogadores/${p.player_id}`} aria-label={`Ver perfil de ${p.full_name}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
+                    Ver perfil <span aria-hidden="true">→</span>
                   </Link>
                 )}
+                {!p.player_id && (
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">O perfil aparece aqui quando a ficha é vinculada a um cadastro do Gambito.</p>
+                )}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex flex-wrap gap-2 sm:shrink-0">
                 <Button size="sm" className="max-sm:min-h-11" variant="secondary" onClick={() => setEditing(p.id)}>Editar</Button>
                 <Button size="sm" className="max-sm:min-h-11" variant="ghost" loading={removing === p.id} onClick={() => remove(p)}>Remover</Button>
               </div>

@@ -7,7 +7,7 @@
     "agenda": "Agenda",
     "series": "Festivales",
     "players": "Jugadores",
-    "guide": "Guía",
+    "guide": "Artículos",
     "plans": "Planes",
     "history": "Historial",
     "news": "Noticias",
@@ -16,9 +16,12 @@
     "menu": "Menú"
   },
   "account": {
-    "myAccount": "Mi cuenta",
     "myArea": "Mi área",
-    "settings": "Configuración",
+    "settings": "Preferencias",
+    "myTournaments": "Mis torneos",
+    "teacherArea": "Área del profesor",
+    "messages": "Mensajes",
+    "unreadMessages": "{count, plural, one {Mensajes: # sin leer} other {Mensajes: # sin leer}}",
     "organizerPanel": "Panel del organizador",
     "signOut": "Salir"
   },
@@ -31,6 +34,6 @@
     "terms": "Términos",
     "contact": "Contacto",
     "about": "Acerca de",
-    "guide": "Guía"
+    "guide": "Artículos"
   }
 }

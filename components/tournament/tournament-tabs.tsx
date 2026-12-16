@@ -4,6 +4,7 @@ import { usePathname, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
 import { useProfile } from '@/lib/hooks/use-auth';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import { TournamentTabIcon, type TournamentTabIconName } from './tournament-tab-icon';
 
 interface TournamentTabsProps {
@@ -112,6 +113,7 @@ export function TournamentTabs({ slug, roundsCount, currentRoundNumber, showStat
             >
               <TournamentTabIcon name={tab.icon} />
               {tab.label}
+              <LinkLoadingIndicator />
             </Link>
           );
         })}
@@ -133,6 +135,7 @@ export function TournamentTabs({ slug, roundsCount, currentRoundNumber, showStat
                 )}
               >
                 {label}
+                <LinkLoadingIndicator />
               </Link>
             );
           })}

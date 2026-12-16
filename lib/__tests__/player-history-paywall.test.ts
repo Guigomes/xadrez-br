@@ -58,11 +58,13 @@ describe('full history paywall', () => {
     expect($('a[href="/planos"]')).toHaveLength(1);
     expect($('[data-history],[data-insights]')).toHaveLength(0);
     expect($.text()).not.toContain('Adversário do histórico completo');
+    expect($.text()).not.toContain('Torneio antigo');
     expect(m.history).toHaveBeenCalledWith('player', false, 'viewer');
   });
   it('enables history only for the current authorized viewer', () => {
     m.allowed = true;
     const $ = render(); expect($('[data-history]')).toHaveLength(1);
+    expect($('#torneios li').toArray().map((item) => $(item).find('a p').first().text())).toEqual(['Torneio público', 'Torneio antigo']);
     expect($.text()).toContain('Adversário do histórico completo');
     expect(m.history).toHaveBeenCalledWith('player', true, 'viewer');
     expect($('a[href="/planos"]')).toHaveLength(0);

@@ -2,7 +2,7 @@
 title: "Primeiro torneio de xadrez do seu filho: guia para pais"
 description: O que levar, como funciona o dia, como ler o emparceiramento e como apoiar seu filho antes, durante e depois das partidas no primeiro torneio de xadrez.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 4
 ---
 

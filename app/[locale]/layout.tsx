@@ -68,8 +68,8 @@ export async function generateMetadata({
     title: { default: name, template: `%s | ${name}` },
     description: 'Crie e gerencie torneios de xadrez: inscrição online, emparceiramento automático, classificação por categoria e página pública ao vivo.',
     icons: {
-      icon: '/favicon.ico',
-      apple: '/icons/icon-192x192.png',
+      icon: '/favicon.ico?v=mascote',
+      apple: '/icons/icon-192x192.png?v=mascote',
     },
     appleWebApp: {
       capable: true,

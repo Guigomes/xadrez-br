@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { NEWS_COVERS_BUCKET } from '@/lib/utils/news';
+import { fetchPublicNewsList, type NewsFilter } from '@/lib/data/public-news';
 import type { News, NewsScope } from '@/types/database';
 import type { NewsCardData } from '@/components/news/news-card';
 
@@ -15,42 +16,12 @@ export const newsKeys = {
   detail: (id: string) => [...newsKeys.all, 'detail', id] as const,
 };
 
-export interface NewsFilter {
-  /** 'all' = sem filtro de abrangência. */
-  scope: NewsScope | 'all';
-  /** UF — só usada quando scope='state'. */
-  state: string | null;
-}
-
-const LIST_LIMIT = 20;
-
-/**
- * Lista pública — a RLS (news_select_public, migration 059) já esconde
- * rascunho, então não precisa filtrar status aqui.
- */
-export function useNewsList(filter: NewsFilter) {
+export function useNewsList(filter: NewsFilter, initialNews?: NewsCardData[]) {
   return useQuery({
     queryKey: newsKeys.public(filter.scope, filter.state),
     staleTime: 30_000,
-    queryFn: async (): Promise<NewsCardData[]> => {
-      // Só as colunas que NewsCard usa — a lista pode ter até 20 itens, cada
-      // um carregando body_md inteiro à toa se pedisse a notícia completa.
-      let query = supabase
-        .from('news')
-        .select('id, slug, cover_path, cover_alt, scope, state, published_at, title, summary')
-        .order('published_at', { ascending: false })
-        .limit(LIST_LIMIT);
-
-      if (filter.scope !== 'all') query = query.eq('scope', filter.scope);
-      if (filter.scope === 'state' && filter.state) query = query.eq('state', filter.state);
-
-      const { data, error } = await query;
-      if (error) throw error;
-      // `scope` é `text` no banco (o CHECK que restringe os valores não vira
-      // union type na geração automática) — a app é que sabe que só grava um
-      // dos valores de NewsScope. Mesmo cast no ponto abaixo.
-      return (data ?? []) as NewsCardData[];
-    },
+    initialData: filter.scope === 'all' && !filter.state ? initialNews : undefined,
+    queryFn: () => fetchPublicNewsList(supabase, filter),
   });
 }
 

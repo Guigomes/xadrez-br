@@ -10,7 +10,7 @@ import { loginByEmail } from './utils/auth';
  * 2. /grupos: cria a escola (grupo do tipo Escola), a "Turma A" dentro dela e "Particulares";
  *    a escola não aceita aluno direto.
  * 3. Turma A: três alunos novos (fichas). Particulares: inclui um aluno já cadastrado
- *    ("Meus alunos"), um enxadrista do cadastro do site ("Buscar no cadastro") e uma anotação.
+ *    e um enxadrista do cadastro do site pelo campo de nome de "Incluir aluno", e o modal de remoção.
  * 4. /grupos/alunos (Meus alunos): busca, filtro por grupo, editar ficha, incluir em grupo e
  *    tirar de grupo.
  * 5. Torneio de outro organizador: "Inscrever alunos" da Turma A em lote (classificação pelo
@@ -131,16 +131,28 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
     await test.step('Turma A: alunos novos', async () => {
       await page.goto(`/grupos/${groupIds[TURMA]}`);
       await expect(page.getByText(`Turma da ${SCHOOL}`)).toBeVisible({ timeout: 180_000 });
-      await expect(page.getByRole('tab', { name: 'Novo aluno' })).toHaveAttribute('aria-selected', 'true');
-      for (const s of STUDENTS) {
-        await page.getByLabel('Nome completo *').fill(s.name);
-        await page.getByLabel('Ano de nascimento').fill(String(s.year));
-        await page.getByLabel('Sexo').selectOption(s.sex);
-        await page.getByLabel('UF', { exact: true }).selectOption('MS');
-        await page.getByRole('button', { name: 'Cadastrar aluno' }).click();
-        await expect(page.getByText(`✓ ${s.name} entrou no grupo.`)).toBeVisible({ timeout: 180_000 });
-      }
+      const dialog = page.getByRole('dialog', { name: 'Incluir aluno' });
       const memberList = page.getByRole('list', { name: 'Alunos do grupo' });
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText('Ainda não há alunos neste grupo.')).toBeVisible();
+      await page.route('**/api/players/cbx-lookup?id=123456', (route) => route.fulfill({
+        json: { source: 'cbx', full_name: 'Aluno da consulta CBX', birth_year: 2015, state: 'MS' },
+      }));
+      await page.getByRole('button', { name: 'Incluir aluno', exact: true }).click();
+      await dialog.getByLabel('ID CBX').fill('123456');
+      await expect(dialog.getByLabel('Nome completo *')).toHaveValue('Aluno da consulta CBX');
+      await expect(dialog.getByText('Encontrado na CBX pelo ID.')).toBeVisible();
+      await expect(dialog.getByText('Aluno da consulta CBX')).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Cancelar' }).click();
+      for (const s of STUDENTS) {
+        await page.getByRole('button', { name: 'Incluir aluno', exact: true }).click();
+        await dialog.getByLabel('Nome completo *').fill(s.name);
+        await dialog.getByLabel('Ano de nascimento').fill(String(s.year));
+        await dialog.getByLabel('Sexo').selectOption(s.sex);
+        await dialog.getByLabel('UF', { exact: true }).selectOption('MS');
+        await dialog.getByRole('button', { name: 'Incluir aluno', exact: true }).click();
+        await expect(memberList.getByText(s.name)).toBeVisible({ timeout: 180_000 });
+      }
       for (const s of STUDENTS) await expect(memberList.getByText(s.name)).toBeVisible();
       await expect(page.getByText('(sem histórico ainda)')).toHaveCount(3);
       const { data: fichas } = await admin.from('account_players').select('full_name, relation, birth_year').eq('user_id', teacher.id).order('full_name');
@@ -148,26 +160,54 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       await shot(page, '03-turma-a');
     });
 
-    // 4. Particulares: aluno já cadastrado, enxadrista do cadastro e anotação.
-    await test.step('Particulares: Meus alunos, cadastro e anotação', async () => {
+    // 4. Particulares: aluno já cadastrado, enxadrista do cadastro e confirmação de remoção.
+    await test.step('Particulares: inclusão e confirmação de remoção', async () => {
       await page.goto(`/grupos/${groupIds[PARTICULARES]}`);
-      await expect(page.getByRole('tab', { name: 'Meus alunos' })).toHaveAttribute('aria-selected', 'true');
-      const ana = page.locator('li', { hasText: STUDENTS[0].name });
-      await ana.getByRole('button', { name: 'Incluir' }).click();
-      await expect(ana.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
+      const dialog = page.getByRole('dialog', { name: 'Incluir aluno' });
+      const memberList = page.getByRole('list', { name: 'Alunos do grupo' });
+      const add = page.getByRole('button', { name: 'Incluir aluno', exact: true });
+      await add.click();
+      await dialog.getByLabel('Nome completo *').fill(STUDENTS[0].name);
+      await dialog.getByRole('button', { name: /Da sua conta/ }).click();
+      await expect(dialog.getByLabel('ID CBX')).toBeHidden();
+      await dialog.getByRole('button', { name: 'Incluir aluno', exact: true }).click();
+      await expect(memberList.getByText(STUDENTS[0].name)).toBeVisible({ timeout: 180_000 });
 
-      await page.getByRole('tab', { name: 'Buscar no cadastro' }).click();
-      await page.getByLabel('Buscar enxadrista').fill(REGISTRY_PLAYER);
-      const found = page.locator('li', { hasText: REGISTRY_PLAYER });
-      await found.getByRole('button', { name: 'Incluir' }).click();
-      await expect(found.getByRole('button', { name: 'No grupo' })).toBeVisible({ timeout: 180_000 });
+      await add.click();
+      await dialog.getByLabel('Nome completo *').fill(REGISTRY_PLAYER);
+      await dialog.getByRole('button', { name: new RegExp(REGISTRY_PLAYER) }).click();
+      await expect(dialog.getByLabel('Ano de nascimento')).toHaveValue('2015');
+      await dialog.getByRole('button', { name: 'Incluir aluno', exact: true }).click();
+      const profileLink = memberList.getByRole('link', { name: `Ver perfil de ${REGISTRY_PLAYER}` });
+      await expect(profileLink).toBeVisible({ timeout: 180_000 });
+      await expect(profileLink).toHaveText(/Ver perfil/);
+      await expect(profileLink).toHaveAttribute('href', /\/jogadores\//);
 
       const row = page.getByRole('list', { name: 'Alunos do grupo' }).getByRole('listitem').filter({ hasText: STUDENTS[0].name });
-      await row.getByRole('button', { name: 'Adicionar anotação' }).click();
-      await row.getByLabel('Anotação privada sobre o enxadrista').fill('Treinar finais de torre');
-      await row.getByRole('button', { name: 'Salvar' }).click();
-      await expect(row.getByRole('button', { name: 'Editar anotação' })).toContainText('Treinar finais de torre', { timeout: 180_000 });
-      await expect(page.getByRole('link', { name: REGISTRY_PLAYER })).toBeVisible();
+      await expect(row.getByRole('button', { name: /anotação/i })).toHaveCount(0);
+      const remove = row.getByRole('button', { name: `Remover ${STUDENTS[0].name} do grupo` });
+      const confirm = page.getByRole('dialog', { name: 'Remover aluno do grupo?' });
+      const memberEndpoint = `**/api/groups/${groupIds[PARTICULARES]}/members`;
+      let removeRequests = 0;
+      await page.route(memberEndpoint, async (route) => {
+        if (route.request().method() !== 'DELETE') return route.continue();
+        removeRequests++;
+        await route.fulfill({ status: 500, json: { error: 'Não foi possível remover.' } });
+      });
+      await remove.click();
+      await expect(confirm.getByText(STUDENTS[0].name, { exact: true })).toBeVisible();
+      await confirm.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(confirm).toBeHidden();
+      await expect(remove).toBeFocused();
+      expect(removeRequests).toBe(0);
+      await remove.click();
+      await confirm.getByRole('button', { name: 'Remover do grupo' }).click();
+      await expect(confirm.getByRole('alert')).toHaveText('Não foi possível remover.');
+      expect(removeRequests).toBe(1);
+      await confirm.getByRole('button', { name: 'Cancelar' }).click();
+      await page.unroute(memberEndpoint);
+      await expect(row).toBeVisible();
+      await expect(profileLink).toBeVisible();
       await shot(page, '04-particulares');
     });
 
@@ -177,18 +217,18 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
       await page.getByRole('link', { name: /Meus alunos/ }).click();
       await page.waitForURL('**/grupos/alunos');
       const status = page.getByRole('status');
-      await expect(status).toHaveText('4 aluno(s)', { timeout: 180_000 });
+      await expect(status).toHaveText('4 alunos', { timeout: 180_000 });
       const card = (name: string) => page.getByRole('listitem', { name, exact: true });
       await expect(card(STUDENTS[0].name).getByRole('link', { name: TURMA_PATH })).toBeVisible();
       await expect(card(STUDENTS[0].name).getByRole('link', { name: PARTICULARES })).toBeVisible();
-      await expect(card(REGISTRY_PLAYER).getByText('do cadastro do site')).toBeVisible();
+      await expect(card(REGISTRY_PLAYER).getByRole('link', { name: 'Ver histórico' })).toBeVisible();
 
       await page.getByLabel('Buscar aluno').fill('bruno');
-      await expect(status).toHaveText('1 de 4 aluno(s)');
+      await expect(status).toHaveText('1 de 4 alunos');
       await page.getByLabel('Buscar aluno').fill('');
       await page.getByLabel('Filtrar por grupo').selectOption({ label: PARTICULARES });
-      await expect(status).toHaveText('2 de 4 aluno(s)');
-      await page.getByLabel('Filtrar por grupo').selectOption({ label: 'Todos os grupos' });
+      await expect(status).toHaveText('2 de 4 alunos');
+      await page.getByLabel('Filtrar por grupo').selectOption({ label: 'Todos os alunos' });
 
       // Editar a ficha do Bruno: cidade e escola.
       await card(STUDENTS[1].name).getByRole('button', { name: `Editar ${STUDENTS[1].name}` }).click();
@@ -303,11 +343,11 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
     await test.step('remover alunos', async () => {
       await page.goto('/grupos/alunos');
       const status = page.getByRole('status');
-      await expect(status).toHaveText('4 aluno(s)', { timeout: 180_000 });
+      await expect(status).toHaveText('4 alunos', { timeout: 180_000 });
       await page.getByRole('button', { name: `Remover ${STUDENTS[2].name}` }).click();
-      await expect(status).toHaveText('3 aluno(s)', { timeout: 180_000 });
+      await expect(status).toHaveText('3 alunos', { timeout: 180_000 });
       await page.getByRole('button', { name: `Remover ${REGISTRY_PLAYER}` }).click();
-      await expect(status).toHaveText('2 aluno(s)', { timeout: 180_000 });
+      await expect(status).toHaveText('2 alunos', { timeout: 180_000 });
       await shot(page, '08-depois-de-remover');
 
       const { data: fichas } = await admin.from('account_players').select('full_name').eq('user_id', teacher.id).order('full_name');
@@ -322,8 +362,10 @@ test('professor: grupos, Meus alunos e inscrição em lote', async ({ browser })
     // 8. Excluir a escola: a turma continua, solta.
     await test.step('excluir escola', async () => {
       await page.goto(`/grupos/${groupIds[SCHOOL]}`);
-      page.once('dialog', (dialog) => dialog.accept());
       await page.getByRole('button', { name: 'Excluir escola' }).click();
+      const confirm = page.getByRole('dialog', { name: 'Excluir esta escola?' });
+      await expect(confirm.getByText(SCHOOL, { exact: true })).toBeVisible();
+      await confirm.getByRole('button', { name: 'Excluir escola' }).click();
       await page.waitForURL(/\/grupos$/, { timeout: 180_000 });
       const { data: turma } = await admin.from('player_groups').select('parent_id').eq('id', groupIds[TURMA]).single();
       expect(turma?.parent_id).toBeNull();

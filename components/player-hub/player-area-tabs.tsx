@@ -2,7 +2,7 @@
 
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
-import { useUnreadChatCount } from '@/lib/hooks/use-chat';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
@@ -11,9 +11,9 @@ import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
 export function PlayerAreaTabs() {
   const pathname = usePathname();
   const { data: profile } = useProfile();
-  const { data: unread = 0 } = useUnreadChatCount(true);
   const { data: inviteList } = useMyStaffInvites(hasAccountInterest(profile, 'arbiter'));
-  const tabs = playerAreaLinks(pathname, profile, unread, inviteList?.length ?? 0);
+  const tabs = playerAreaLinks(pathname, profile, inviteList?.length ?? 0);
+  if (!tabs.length) return null;
   return (
     <nav aria-label="Sua área" className="mb-6 hidden overflow-x-auto border-b border-gray-200 sm:flex dark:border-gray-800">
       {tabs.map((tab) => (
@@ -34,22 +34,9 @@ export function PlayerAreaTabs() {
               {tab.badge > 99 ? '99+' : tab.badge}
             </span>
           )}
+          <LinkLoadingIndicator />
         </Link>
       ))}
     </nav>
-  );
-}
-
-/** Caixa de entrada no resumo, sem um segundo atalho no menu principal. */
-export function AccountInboxLink() {
-  const { data: unread = 0 } = useUnreadChatCount(true);
-  return (
-    <Link
-      href="/minha-area/mensagens"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:bg-gray-900 dark:text-brand-300"
-    >
-      <span aria-hidden="true">✉</span> Mensagens
-      {unread > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] leading-5 text-white">{unread > 99 ? '99+' : unread}</span>}
-    </Link>
   );
 }

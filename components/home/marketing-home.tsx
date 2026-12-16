@@ -11,6 +11,7 @@ import type { TournamentListItem } from '@/types/database';
 import type { NewsCardData } from '@/components/news/news-card';
 import { SeriesHighlight, type HighlightSeries } from '@/components/home/series-highlight';
 import { todayInBrazil } from '@/lib/utils/date';
+import { listArticles } from '@/lib/guia';
 
 /**
  * Home pública de marketing. O produto nasceu como "acompanhe torneios ao vivo"
@@ -80,6 +81,12 @@ const FEATURES = [
     title: 'Pronto para o salão',
     body: 'Planilhas de emparceiramento e classificação prontas para imprimir.',
   },
+];
+
+const FEATURED_GUIDE_SLUGS = [
+  'como-funciona-o-sistema-suico',
+  'desempates-no-xadrez',
+  'primeiro-torneio-do-seu-filho',
 ];
 
 interface MarketingHomeProps {
@@ -152,6 +159,11 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
     .limit(3);
   // `scope` é `text` no banco; a app restringe a NewsScope.
   const news = newsRaw as NewsCardData[] | null;
+  const guideBySlug = new Map(listArticles().map((article) => [article.slug, article]));
+  const featuredGuides = FEATURED_GUIDE_SLUGS.flatMap((slug) => {
+    const article = guideBySlug.get(slug);
+    return article ? [article] : [];
+  });
 
   return (
     <div>
@@ -303,6 +315,34 @@ export async function MarketingHome({ ctaHref, uf, dashboard }: MarketingHomePro
             )}
             {promoEnabled && <PromoBanner />}
           </div>
+        </section>
+      )}
+
+      {featuredGuides.length > 0 && (
+        <section aria-labelledby="home-chess-guide" className="container-app py-10 sm:py-12">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+            <div>
+              <h2 id="home-chess-guide" className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                Artigos de xadrez
+              </h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                Da primeira rodada ao desempate: entenda o que acontece no torneio e como ler a classificação.
+              </p>
+            </div>
+            <Link href="/guia" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400">
+              Ver todos os artigos <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredGuides.map((article) => (
+              <li key={article.slug}>
+                <Link href={`/guia/${article.slug}`} className="card group block h-full p-4 hover:border-brand-400 dark:hover:border-brand-600">
+                  <h3 className="font-semibold text-brand-700 group-hover:underline dark:text-brand-400">{article.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{article.description}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -64,13 +64,13 @@ export default async function MessagesPage() {
         <Gambito pose="acenando" alt="" className="h-14 w-14" />
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Mensagens</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Suas conversas com o Gambito e os recados da equipe.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">É aqui que chegam os recados da equipe e ficam suas conversas com o Gambito.</p>
         </div>
       </div>
 
       {withMessages.length === 0 ? (
         <div className="card p-6 text-center text-sm text-gray-500 dark:text-gray-400">
-          Nenhuma conversa ainda. Toque no Gambito, no canto da tela, para tirar uma dúvida.
+          Ainda não tem nenhuma conversa por aqui. Precisa de ajuda? Toque no Gambito no canto da tela.
         </div>
       ) : (
         <ul className="card divide-y divide-gray-100 overflow-hidden p-0 dark:divide-gray-800">

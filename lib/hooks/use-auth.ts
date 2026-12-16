@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { getWelcomeDestination, type AccountInterest } from '@/lib/account-interests';
+import { getWelcomeDestination, type AccountAreaGuideId, type AccountInterest } from '@/lib/account-interests';
 import { isLocallyFollowed, toggleLocalFollow, getLocalFollowedPlayerIds } from '@/lib/utils/local-follows';
 import type { User } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/database';
@@ -75,11 +75,12 @@ export function useSignIn() {
  * decisão consciente do usuário, Google abre o cadastro pra qualquer conta.
  * `redirectTo` aponta pro route handler que troca o `code` por sessão.
  */
-export function useSignInWithGoogle() {
+export function useSignInWithGoogle(locale: string) {
   return useMutation({
     mutationFn: async (next?: string) => {
       const callbackUrl = new URL('/auth/callback', window.location.origin);
       if (next) callbackUrl.searchParams.set('next', next);
+      callbackUrl.searchParams.set('locale', locale);
       const { data, error } = await getClient().auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: callbackUrl.toString() },
@@ -169,19 +170,26 @@ export function useUpdateMyParticipantData() {
   });
 }
 
-/** Nome de conta — independente de is_participant: vale pro organizador/árbitro também, e é o que o Gambito usa pra saber quem está conversando. */
-export function useUpdateMyName() {
+/** Nome e contato de suporte da conta, independentes das fichas e inscrições. */
+export function useUpdateMyAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (fullName: string) => {
+    mutationFn: async ({ fullName, supportPhone }: { fullName: string; supportPhone?: string | null }) => {
       const { data: { user } } = await getClient().auth.getUser();
       if (!user) throw new Error('Não autenticado.');
-      const { error } = await getClient().from('user_profiles').update({
+      const patch = {
         full_name: fullName.trim(),
-      }).eq('id', user.id);
+        ...(supportPhone !== undefined ? { support_phone: supportPhone } : {}),
+      };
+      const { error } = await getClient().from('user_profiles').update(patch).eq('id', user.id).select('id').single();
       if (error) throw error;
+      return { userId: user.id, patch };
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['profile'] }),
+    onSuccess: async ({ userId, patch }) => {
+      const queryKey = ['profile', userId];
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, ...patch } : old);
+    },
   });
 }
 
@@ -190,26 +198,32 @@ export function useUpdateAccountInterests() {
   const router = useRouter();
   const pathname = usePathname();
   return useMutation({
-    mutationFn: async ({ profile, interests }: { profile: UserProfile; interests: AccountInterest[]; fromWelcome?: boolean }) => {
+    mutationFn: async ({ profile, interests, supportPhone }: {
+      profile: UserProfile; interests: AccountInterest[]; supportPhone?: string;
+      navigateFromWelcome?: (destination: string) => void;
+    }) => {
       const { data, error } = await getClient()
         .from('user_profiles')
         .update({
           account_interests: interests,
           ...(profile.welcome_seen_at === null ? { welcome_seen_at: new Date().toISOString() } : {}),
+          ...(supportPhone !== undefined ? { support_phone: supportPhone } : {}),
         })
         .eq('id', profile.id)
         .select('account_interests, welcome_seen_at')
         .single();
       if (error) throw error;
-      return data;
+      return supportPhone === undefined ? data : { ...data, support_phone: supportPhone };
     },
-    onSuccess: async (data, { profile, interests, fromWelcome }) => {
+    onSuccess: async (data, { profile, navigateFromWelcome }) => {
       const queryKey = ['profile', profile.id];
       await qc.cancelQueries({ queryKey });
+      const destination = getWelcomeDestination(data.account_interests ?? []);
+      const shouldNavigate = navigateFromWelcome && destination && pathname !== destination;
+      // Começa a transição antes de atualizar o perfil e fechar as boas-vindas.
+      if (shouldNavigate) navigateFromWelcome(destination);
       qc.setQueryData<UserProfile>(queryKey, (old) => old ? { ...old, ...data } : old);
-      const destination = fromWelcome ? getWelcomeDestination(interests) : undefined;
-      if (destination && pathname !== destination) router.replace(destination);
-      else router.refresh();
+      if (!shouldNavigate) router.refresh();
     },
   });
 }
@@ -217,7 +231,7 @@ export function useUpdateAccountInterests() {
 export function useDismissAccountAreaGuide() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ area, userId }: { area: AccountInterest; userId: string }) => {
+    mutationFn: async ({ area, userId }: { area: AccountAreaGuideId; userId: string }) => {
       const { data, error } = await getClient().rpc('dismiss_my_area_guide', { p_area: area });
       if (error) throw error;
       return { dismissedAreaGuides: data, userId };

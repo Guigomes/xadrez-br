@@ -149,7 +149,7 @@ function NewsEditor({ id }: { id: string }) {
           label="Resumo"
           value={draft.summary ?? ''}
           onChange={(e) => set('summary', e.target.value)}
-          hint="Aparece no card da lista e no preview de compartilhamento."
+          hint="Vai no card e no link compartilhado. Em um torneio, conte já aqui o que fez a diferença no resultado."
         />
         <div className="grid grid-cols-2 gap-3">
           <Select
@@ -209,12 +209,17 @@ function NewsEditor({ id }: { id: string }) {
             {showPreview ? 'Voltar a editar' : 'Ver prévia'}
           </button>
         </div>
+        <p id="news-editorial-hint" className="text-sm text-gray-600 dark:text-gray-400">
+          Está cobrindo um torneio? Explique o que decidiu o resultado — um confronto direto, uma virada ou o critério de desempate — e indique onde o leitor pode conferir.
+        </p>
         {showPreview ? (
           <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-800">
             <Markdown>{draft.body_md || '_(vazio)_'}</Markdown>
           </div>
         ) : (
           <textarea
+            aria-label="Texto da notícia"
+            aria-describedby="news-editorial-hint"
             value={draft.body_md}
             onChange={(e) => set('body_md', e.target.value)}
             rows={16}
@@ -227,7 +232,7 @@ function NewsEditor({ id }: { id: string }) {
       <div className="card p-5 space-y-3 mb-4">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Fonte</h2>
         <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
-          De onde veio a notícia — aparece no rodapé para dar o crédito.
+          Se usou resultados ou dados de fora, indique a fonte aqui. O link aparece no fim da matéria.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input

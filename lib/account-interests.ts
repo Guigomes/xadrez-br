@@ -1,29 +1,48 @@
 export const ACCOUNT_INTERESTS = [
   {
     id: 'organizer', label: 'Quero organizar torneios', title: 'Meus torneios', href: '/admin',
-    guide: 'Crie seus torneios, acompanhe as inscrições e gerencie emparceiramentos e resultados. Os torneios que você coorganiza também aparecem aqui.',
+    guide: 'Vai organizar um torneio? Comece em “Novo torneio”. Se já criou um ou ajuda na organização, abra o torneio pra acompanhar as inscrições e as rodadas.',
     metrics: [{ key: 'tournaments', label: 'Torneios' }, { key: 'ongoing', label: 'Em andamento' }],
   },
   {
     id: 'player', label: 'Quero jogar ou acompanhar torneios', title: 'Meus enxadristas', href: '/minha-area/jogadores',
-    guide: 'Cadastre você e as pessoas que acompanha. Na hora de se inscrever, é só escolher um dos enxadristas. Em Partidas e inscrições, você acompanha torneios, resultados e presença.',
+    guide: 'Vai jogar ou inscrever alguém sob sua responsabilidade? Cadastre os enxadristas aqui. Na próxima inscrição, é só escolher quem vai jogar.',
     metrics: [{ key: 'players', label: 'Enxadristas cadastrados' }, { key: 'tournaments', label: 'Torneios disputados' }],
   },
   {
     id: 'arbiter', label: 'Vou arbitrar torneios', title: 'Área do árbitro', href: '/admin/arbitro',
-    guide: 'Peça ao organizador que convide você pelo nome ou e-mail da conta. Depois de aceitar, abra o torneio por aqui para acompanhar mesas e lançar resultados.',
+    guide: 'Vai arbitrar um torneio? Peça pra organização te convidar pelo nome ou pelo e-mail da sua conta. Assim que aceitar, é só abrir o torneio pra ver suas mesas.',
     metrics: [{ key: 'pending', label: 'Convites pendentes' }, { key: 'invitations', label: 'Convites recebidos' }, { key: 'tournaments', label: 'Torneios arbitrados' }],
   },
   {
     id: 'teacher', label: 'Sou professor de xadrez', title: 'Área do professor', href: '/grupos',
-    guide: 'Organize seus alunos em turmas, escolas ou grupos de particulares. Depois de ativar a área, você pode cadastrar alunos e acompanhar seus torneios e partidas.',
+    guide: 'Cadastre seus alunos e reúna suas turmas. Assim, na hora de inscrever alguém pelo Gambito, os dados já estão à mão. Com o ID CBX na ficha, você também acompanha os resultados dos torneios homologados pela CBX que aparecem aqui, inclusive os realizados fora do Gambito.',
     metrics: [{ key: 'classes', label: 'Turmas' }, { key: 'students', label: 'Alunos cadastrados' }],
   },
 ] as const;
 
 export type AccountInterest = (typeof ACCOUNT_INTERESTS)[number]['id'];
 export type AccountArea = (typeof ACCOUNT_INTERESTS)[number];
-export const PLAYER_ACTIVITY_HREF = '/minha-area/jogadores/atividade';
+export type AccountAreaGuideId = AccountInterest | 'overview';
+export interface AccountAreaGuideContent {
+  id: AccountAreaGuideId;
+  title: string;
+  guide: string;
+}
+
+const overviewGuide: AccountAreaGuideContent = {
+  id: 'overview',
+  title: 'Por onde você quer começar?',
+  guide: 'Aqui estão as áreas que você escolheu. Toque na que quiser abrir primeiro. Se mudar de ideia, dá pra ajustar tudo em Preferências.',
+};
+
+const emptyOverviewGuide: AccountAreaGuideContent = {
+  id: 'overview',
+  title: 'Quer deixar essa área do seu jeito?',
+  guide: 'Em Preferências, escolha o que você quer fazer no Gambito. Os atalhos dessas áreas vão ficar aqui, à mão quando você precisar.',
+};
+
+export const ACCOUNT_INBOX_HREF = '/minha-area/mensagens';
 
 interface InterestProfile {
   account_interests?: readonly string[] | null;
@@ -52,19 +71,31 @@ export function getAccountAreas(profile: InterestProfile | null | undefined): re
   return ACCOUNT_INTERESTS.filter(({ id }) => hasAccountInterest(profile, id));
 }
 
-export function getWelcomeDestination(interests: readonly AccountInterest[]): string | undefined {
+export function getHeaderAreaShortcuts(profile: InterestProfile | null | undefined) {
+  return getAccountAreas(profile).filter(({ id }) => id === 'organizer' || id === 'teacher');
+}
+
+export function getWelcomeDestination(interests: readonly string[]): string | undefined {
   const areas = ACCOUNT_INTERESTS.filter(({ id }) => interests.includes(id));
   return areas.length > 1 ? '/minha-area' : areas[0]?.href;
 }
 
-export function getAccountAreaGuide(pathname: string, profile: InterestProfile) {
+/** Primeiro acesso abre as boas-vindas sem carregar uma área específica. */
+export function getAccountLoginDestination(profile: Pick<InterestProfile, 'account_interests' | 'welcome_seen_at'> | null): string {
+  if (!profile || profile.welcome_seen_at === null) return '/';
+  if (!profile.account_interests) return '/admin'; // contas anteriores à escolha de interesses
+  return getWelcomeDestination(profile.account_interests) ?? '/minha-area';
+}
+
+export function getAccountAreaGuide(pathname: string, profile: InterestProfile): AccountAreaGuideContent | undefined {
+  if (profile.welcome_seen_at === null) return undefined;
+  if (pathname === '/minha-area') return getAccountAreas(profile).length ? overviewGuide : emptyOverviewGuide;
   return ACCOUNT_INTERESTS.find((area) => area.href === pathname && profile.account_interests?.includes(area.id));
 }
 
 export function playerAreaLinks(
   pathname: string,
   profile: InterestProfile | null | undefined,
-  unread = 0,
   invites = 0,
 ) {
   const areas = getAccountAreas(profile);
@@ -77,6 +108,5 @@ export function playerAreaLinks(
       active: pathname === area.href || (area.id !== 'organizer' && pathname.startsWith(`${area.href}/`)),
       badge: area.id === 'arbiter' ? invites : 0,
     })),
-    { href: '/minha-area/mensagens', label: 'Mensagens', active: pathname.startsWith('/minha-area/mensagens'), badge: unread },
   ];
 }

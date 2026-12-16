@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { useEntitlements } from '@/lib/hooks/use-entitlements';
 import type { HGame } from '@/lib/player-history/types';
 import { numberLabel } from '@/lib/player-history/types';
@@ -10,9 +11,37 @@ import {
 } from '@/lib/player-history/insights';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
-/** Estatísticas avançadas do perfil (premium: entitlement player.stats). */
+/** As estatísticas avançadas só são calculadas depois que a pessoa abre o painel. */
 export function PlayerInsights({ games }: { games: HGame[] }) {
   const entitlements = useEntitlements();
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  if (entitlements.isLoading) return null;
+  const allowed = entitlements.can('player.stats');
+  if (!allowed && !BILLING_UI_VISIBLE) return null;
+
+  return (
+    <div className="space-y-3">
+      <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto"
+        aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((open) => !open)}>
+        {expanded ? 'Ocultar estatísticas avançadas' : 'Ver estatísticas avançadas'}
+      </Button>
+      <div id={panelId} hidden={!expanded}>
+        {expanded && (allowed ? <AdvancedStats games={games} /> : (
+          <div className="card p-5 text-center">
+            <p className="font-medium text-gray-900 dark:text-gray-100">Estatísticas avançadas</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Aproveitamento por cor, ritmo e força do adversário, performance por torneio e evolução do rating
+              fazem parte da assinatura Enxadrista+.
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AdvancedStats({ games }: { games: HGame[] }) {
   const data = useMemo(() => ({
     color: byColor(games),
     pace: byTimeControl(games),
@@ -21,23 +50,9 @@ export function PlayerInsights({ games }: { games: HGame[] }) {
     streak: streaks(games),
   }), [games]);
 
-  if (entitlements.isLoading) return null;
-  if (!entitlements.can('player.stats')) {
-    if (!BILLING_UI_VISIBLE) return null;
-    return (
-      <div className="card p-5 mb-6 text-center">
-        <p className="font-medium text-gray-900 dark:text-gray-100">Estatísticas avançadas</p>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Aproveitamento por cor, ritmo e força do adversário, performance por torneio e evolução do rating
-          fazem parte da assinatura Enxadrista+.
-        </p>
-      </div>
-    );
-  }
-
   const { color, pace, strength, perf, streak } = data;
   return (
-    <section className="card p-5 mb-6 space-y-6">
+    <section className="card p-5 space-y-6">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-bold text-gray-900 dark:text-gray-100">Estatísticas avançadas</h2>
         <span className="text-xs text-gray-400">partidas jogadas, sem W.O.</span>

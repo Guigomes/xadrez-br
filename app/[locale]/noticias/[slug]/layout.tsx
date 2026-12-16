@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicNewsArticle } from '@/lib/data/news-article';
+import { publicNewsPath } from '@/lib/seo';
 import { newsCoverUrl } from '@/lib/utils/news';
 import type { Metadata } from 'next';
 
@@ -9,18 +10,18 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-  // RLS (news_select_public) já esconde rascunho — se voltar vazio, a página
-  // vai dar notFound() de qualquer jeito.
-  const { data } = await supabase
-    .from('news').select('title, summary, cover_path, cover_alt').eq('slug', slug).maybeSingle();
+  const data = await getPublicNewsArticle(slug);
   if (!data) return {};
 
+  const canonical = publicNewsPath(data.slug);
   const cover = newsCoverUrl(data.cover_path);
   return {
     title: data.title,
     description: data.summary ?? undefined,
+    alternates: { canonical },
     openGraph: {
+      url: canonical,
+      locale: 'pt_BR',
       title: data.title,
       description: data.summary ?? undefined,
       type: 'article',

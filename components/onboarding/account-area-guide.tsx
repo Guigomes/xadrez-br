@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Gambito } from '@/components/mascot/gambito';
 import { useDismissAccountAreaGuide } from '@/lib/hooks/use-auth';
-import type { AccountArea } from '@/lib/account-interests';
+import type { AccountAreaGuideContent } from '@/lib/account-interests';
 
-export function AccountAreaGuide({ area, userId }: { area: AccountArea; userId: string }) {
+export function AccountAreaGuide({ area, userId }: { area: AccountAreaGuideContent; userId: string }) {
   const [closed, setClosed] = useState(false);
   const [neverAgain, setNeverAgain] = useState(false);
   const dismiss = useDismissAccountAreaGuide();

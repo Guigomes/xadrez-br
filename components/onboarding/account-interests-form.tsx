@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ACCOUNT_INTERESTS, type AccountInterest } from '@/lib/account-interests';
 
@@ -11,9 +11,10 @@ interface AccountInterestsFormProps {
   pending: boolean;
   failed: boolean;
   saved?: boolean;
+  children?: ReactNode;
 }
 
-export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending, failed, saved }: AccountInterestsFormProps) {
+export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending, failed, saved, children }: AccountInterestsFormProps) {
   const hintId = useId();
   const [draft, setDraft] = useState<readonly AccountInterest[] | null>(null);
   const interests = draft ?? initialInterests;
@@ -29,9 +30,9 @@ export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending
       className="space-y-3"
     >
       <fieldset disabled={pending} aria-describedby={hintId}>
-        <legend className="font-semibold text-gray-900 dark:text-gray-100">O que você quer fazer no Gambito?</legend>
+        <legend className="font-semibold text-gray-900 dark:text-gray-100">O que você quer fazer por aqui?</legend>
         <p id={hintId} className="mb-3 mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Marque uma, várias ou todas as opções. Você pode mudar suas escolhas a qualquer momento em Minha conta.
+          Pode marcar mais de uma opção. Se mudar de ideia, é só ajustar suas escolhas em Preferências.
         </p>
         <div className="space-y-2">
           {ACCOUNT_INTERESTS.map(({ id, label }) => (
@@ -51,6 +52,7 @@ export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending
           ))}
         </div>
       </fieldset>
+      {children}
       {failed && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           Não foi possível salvar suas escolhas. Tente de novo.

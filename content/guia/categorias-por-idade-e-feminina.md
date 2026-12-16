@@ -2,7 +2,7 @@
 title: "Categorias por idade (Sub-8, Sub-10…) e classificação feminina"
 description: Entenda como funcionam as categorias Sub-8, Sub-10 e outras, como a idade é contada, o que é a classificação feminina e a diferença entre categoria e grupo.
 updated: 2026-12-12
-draft: true
+draft: false
 order: 10
 ---
 

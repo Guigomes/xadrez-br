@@ -13,9 +13,11 @@ import { isHistorySubscriptionRequired } from '@/lib/billing/player-history';
 import { formatPlanPrice } from '@/lib/billing/organizer';
 import { PlayerHistoryView } from '@/components/player-history/player-history-view';
 import { PlayerInsights } from '@/components/player-history/player-insights';
-import { toGames } from '@/lib/player-history/types';
+import { ExpandableRows } from '@/components/player-history/expandable-rows';
+import { toGames, tournamentHref } from '@/lib/player-history/types';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
+import { FederationBadge } from '@/components/player/origin-badge';
 import { Button } from '@/components/ui/button';
 import { ShareButton } from '@/components/ui/share-button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -37,6 +39,27 @@ export function PlayerProfileView({ id }: { id: string }) {
   const games = useMemo(() => toGames(historyRows ?? [], player?.full_name ?? ''), [historyRows, player?.full_name]);
   const subscriptionRequired = access.data?.allowed === false || isHistorySubscriptionRequired(historyError);
   const showHistory = !!viewerId && access.data?.allowed === true && !access.isError && !historyError;
+  const recentTournaments = useMemo(() => {
+    const rows = new Map<string, {
+      key: string; date: string; name: string; href: string; location?: string;
+      status?: NonNullable<NonNullable<typeof tournaments>[number]['tournament']>['status']; rank?: number | null; score?: number;
+    }>();
+    for (const tp of tournaments ?? []) {
+      const t = tp.tournament;
+      if (!t) continue;
+      const key = `live:${t.id ?? t.slug}`;
+      rows.set(key, { key, date: t.start_date, name: t.name, href: tournamentPlayerHref(t.slug, tp),
+        location: [t.city, t.state].filter(Boolean).join(', '), status: t.status, rank: tp.current_rank, score: Number(tp.current_score ?? 0) });
+    }
+    // O arquivo só aparece para quem já pode consultar o histórico completo.
+    if (showHistory) {
+      for (const game of games) {
+        const key = `${game.source}:${game.tournamentId}`;
+        if (!rows.has(key)) rows.set(key, { key, date: game.date, name: game.tournamentName, href: tournamentHref(game) });
+      }
+    }
+    return [...rows.values()].sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'pt-BR'));
+  }, [tournaments, showHistory, games]);
 
   if (isLoading) return <PageSpinner />;
   if (!player) return (
@@ -88,14 +111,46 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
 
         {/* IDs */}
-        {(player.fide_id || player.cbx_id) && (
-          <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+        {(player.fide_id || player.cbx_id || player.federation) && (
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
             {player.fide_id && <IdLink href={fideProfileUrl(player.fide_id)} label={`FIDE ${player.fide_id}`} />}
             {player.cbx_id && <IdLink href={cbxProfileUrl(player.cbx_id)} label={`CBX ${player.cbx_id}`} />}
-            {player.federation && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{player.federation}</Badge>}
+            <FederationBadge federation={player.federation} />
           </div>
         )}
       </div>
+
+      <section id="torneios" aria-labelledby="recent-tournaments-title" className="mb-8 scroll-mt-20">
+        <h2 id="recent-tournaments-title" className="mb-3 text-xl font-bold text-gray-900 dark:text-gray-100">Últimos torneios</h2>
+        {!recentTournaments.length ? (
+          loadingTournaments || (showHistory && loadingHistory) ? <PageSpinner /> : <EmptyState icon="♟" title="Nenhum torneio registrado" />
+        ) : (
+          <ExpandableRows key={id} rows={recentTournaments} moreLabel="Ver mais torneios">
+            {(visible) => (
+              <ul className="card divide-y divide-gray-100 dark:divide-gray-800/60">
+                {visible.map((t) => (
+                  <li key={t.key}>
+                    <Link href={t.href} className="flex min-h-11 items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-gray-900 dark:text-gray-100">{t.name}</p>
+                        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                          {[t.date ? formatDate(t.date) : null, t.location].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      {(t.status || !!t.rank) && (
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {t.status && <Badge className={getTournamentStatusColor(t.status)}>{getTournamentStatusLabel(t.status)}</Badge>}
+                          {!!t.rank && <span className="text-xs text-gray-500 dark:text-gray-400">{t.rank}º · {formatScore(t.score ?? 0)} pts</span>}
+                        </div>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ExpandableRows>
+        )}
+      </section>
 
       {/* Never render even cached history while this account lacks access. */}
       {showHistory && (
@@ -104,8 +159,8 @@ export function PlayerProfileView({ id }: { id: string }) {
             <PageSpinner />
           ) : games.length > 0 ? (
             <>
-              <PlayerInsights games={games} />
-              <PlayerHistoryView games={games} />
+              <PlayerHistoryView key={id} games={games} />
+              <div className="mt-8"><PlayerInsights key={id} games={games} /></div>
             </>
           ) : (
             <EmptyState icon="♟" title="Nenhuma partida no histórico" />
@@ -149,44 +204,6 @@ export function PlayerProfileView({ id }: { id: string }) {
         </div>
       )}
 
-      {/* Lista pública por torneio continua disponível sem assinatura. */}
-      {!showHistory && (<>
-      <h2 className="font-bold text-gray-900 dark:text-gray-100 mb-3">Torneios disputados</h2>
-      {loadingTournaments ? (
-        <PageSpinner />
-      ) : !tournaments?.length ? (
-        <EmptyState icon="♟" title="Nenhum torneio registrado" />
-      ) : (
-        <div className="card divide-y divide-gray-100 dark:divide-gray-800/60">
-          {tournaments.map((tp) => {
-            const t = (tp as any).tournament;
-            if (!t) return null;
-            return (
-              <Link
-                key={tp.id}
-                href={tournamentPlayerHref(t.slug, tp)}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{t.name}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {formatDate(t.start_date)} · {t.city}, {t.state}
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <Badge className={getTournamentStatusColor(t.status)}>
-                    {getTournamentStatusLabel(t.status)}
-                  </Badge>
-                  {tp.current_rank && (
-                    <span className="text-xs text-gray-500">{tp.current_rank}º · {formatScore(tp.current_score)} pts</span>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-      </>)}
     </div>
   );
 }
