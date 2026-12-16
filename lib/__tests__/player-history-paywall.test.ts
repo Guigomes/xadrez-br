@@ -14,6 +14,7 @@ vi.mock('@/i18n/navigation', () => ({ Link: ({ children, ...props }: PropsWithCh
 vi.mock('@/lib/hooks/use-player', () => ({
   usePlayer: () => ({ data: { full_name: 'Enxadrista', rating_rpd: 1700, cbx_id: '123' } }),
   usePlayerProfilePhoto: () => ({ data: null }),
+  useRefreshCbxRatings: () => ({ mutate: () => undefined, isPending: false, isError: false, data: undefined }),
   usePlayerTournaments: () => ({ data: [{ id: 'participant', current_rank: 1, current_score: 2, tournament: { name: 'Torneio público', slug: 'publico', status: 'finished', start_date: '2026-11-01' } }] }),
 }));
 vi.mock('@/lib/hooks/use-auth', () => ({
@@ -37,6 +38,7 @@ vi.mock('@/components/player-history/player-insights', () => ({ PlayerInsights: 
 vi.mock('@/components/ui/spinner', () => ({ PageSpinner: () => null }));
 vi.mock('@/components/ui/share-button', () => ({ ShareButton: () => null }));
 vi.mock('@/components/ui/empty-state', () => ({ EmptyState: ({ title }: { title: string }) => React.createElement('p', {}, title) }));
+vi.mock('@/components/ui/action-icon', () => ({ IconButton: () => null }));
 vi.mock('@/components/ui/badge', () => ({ Badge: ({ children }: PropsWithChildren) => React.createElement('span', {}, children) }));
 vi.mock('@/components/ui/button', () => ({ Button: ({ children }: PropsWithChildren) => React.createElement('button', {}, children) }));
 vi.mock('@/lib/utils/chess', () => ({ getTournamentStatusColor: () => '', getTournamentStatusLabel: () => 'Encerrado', formatScore: (v: number) => String(v) }));

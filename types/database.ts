@@ -75,6 +75,8 @@ export interface Player {
   rating_std: number | null;
   rating_rpd: number | null;
   rating_blz: number | null;
+  /** Última consulta dos ratings direto na CBX. */
+  cbx_rating_checked_at?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

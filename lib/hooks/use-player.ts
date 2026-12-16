@@ -196,3 +196,27 @@ export function useSyncCbxRating(tournamentId: string, { refetchOnSuccess = true
     onSuccess: refetchOnSuccess ? () => qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }) : undefined,
   });
 }
+
+export interface CbxRefreshResult {
+  ratingStd: number | null;
+  ratingRpd: number | null;
+  ratingBlz: number | null;
+  checkedAt: string | null;
+  /** true quando a CBX foi consultada há pouco e o site devolveu o que já tinha. */
+  fromCache: boolean;
+  retryInMinutes?: number;
+}
+
+/** Atualiza os ratings do perfil direto na CBX (POST /api/players/[id]/cbx-refresh, com intervalo mínimo de 1 h). */
+export function useRefreshCbxRatings(playerId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<CbxRefreshResult> => {
+      const res = await fetch(`/api/players/${playerId}/cbx-refresh`, { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? 'Não foi possível atualizar na CBX.');
+      return body as CbxRefreshResult;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: playerKeys.detail(playerId) }),
+  });
+}
