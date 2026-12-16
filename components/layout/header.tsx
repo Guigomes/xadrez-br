@@ -8,6 +8,7 @@ import { useUser, useProfile, useSignOut, type InitialUser } from '@/lib/hooks/u
 import { useUnreadChatCount } from '@/lib/hooks/use-chat';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import { ACCOUNT_INBOX_HREF, getHeaderAreaShortcuts, hasAccountInterest } from '@/lib/account-interests';
 import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { getLocalePrefix, stripLocale } from '@/i18n/routing';
@@ -89,6 +90,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
             ♞
           </span>
           <span className="hidden sm:inline tracking-tight">{tBrand('name')}</span>
+          <LinkLoadingIndicator />
         </Link>
 
         {/* Em tablet e celular, os mesmos links públicos ficam no hambúrguer. */}
@@ -105,6 +107,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               )}
             >
               {link.label}
+              <LinkLoadingIndicator />
             </Link>
           ))}
         </nav>
@@ -144,6 +147,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               className="hidden min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 lg:inline-flex"
             >
               {tAccount('myArea')}
+              <LinkLoadingIndicator />
               {noticeCount > 0 && (
                 <span className="rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-brand-700">
                   {noticeCount > 99 ? '99+' : noticeCount}
@@ -237,6 +241,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
               onClick={() => setMobileOpen(false)}
             >
               {link.label}
+              <LinkLoadingIndicator />
             </Link>
           ))}
           {user && (
@@ -251,6 +256,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
                 onClick={() => setMobileOpen(false)}
               >
                 {tAccount('myArea')}
+                <LinkLoadingIndicator />
                 {noticeCount > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{noticeCount > 99 ? '99+' : noticeCount}</span>}
               </Link>
               {personalLinks.map(({ href, label }) => (
@@ -262,6 +268,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
                   onClick={() => setMobileOpen(false)}
                 >
                   {label}
+                  <LinkLoadingIndicator />
                 </Link>
               ))}
               <button

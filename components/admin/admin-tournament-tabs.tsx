@@ -2,6 +2,7 @@
 
 import { usePathname, Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import { TournamentTabIcon, type TournamentTabIconName } from '@/components/tournament/tournament-tab-icon';
 import type { TournamentMode, TournamentStatus } from '@/types/database';
 
@@ -86,6 +87,7 @@ export function AdminTournamentTabs({ slug, mode, status }: Props) {
           >
             <TournamentTabIcon name={tab.icon} />
             <span>{tab.label}</span>
+            <LinkLoadingIndicator />
           </Link>
         );
       })}

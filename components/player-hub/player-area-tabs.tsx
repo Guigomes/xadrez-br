@@ -2,6 +2,7 @@
 
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import { useMyStaffInvites } from '@/lib/hooks/use-staff';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { hasAccountInterest, playerAreaLinks } from '@/lib/account-interests';
@@ -33,6 +34,7 @@ export function PlayerAreaTabs() {
               {tab.badge > 99 ? '99+' : tab.badge}
             </span>
           )}
+          <LinkLoadingIndicator />
         </Link>
       ))}
     </nav>

@@ -8,6 +8,7 @@ import { getSessionUser, redirectToLogin } from '@/lib/data/session';
 import { PlayerAreaTabs } from '@/components/player-hub/player-area-tabs';
 import { AddMember, DeleteGroup, GroupDialogButton, RemoveMember } from '@/components/groups/group-actions';
 import { GroupPerformance } from '@/components/groups/group-performance';
+import { LinkLoadingIndicator } from '@/components/ui/link-loading-indicator';
 import {
   GROUP_KIND_LABEL, memberAge, type GroupKind, type GroupMemberRow,
 } from '@/lib/groups/overview';
@@ -104,6 +105,7 @@ export default async function GroupPage({
               ? 'border-brand-600 text-brand-600 dark:border-brand-400 dark:text-brand-400'
               : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}>
             {label}
+            <LinkLoadingIndicator />
           </Link>
         ))}
       </nav>
@@ -209,6 +211,7 @@ export default async function GroupPage({
               <Link key={d} href={link({ dias: d })} aria-current={d === days ? 'true' : undefined}
                 className={`inline-flex min-h-11 items-center ${pill(d === days)}`}>
                 {d === 365 ? '1 ano' : `${d} dias`}
+                <LinkLoadingIndicator />
               </Link>
             ))}
           </nav>

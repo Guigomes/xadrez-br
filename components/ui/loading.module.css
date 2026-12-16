@@ -1,0 +1,38 @@
+.reveal {
+  animation: reveal 140ms ease-out 160ms both;
+}
+
+.track {
+  overflow: hidden;
+}
+
+.segment {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: sweep 1.15s ease-in-out infinite;
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(265%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation-timing-function: step-end;
+    animation-duration: 1ms;
+  }
+
+  .segment {
+    animation: none;
+    margin-inline: auto;
+  }
+}
