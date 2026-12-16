@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useTournamentRounds } from '@/lib/hooks/use-tournament';
 import { useGroups, useCreateGroup, useUpdateGroup, useDeleteGroup } from '@/lib/hooks/use-native-rounds';
 import {
@@ -21,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { PageSpinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DimensionQuestion, Chip, CustomRangeForm, ModeOption } from '@/components/admin/classification-ui';
-import { GroupRules } from '@/components/admin/group-rules';
+import { GroupRules, GroupRulesSection } from '@/components/admin/group-rules';
 import { ROUND_ROBIN_TIEBREAKS } from '@/lib/pairing/group-system';
 import type {
   PairingMode, TournamentCategory, PairingGroup, ClassificationDimension, TournamentMode,
@@ -170,6 +171,10 @@ function Setup({
   const [applying, setApplying] = useState(false);
   const [unmatchedCount, setUnmatchedCount] = useState<number | null>(null);
   const [classificationsSaved, setClassificationsSaved] = useState(false);
+  // Em Editar: a classificação passou a ser separada e a aba Emparceiramento apareceu.
+  const [pairingTabShown, setPairingTabShown] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Emparceiramento: seleção fica local até "Salvar" — clicar num card só
   // marcava e já persistia na hora, sem nenhum retorno visual de que salvou;
@@ -358,6 +363,9 @@ function Setup({
       const unmatched = await refreshCategories.mutateAsync();
       setUnmatchedCount(unmatched);
       setClassificationsSaved(true);
+      setPairingTabShown(!showPairing && dims.length > 0);
+      // As abas do painel vêm do servidor: atualiza para a aba Emparceiramento aparecer ou sumir.
+      router.refresh();
     } catch (e: any) { setError(e.message); }
     finally { setApplying(false); }
   }
@@ -645,6 +653,15 @@ function Setup({
                 <span className="text-sm text-green-600 dark:text-green-400">✓ Salvo</span>
               )}
             </div>
+            {pairingTabShown && classificationsSaved && (
+              <p className="area-notice">
+                Com classificações separadas, a aba <strong className="font-semibold">Emparceiramento</strong> apareceu no
+                painel. É lá que você decide quem joga contra quem.{' '}
+                <Link href={pathname.replace(/\/editar$/, '/emparceiramento')} className="font-semibold text-brand-700 underline dark:text-brand-400">
+                  Abrir Emparceiramento
+                </Link>
+              </p>
+            )}
             {unmatchedCount !== null && unmatchedCount > 0 && (
               <p className="text-xs text-amber-600 dark:text-amber-400">
                 {unmatchedCount} enxadrista{unmatchedCount !== 1 ? 's' : ''} sem classificação — falta ano de
@@ -734,7 +751,17 @@ function Setup({
       </section>
       )}
 
-      {showPairing && grps.length > 0 && (
+      {showPairing && grps.length > 1 && (
+        <GroupRulesSection
+          tournamentId={tournamentId}
+          tournamentType={tournamentType}
+          tournamentRounds={defaultRounds}
+          tournamentTiebreaks={tiebreakOrder}
+          groups={grps}
+          onError={setError}
+        />
+      )}
+      {showPairing && grps.length === 1 && (
         <GroupRules
           tournamentId={tournamentId}
           tournamentType={tournamentType}

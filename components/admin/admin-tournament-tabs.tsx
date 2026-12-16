@@ -10,6 +10,8 @@ interface Props {
   slug: string;
   mode: TournamentMode;
   status: TournamentStatus;
+  /** false quando não há classificação separada: a aba Emparceiramento some (a rota continua). */
+  showPairing?: boolean;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * (verde quando ativa, cinza quando não), e o organizador preferiu o visual
  * colorido que o público já tinha. Um jogo de ícones só nos dois lados.
  */
-export function AdminTournamentTabs({ slug, mode, status }: Props) {
+export function AdminTournamentTabs({ slug, mode, status, showPairing = true }: Props) {
   const pathname = usePathname();
   const base = `/admin/torneios/${slug}`;
 
@@ -40,7 +42,7 @@ export function AdminTournamentTabs({ slug, mode, status }: Props) {
     ...(hasStarted || mode !== 'native'
       ? []
       : [
-          { href: `${base}/emparceiramento`,        label: 'Emparceiramento', icon: 'pairing' as TournamentTabIconName },
+          ...(showPairing ? [{ href: `${base}/emparceiramento`, label: 'Emparceiramento', icon: 'pairing' as TournamentTabIconName }] : []),
           { href: `${base}/inscricoes`, label: 'Inscrições', icon: 'registrations' as TournamentTabIconName },
         ]),
     { href: `${base}/jogadores`, label: 'Participantes', icon: 'participants' as TournamentTabIconName },

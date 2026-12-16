@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AdminTournamentChrome } from '@/components/admin/admin-tournament-chrome';
 import { getSessionUser, redirectToTournamentPage } from '@/lib/data/session';
+import { checkGroupRounds, type RoundsWarning } from '@/lib/pairing/rounds-check';
 
 interface Props {
   children: React.ReactNode;
@@ -21,7 +22,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode, is_premium')
+    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode, is_premium, classification_dimensions, tournament_type, rounds_count')
     .eq('slug', slug)
     .single();
 
@@ -56,6 +57,26 @@ export default async function AdminTournamentLayout({ children, params }: Props)
     approvedCount = count ?? 0;
   }
 
+  // "Iniciar torneio": avisa (sem bloquear) quando as rodadas de um grupo suíço não cabem
+  // nos participantes. Só consulta quando o botão está na tela.
+  let roundsWarnings: RoundsWarning[] = [];
+  if (tournament.mode === 'native' && tournament.status === 'registration_closed') {
+    const [{ data: groups }, { data: tps }] = await Promise.all([
+      supabase.from('pairing_groups').select('id, name, pairing_system, rounds_count').eq('tournament_id', tournament.id),
+      supabase.from('tournament_players').select('pairing_group_id, status').eq('tournament_id', tournament.id),
+    ]);
+    const active = (tps ?? []).filter((p) => p.status !== 'withdrawn');
+    roundsWarnings = checkGroupRounds(
+      (groups ?? []).map((g) => ({
+        name: g.name,
+        pairing_system: g.pairing_system as 'swiss' | 'round_robin' | null,
+        rounds_count: g.rounds_count,
+        players: active.filter((p) => p.pairing_group_id === g.id).length,
+      })),
+      { tournament_type: tournament.tournament_type, rounds_count: tournament.rounds_count },
+    );
+  }
+
   // Importado: hora da última sincronização (e quantos grupos estão com erro),
   // mostrada junto do botão "Sincronizar dados importados". Conta só as
   // importações ligadas; sem nenhuma ligada, todas.
@@ -83,6 +104,10 @@ export default async function AdminTournamentLayout({ children, params }: Props)
         lastSync={lastSync}
         approvedCount={approvedCount}
         canChangePhase={isOrganizer !== false}
+        // Aba Emparceiramento só quando há classificação separada (categorias, feminino) ou
+        // emparceiramento já dividido; com tudo absoluto não há o que decidir lá.
+        roundsWarnings={roundsWarnings}
+        hasSeparateClassification={(tournament.classification_dimensions?.length ?? 0) > 0 || tournament.pairing_mode !== 'absolute'}
       />
       {children}
     </div>

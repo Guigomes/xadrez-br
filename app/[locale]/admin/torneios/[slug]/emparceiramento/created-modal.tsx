@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
 import { Modal } from '@/components/ui/modal';
@@ -75,6 +75,60 @@ export function CreatedModal() {
         <span className="text-sm text-gray-600 dark:text-gray-400">Não mostrar esta mensagem novamente</span>
       </label>
       <Button onClick={dismiss} className="w-full">Entendi</Button>
+    </Modal>
+  );
+}
+
+const introKey = (tournamentId: string) => `xbr_emparceiramento_intro:${tournamentId}`;
+
+function introSeen(tournamentId: string): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return localStorage.getItem(introKey(tournamentId)) === '1';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Primeira visita à aba Emparceiramento de um torneio (por exemplo, logo depois de criar
+ * classificações separadas em Editar): explica para que a aba serve. Fica guardado por
+ * torneio neste navegador. Não aparece junto do aviso de torneio criado nem durante o tour.
+ */
+export function PairingIntroModal({ tournamentId }: { tournamentId: string }) {
+  const searchParams = useSearchParams();
+  const [show, setShow] = useState(false);
+  const fresh = searchParams.get('criado') === '1';
+  // localStorage só existe no navegador: decide depois de montar, sem divergir do HTML do servidor.
+  useEffect(() => {
+    if (fresh) {
+      // Torneio recém-criado já recebe o aviso de criação, que explica a aba.
+      try { localStorage.setItem(introKey(tournamentId), '1'); } catch { /* sem storage */ }
+      return;
+    }
+    if (readProgress() === null && !introSeen(tournamentId)) setShow(true);
+  }, [fresh, tournamentId]);
+
+  function dismiss() {
+    try { localStorage.setItem(introKey(tournamentId), '1'); } catch { /* sem storage: só não guarda */ }
+    setShow(false);
+  }
+
+  if (!show) return null;
+
+  return (
+    <Modal title="Para que serve o emparceiramento" onClose={dismiss}>
+      <div className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+        <p>
+          Seu torneio tem classificações separadas (por idade, rating ou feminina). Aqui você decide
+          quem joga contra quem: todos juntos num grupo só, ou um grupo por classificação.
+        </p>
+        <p>
+          Com mais de um grupo, você também escolhe se todos usam o mesmo sistema (suíço ou todos
+          contra todos) e o mesmo número de rodadas, ou se cada grupo tem os seus.
+        </p>
+      </div>
+      <Button onClick={dismiss} className="mt-4 w-full min-h-11">Entendi</Button>
     </Modal>
   );
 }

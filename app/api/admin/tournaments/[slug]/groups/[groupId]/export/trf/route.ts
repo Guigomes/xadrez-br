@@ -16,6 +16,13 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
 
+  // O TRF vai para a homologação de rating: só com o torneio encerrado e a classificação final.
+  const { data: tournament } = await supabase.from('tournaments').select('status').eq('slug', slug).maybeSingle();
+  if (!tournament) return NextResponse.json({ error: 'Torneio não encontrado.' }, { status: 404 });
+  if (tournament.status !== 'finished') {
+    return NextResponse.json({ error: 'O TRF fica disponível depois de encerrar o torneio.', code: 'NOT_FINISHED' }, { status: 422 });
+  }
+
   try {
     const { filename, trf } = await exportGroupTrf(supabase, slug, groupId);
     return new NextResponse(trf, {

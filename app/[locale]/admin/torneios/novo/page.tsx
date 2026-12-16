@@ -119,7 +119,10 @@ export default function NewTournamentPage() {
       // de poder publicar (?criado=1 aciona o popup de aviso lá, ver
       // groups/page.tsx). Torneio nasce em rascunho: sem isso, o organizador
       // só ia notar a pendência ao tentar publicar e ver o botão travado.
-      router.push(`/admin/torneios/${slug}/emparceiramento?criado=1`);
+      // Sem classificação separada não há emparceiramento a decidir (a aba nem aparece):
+      // o torneio já nasce com o grupo Absoluto e vai para a visão geral.
+      const separated = ageOn || ratingOn || femaleOn;
+      router.push(separated ? `/admin/torneios/${slug}/emparceiramento?criado=1` : `/admin/torneios/${slug}`);
     } catch (err: any) {
       // 23505 = chave duplicada: o slug é nome + data de início (ou de criação), então repetir os dois colide.
       setError(
