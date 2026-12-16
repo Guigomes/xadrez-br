@@ -41,8 +41,9 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
 
   const isOrganizer = myRole === 'organizer';
   // Mesas por árbitro só fazem sentido com alguém da equipe (aceito) além do dono do torneio.
-  const canAssignBoards = isOrganizer && tournament.mode === 'native'
-    && (staff ?? []).some((s) => s.status === 'accepted' && s.user_id !== tournament.created_by);
+  const hasOtherArbiter = (staff ?? []).some((s) => s.status === 'accepted' && s.user_id !== tournament.created_by);
+  // Organizador divide as mesas quando há alguém além dele; árbitro aceito escolhe as próprias.
+  const canAssignBoards = tournament.mode === 'native' && ((isOrganizer && hasOtherArbiter) || myRole === 'arbiter');
   const showSuggestions = !picked && (candidates?.length ?? 0) > 0;
 
   async function handleAdd(e: React.FormEvent) {
@@ -65,10 +66,10 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   const boardsLocked = canAssignBoards && !BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && tournament.status !== 'finished';
 
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="max-w-3xl space-y-5">
       <AdminSectionHeader
-        title="Árbitros e organizadores"
-        description="Convide quem vai conduzir o torneio com você. A pessoa só entra na equipe depois de aceitar o convite."
+        title="Arbitragem"
+        description="A equipe do torneio e a divisão das mesas. Quem você convidar só entra na equipe depois de aceitar."
       >
         {isOrganizer && !inviting && (
           <Button className="min-h-11" onClick={() => { setInviting(true); setNotice(''); }}>
@@ -188,10 +189,10 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
       )}
       {canAssignBoards && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && (
         <BoardAssignmentBatch
-          tournamentId={tournament.id}
-          ownerId={tournament.created_by}
+          tournament={tournament}
           currentUserId={user?.id}
           staff={staff ?? []}
+          isOrganizer={isOrganizer}
         />
       )}
     </div>

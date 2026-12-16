@@ -98,8 +98,10 @@ export async function generateRoundDraft(
     boards = await swissBoards(supabase, t, group, players, rounds ?? [], target);
   }
 
+  // Numeração contínua entre grupos: a mesa gravada já é o número final (migration 20261216210000).
+  const boardOffset = group.board_offset ?? 0;
   const payload = boards.map((b) => ({
-    board: b.board,
+    board: b.board == null ? null : b.board + boardOffset,
     white_tp: b.whiteTp,
     black_tp: b.blackTp,
     bye_kind: b.byeKind,

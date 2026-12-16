@@ -1210,6 +1210,7 @@ export type Database = {
       }
       pairing_groups: {
         Row: {
+          board_offset: number
           created_at: string
           id: string
           name: string
@@ -1222,6 +1223,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          board_offset?: number
           created_at?: string
           id?: string
           name: string
@@ -1233,6 +1235,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          board_offset?: number
           created_at?: string
           id?: string
           name?: string
@@ -3458,6 +3461,7 @@ export type Database = {
         Row: {
           accept_online_payment: boolean
           banner_url: string | null
+          board_numbering: string
           checkin_closes_at: string | null
           checkin_enabled: boolean
           checkin_opens_at: string | null
@@ -3521,6 +3525,7 @@ export type Database = {
         Insert: {
           accept_online_payment?: boolean
           banner_url?: string | null
+          board_numbering?: string
           checkin_closes_at?: string | null
           checkin_enabled?: boolean
           checkin_opens_at?: string | null
@@ -3580,6 +3585,7 @@ export type Database = {
         Update: {
           accept_online_payment?: boolean
           banner_url?: string | null
+          board_numbering?: string
           checkin_closes_at?: string | null
           checkin_enabled?: boolean
           checkin_opens_at?: string | null
@@ -4300,6 +4306,7 @@ export type Database = {
         Returns: {
           accept_online_payment: boolean
           banner_url: string | null
+          board_numbering: string
           checkin_closes_at: string | null
           checkin_enabled: boolean
           checkin_opens_at: string | null
@@ -4614,6 +4621,14 @@ export type Database = {
         }[]
       }
       series_identity_key: { Args: { p_player_id: string }; Returns: string }
+      set_board_numbering: {
+        Args: {
+          p_group_order: string[]
+          p_mode: string
+          p_tournament_id: string
+        }
+        Returns: undefined
+      }
       set_i_am_teacher: {
         Args: { p_accept_terms?: boolean; p_on: boolean }
         Returns: undefined
