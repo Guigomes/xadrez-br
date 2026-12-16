@@ -84,7 +84,8 @@ export function TeacherToggle({ isTeacher }: { isTeacher: boolean }) {
       )}
       {plan && (
         <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-gray-700 dark:bg-brand-950/30 dark:text-gray-300">
-          <strong>Plano Professor</strong> ({formatPlanPrice(plan)}): alunos sem limite, inscrição em lote
+          <strong>Plano Professor</strong> ({formatPlanPrice(plan)}
+          {catalog?.trialsEnabled && plan.trial_days ? `, ${plan.trial_days} dias grátis` : ''}): alunos sem limite, inscrição em lote
           e seus alunos em cada torneio.{' '}
           <Link href="/planos" className="font-semibold text-brand-600 hover:underline dark:text-brand-400">Ver o plano</Link>
         </p>

@@ -144,6 +144,12 @@ function DevPanel() {
         >
           → Trocar o plano de assinatura de um usuário
         </Link>
+        <Link
+          href="/admin/dev/testes-gratuitos"
+          className="block text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"
+        >
+          → Testes gratuitos: interruptor, parâmetros por plano e extensão de prazo
+        </Link>
       </div>
 
       <div className="card p-5 space-y-2 mb-4">
@@ -237,6 +243,9 @@ function DevPanel() {
 
       <div className="card p-5 space-y-3">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Limpeza</h2>
+        <Link href="/admin/dev/contas" className="block text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
+          → Buscar e excluir uma conta pelo e-mail
+        </Link>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {testCount ?? 0} enxadrista(s) de teste no banco (em todos os torneios).
         </p>

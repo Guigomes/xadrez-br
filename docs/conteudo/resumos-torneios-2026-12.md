@@ -52,7 +52,7 @@ O campo era forte para um torneio de um dia: entre os 74 jogadores com rating, a
 
 Como é comum no blitz, quase todas as partidas tiveram vencedor. Das 378 decididas no tabuleiro, as brancas ganharam 48%, as pretas 47% e só 5% terminaram empatadas. Duas partidas foram decididas por ausência.
 
-A maior surpresa ficou para a última rodada, quando um jogador com 1870 de rating venceu um adversário de 2251, uma diferença de 381 pontos. O mesmo jogador fez 7 pontos ao todo, bem acima do que o rating fazia prever, e terminou entre os cinco primeiros.
+A maior surpresa ficou para a última rodada, quando Ulises Pina, com 1870 de rating, venceu Luis Ernesto Rodi, de 2251, uma diferença de 381 pontos. Pina fez 7 pontos ao todo, bem acima do que o rating fazia prever, e terminou em 5º lugar.
 
 Classificação completa no Gambito: [V Copa Campo Mourão – Blitz](/torneios/v-copa-campo-mourao-de-xadrez-2026-blitz-20261204/classificacao). Resultados oficiais: [chess-results](https://s2.chess-results.com/tnr1535003.aspx?lan=10).
 
@@ -349,7 +349,7 @@ Guilherme venceu as seis primeiras partidas e assumiu a liderança isolada na se
 
 Das 280 partidas decididas no tabuleiro, brancas e pretas venceram quase o mesmo número: 128 para as brancas e 130 para as pretas, 46% cada. Os empates foram 22, ou 8%. Uma partida foi decidida por ausência.
 
-A maior surpresa veio na sexta rodada, quando um jogador com 1642 de rating venceu um adversário com 287 pontos a mais. No mesmo dia, Joinville recebeu também a etapa escolar do circuito.
+A maior surpresa veio na sexta rodada, quando Arthur Garcia, com 1642 de rating, venceu Benicio Marquato, de 1929, uma diferença de 287 pontos. No mesmo dia, Joinville recebeu também a etapa escolar do circuito.
 
 Classificação completa no Gambito: [4ª Etapa do Rápido do 4º Circuito NXJ](/torneios/4-etapa-do-rapido-do-4-circuito-nxj-2026-20261024/classificacao). Resultados oficiais: [chess-results](https://chess-results.com/tnr1507001.aspx?lan=10).
 

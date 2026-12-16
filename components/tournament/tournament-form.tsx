@@ -9,7 +9,6 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { TiebreakOrderPicker } from '@/components/tournament/tiebreak-order-picker';
 import { Gambito } from '@/components/mascot/gambito';
-import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 import { BR_STATES } from '@/lib/utils/chess';
 import { useEntitlements } from '@/lib/hooks/use-entitlements';
 import { useCheckinEnabled, useRegistrationPaymentEnabled } from '@/lib/hooks/use-tournament';
@@ -17,6 +16,7 @@ import {
   TIME_CONTROL_PRESETS, TIME_CONTROL_OTHER, findPresetByValue,
 } from '@/lib/utils/time-control';
 import type { TournamentFormValues, TiebreakKey } from '@/types/database';
+import { BILLING_UI_VISIBLE } from '@/lib/billing/visibility';
 
 /** 06:00 até 22:00, de 30 em 30 min — faixa de horário de abertura de clube/federação. */
 const START_TIME_OPTIONS = Array.from({ length: (22 - 6) * 2 + 1 }, (_, i) => {
@@ -71,6 +71,7 @@ const schema = z.object({
   accept_online_payment: z.boolean(),
   registration_fee_cents: z.coerce.number().int().min(0).optional(),
   require_cbx_id: z.boolean(),
+  is_premium: z.boolean().optional(),
 }).superRefine((values, ctx) => {
   if (values.accept_online_payment && !(values.registration_fee_cents && values.registration_fee_cents > 0)) {
     ctx.addIssue({
@@ -173,6 +174,8 @@ interface Props {
    * form (atributo HTML5 `form`), logo fora do fieldset.
    */
   readOnly?: boolean;
+  /** Torneio importado não tem Premium (o limite de participantes é só do nativo). */
+  hidePremium?: boolean;
   /**
    * Conteúdo extra antes das opções finais (ID CBX obrigatório, internacional, por cidade e
    * público), que ficam sempre no fim. A criação põe a Classificação aqui.
@@ -180,8 +183,9 @@ interface Props {
   children?: React.ReactNode;
 }
 
-export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false, children }: Props) {
+export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel = 'Salvar', formId, readOnly = false, hidePremium = false, children }: Props) {
   const entitlements = useEntitlements();
+  const showPremium = BILLING_UI_VISIBLE && !hidePremium && (defaultValues?.mode ?? 'native') === 'native';
   const lacksOnlinePayment = !entitlements.isLoading && !entitlements.can('registration.payment');
   const normalizedDefaults = stripNulls(defaultValues);
   normalizedDefaults.checkin_opens_at = toLocalDateTime(normalizedDefaults.checkin_opens_at);
@@ -212,6 +216,7 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       waitlist_enabled: false,
       checkin_enabled: false,
       require_cbx_id: false,
+      is_premium: false,
       // Torneio novo já vem como inscrição gratuita (pedido do dono, 2026-12-11);
       // na edição vale o que está gravado (defaultValues abaixo sobrescreve).
       is_free: true,
@@ -300,6 +305,8 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       onSubmit={handleSubmit((values) => {
         const payload: TournamentFormValues = {
           ...values,
+          // O campo oculto ou travado não altera o estado Premium já gravado.
+          is_premium: showPremium && !defaultValues?.is_premium ? values.is_premium : undefined,
           city: values.city?.trim() || null,
           state: values.state || null,
           organizer_name: values.organizer_name?.trim() || null,
@@ -656,6 +663,29 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
           </div>
         )}
       </div>
+
+      {/* Premium: escolhido aqui ou depois (upgrade); nunca volta ao padrão. Só torneio nativo. */}
+      {showPremium && (
+        <div className="card p-5" data-tour="premium">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              disabled={!!defaultValues?.is_premium}
+              className="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+              {...register('is_premium')}
+            />
+            <span>
+              <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                Torneio Premium{defaultValues?.is_premium ? ' (ativo)' : ''}
+              </span>
+              <span className="block text-xs text-gray-500 dark:text-gray-400">
+                Libera mais de 20 participantes. Pode ser ligado agora ou depois, mas um torneio Premium não volta ao padrão.
+                Exige assinatura do Organizador ou o teste gratuito (em Planos).
+              </span>
+            </span>
+          </label>
+        </div>
+      )}
 
       {children}
 

@@ -16,6 +16,7 @@ describe('organizer payment lifecycle', () => {
     const q: Record<string, unknown> = {};
     q.select = () => q;
     q.eq = (...args: unknown[]) => { filters.push(args); return q; };
+    q.is = (...args: unknown[]) => { filters.push(args); return q; };
     q.update = (value: Record<string, unknown>) => { patch = value; return q; };
     q.delete = () => { deleting = true; return q; };
     q.insert = async () => ({ error: duplicate ? { code: '23505' } : null });
@@ -40,6 +41,8 @@ describe('organizer payment lifecycle', () => {
     expect(await payment(event)).toEqual({ outcome: 'applied', status: 'active' });
     expect(status).toBe('active');
     expect(updates).toContainEqual(expect.objectContaining({ table: 'user_profiles', patch: { plan_id: 'organizer' } }));
+    // Assinar durante o teste gratuito marca o teste como convertido.
+    expect(updates).toContainEqual(expect.objectContaining({ table: 'subscription_trials', patch: { converted_at: expect.any(String) } }));
   });
   it('does not grant on invoice creation', async () => {
     expect(await payment('PAYMENT_CREATED')).toMatchObject({ status: 'ignored' });

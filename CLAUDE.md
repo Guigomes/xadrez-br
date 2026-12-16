@@ -93,6 +93,7 @@ Guia para trabalhar neste repositório Next.js, Supabase e Vercel. Confira a imp
 
 ## Mudanças, testes e publicação
 
+- **Exclusão de conta no Dev.** `/admin/dev/contas` busca pelo e-mail exato, exibe os vínculos e exige confirmação pelo mesmo e-mail e pelo ID encontrado na busca. A RPC `dev_delete_account` revalida a sessão e o papel Dev no banco. Não exclui a conta do próprio operador, outros Devs nem contas com dependências protegidas (torneios, inscrições, histórico financeiro, arquivos ou registros esportivos compartilhados). O hard delete é transacional e não ignora as proteções financeiras.
 - **Alteração.** Corrija a causa e prepare a migration quando necessária. Aplicar migrations em ambiente compartilhado e publicar são etapas que dependem do pedido correspondente.
 - **Migrations.** Novos arquivos em `supabase/migrations/AAAAMMDDHHMMSS_nome.sql`, idempotentes e com versão única. Use a definição mais recente da função, mantenha seu contrato e seus grants quando aplicável e registre a migration aplicada. Use `node --env-file=.env.local scripts/apply-sql.mjs <arquivo.sql>` e confira o registro com `node --env-file=.env.local scripts/check-migrations.mjs`. `--register-only` vale apenas para SQL comprovadamente aplicado. Os scripts usam `SUPABASE_DB_URL` e a dependência `pg` do projeto.
 - **Tipos.** Após mudanças no schema público, regenere `types/database.generated.ts` com `npm run gen-types` e versione junto com a migration. Os tipos de domínio ficam em `types/database.ts`.

@@ -87,7 +87,7 @@ function FavoriteCard({
   showGroup: boolean;
 }) {
   const locale = useLocale();
-  const { isFollowing, toggleFollow } = usePlayerFollow(row.player_id, tournamentId);
+  const { isFollowing, toggleFollow, isAccountPlayer } = usePlayerFollow(row.player_id, tournamentId);
   const { data: pairings, isLoading: loadingPairings } = useRoundPairings(round?.id ?? '');
   const board = pairings ? findFavoriteBoard(pairings, row.tp_id) : null;
   const href = tournamentPlayerHref(slug, { id: row.tp_id }, row.pairing_group_id);
@@ -106,7 +106,9 @@ function FavoriteCard({
               .filter(Boolean).join(' · ')}
           </p>
         </div>
-        {isFollowing ? (
+        {isAccountPlayer ? (
+          <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">Da sua conta</span>
+        ) : isFollowing ? (
           <Button
             variant="secondary"
             size="sm"

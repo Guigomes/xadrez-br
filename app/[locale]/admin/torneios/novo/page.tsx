@@ -125,7 +125,9 @@ export default function NewTournamentPage() {
       setError(
         err?.code === '23505'
           ? 'Já existe um torneio com esse nome e essa data de início. Mude o nome ou a data.'
-          : err.message ?? 'Erro ao criar torneio.',
+          : String(err?.message ?? '').includes('PREMIUM_REQUIRED')
+            ? 'Não foi possível criar o torneio com mais de 20 participantes. Tente de novo.'
+            : err.message ?? 'Erro ao criar torneio.',
       );
     } finally {
       setLoading(false);
