@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import QRCode from 'qrcode';
 import { createClient } from '@supabase/supabase-js';
-import { createClient as createSessionClient } from '@/lib/supabase/server';
 import type { Database, StandingRow } from '@/types/database';
 import { siteUrl } from '@/lib/seo';
 import { TvControls } from '@/components/tournament/tv-controls';
@@ -93,17 +92,8 @@ export default async function TournamentTvPage({ params, searchParams }: {
   // Keep the RPC's published positions/order. Never mix ranks from different groups.
   const standings = ((standingsResult.data ?? []) as StandingRow[])
     .filter((row) => row.pairing_group_id === selectedGroupId);
-  // The ceremony is Dev-only. Public rounds/standings still use the anonymous client.
-  let canViewPodium = false;
-  if (tournament.status === 'finished') {
-    const session = await createSessionClient();
-    const { data: { user }, error: authError } = await session.auth.getUser();
-    if (!authError && user && !user.is_anonymous) {
-      const { data: profile, error: profileError } = await session.from('user_profiles')
-        .select('role').eq('id', user.id).maybeSingle();
-      canViewPodium = !profileError && profile?.role === 'admin';
-    }
-  }
+  // O pódio é aberto a qualquer visitante, mas só com o torneio encerrado (classificação final).
+  const canViewPodium = tournament.status === 'finished';
   const podiumOptions = canViewPodium ? buildPodiumOptions((standingsResult.data ?? []) as StandingRow[], tournament) : [];
   const initialMode = canViewPodium && query.exibir === 'podio' ? 'podium' : settings.display;
 

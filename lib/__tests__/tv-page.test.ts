@@ -190,7 +190,7 @@ describe('public TV page', () => {
   });
 
   it('makes podium mode available only for a truly finished tournament', async () => {
-    mocks.role = 'admin';
+    mocks.role = null;
     await render(); expect(mocks.display.mock.calls[0][0].podium).toBeUndefined();
     mocks.tournament.status = 'finished';
     const html = await render(); expect(html).toContain('data-podium');
@@ -207,23 +207,16 @@ describe('public TV page', () => {
     renderToStaticMarkup(await TvPage({ params, searchParams }));
     expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('alternate');
   });
-  it.each([null, 'organizer', 'arbiter', 'public_user'])('does not send the podium to a %s viewer, even by direct link', async (role) => {
+  it.each([null, 'organizer', 'arbiter', 'public_user', 'admin'])('opens the podium for a %s viewer by direct link once finished', async (role) => {
     mocks.role = role; mocks.tournament.status = 'finished';
     const html = renderToStaticMarkup(await TvPage({
       params: Promise.resolve({ slug: 'test' }), searchParams: Promise.resolve({ exibir: 'podio' }),
     }));
-    expect(html).not.toContain('data-podium');
+    expect(html).toContain('data-podium');
     expect(html).toContain('data-standings');
-    expect(mocks.display.mock.calls.at(-1)?.[0].podium).toBeUndefined();
-    // Sem pódio, o pedido de pódio cai no modo padrão da configuração (Alternar).
-    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('alternate');
+    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('podium');
   });
-  it.each(['authError', 'profileError'] as const)('withholds the podium on %s without hiding the public TV', async (error) => {
-    mocks.role = 'admin'; mocks.tournament.status = 'finished'; mocks[error] = true;
-    expect(await render()).not.toContain('data-podium');
-    expect(mocks.display.mock.calls.at(-1)?.[0].podium).toBeUndefined();
-  });
-it('shows one group at a time, chosen by ?grupo=, with a group selector only when there are several', async () => {
+  it('shows one group at a time, chosen by ?grupo=, with a group selector only when there are several', async () => {
     mocks.groupCount = 2;
     mocks.rounds = [round('sub10-r2', 2, 'ongoing'), round('outro-r3', 3, 'finished', 'group-1'), round('outro-r4', 4, 'ongoing', 'group-1')];
     await render();

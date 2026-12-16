@@ -105,13 +105,17 @@ describe('pairing group selector in standings', () => {
   afterEach(() => vi.unstubAllGlobals());
   const view = () => load(renderToStaticMarkup(React.createElement(StandingsView, { slug: 'teste' })));
 
-  it.each([null, 'organizer', 'arbiter', 'public_user'])('hides the podium for %s while keeping final standings', (role) => {
+  it.each([null, 'organizer', 'arbiter', 'public_user', 'admin'])('offers the final podium to a %s viewer', (role) => {
     mocks.status = 'finished'; mocks.role = role;
     const $ = view();
-    expect($('a[href*="exibir=podio"]')).toHaveLength(0);
-    expect($.text()).not.toContain('🥇');
+    expect($('a[href*="exibir=podio"]').attr('href')).toBe('/torneios/teste/painel?exibir=podio');
+    expect($.text()).toContain('🥇');
     expect($.text()).toContain('Classificação final');
     expect($('tbody a')).toHaveLength(2);
+  });
+  it('does not offer the podium while the tournament is not finished', () => {
+    mocks.status = 'ongoing'; mocks.role = 'admin';
+    expect(view()('a[href*="exibir=podio"]')).toHaveLength(0);
   });
 
   it('offers "Só meus alunos" only when a student of the teacher is in the view', () => {
@@ -120,13 +124,6 @@ describe('pairing group selector in standings', () => {
     const $ = view();
     expect($('[role="switch"]').text()).toContain('Só meus alunos (1)');
     expect($('tbody a')).toHaveLength(2);
-  });
-
-  it('offers the final podium to the Dev only', () => {
-    mocks.status = 'finished'; mocks.role = 'admin';
-    const $ = view();
-    expect($('a[href*="exibir=podio"]').attr('href')).toBe('/torneios/teste/painel?exibir=podio');
-    expect($.text()).toContain('🥇');
   });
 
   it('hides the selector for a single group without losing its players or category filters', () => {
