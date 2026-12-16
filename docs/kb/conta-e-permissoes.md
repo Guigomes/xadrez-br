@@ -22,7 +22,7 @@ pelo menos uma precisa ficar ativa.
 ## Papel dentro de um torneio específico
 
 Além da capacidade geral da conta, cada torneio tem sua própria lista de
-"Árbitros" (aba Árbitros no painel do torneio) — o organizador convida
+"Arbitragem" (aba Arbitragem no painel do torneio) — o organizador convida
 quem vai poder atuar como árbitro **daquele torneio**. Ter a capacidade
 "Árbitro" ativada na conta não dá acesso automático a todos os torneios;
 precisa ser convidado torneio a torneio.

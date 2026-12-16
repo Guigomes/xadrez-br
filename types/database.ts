@@ -109,6 +109,8 @@ export interface Tournament {
   /** false depois de "Reabrir Inscrições" manual — só "Encerrar Inscrições" volta a fechar, o prazo por data para de vigiar (migration 045). */
   registration_closes_by_date: boolean;
   rounds_count: number;
+  /** Numeração das mesas entre grupos (migration 20261216210000). */
+  board_numbering: 'per_group' | 'continuous';
   status: TournamentStatus;
   is_public: boolean;
   is_international: boolean;
@@ -170,6 +172,8 @@ export interface PairingGroup {
   pairing_system: 'swiss' | 'round_robin' | null;
   /** Ordem de desempate do grupo; null segue o torneio. */
   tiebreak_order: TiebreakKey[] | null;
+  /** Deslocamento da numeração das mesas do grupo (migration 20261216210000). */
+  board_offset: number;
   created_at: string;
   updated_at: string;
 }
