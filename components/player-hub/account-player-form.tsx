@@ -178,10 +178,11 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível salvar o enxadrista.');
-      const saved = existing ?? (json.player as AccountPlayer);
+      let saved = existing ?? (json.player as AccountPlayer);
       if (withPhoto && saved?.id) {
         try {
-          await uploadFichaPhoto(saved.id, photo.file!, photo.permissions);
+          const result = await uploadFichaPhoto(saved.id, photo.file!, photo.permissions);
+          saved = { ...saved, photo_updated_at: result.updatedAt };
         } catch (photoError) {
           // A ficha já foi salva: avisa e deixa trocar a foto pelo Editar.
           window.alert(`${saved.full_name} foi cadastrado(a), mas a foto não foi enviada: ${photoError instanceof Error ? photoError.message : 'tente de novo em Editar'}.`);

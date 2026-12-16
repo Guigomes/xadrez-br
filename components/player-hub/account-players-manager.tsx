@@ -83,7 +83,7 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-3">
-              <FichaAvatar fichaId={p.id} version={p.photo_updated_at} name={p.full_name} />
+              <FichaAvatar fichaId={p.id} version={p.photo_updated_at} playerId={p.player_id} name={p.full_name} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words font-semibold text-gray-900 dark:text-gray-100">{p.full_name}</h2>

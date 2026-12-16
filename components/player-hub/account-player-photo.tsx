@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { playerPhotoFileError, type MyPlayerPhotoStatus, type PlayerPhotoPermissions } from '@/lib/player-photos/config';
 import { Button } from '@/components/ui/button';
+import { WhitePawn } from '@/components/tournament/piece-icons';
 
 /**
  * Foto no cadastro da ficha (Meus enxadristas, Meus alunos), rota
@@ -12,18 +13,41 @@ import { Button } from '@/components/ui/button';
  */
 
 const photoUrl = (fichaId: string) => `/api/me/account-players/${fichaId}/photo`;
+const photoKey = (fichaId: string) => ['account-player-photo', fichaId] as const;
 export const fichaPhotoImageUrl = (fichaId: string, version?: string | null) =>
   `${photoUrl(fichaId)}?imagem=1${version ? `&v=${encodeURIComponent(version)}` : ''}`;
 
-/** Foto pequena no cartão da ficha; some quando não há foto. */
-export function FichaAvatar({ fichaId, version, name }: { fichaId: string; version?: string | null; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+/** O peão ocupa o lugar do retrato até que uma foto esteja pronta. */
+export function FichaAvatar({ fichaId, version, playerId, name }: {
+  fichaId: string; version?: string | null; playerId?: string | null; name: string;
+}) {
+  const cache = useQueryClient();
+  // Ao fechar o editor, a versão do upload já está no cache, mesmo sem salvar a ficha.
+  const cached = cache.getQueryData<MyPlayerPhotoStatus>(photoKey(fichaId));
+  const currentVersion = cached?.hasPhoto ? cached.updatedAt ?? version : version;
+  // Um jogador vinculado pode ter uma foto no cadastro global, sem versão na ficha.
+  const src = currentVersion || cached?.hasPhoto || playerId ? fichaPhotoImageUrl(fichaId, currentVersion) : null;
+  return (
+    <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-gray-200 bg-brand-700 dark:border-gray-700 dark:bg-brand-800">
+      <WhitePawn className="size-8" />
+      {src && <FichaAvatarImage key={src} src={src} name={name} />}
+    </span>
+  );
+}
+
+function FichaAvatarImage({ src, name }: { src: string; name: string }) {
+  const [status, setStatus] = useState<'pending' | 'loaded' | 'failed'>('pending');
+  const checkComplete = useCallback((image: HTMLImageElement | null) => {
+    // Em HTML do servidor, a imagem pode terminar antes dos eventos do React.
+    if (image?.complete) setStatus(image.naturalWidth > 0 ? 'loaded' : 'failed');
+  }, []);
+  if (status === 'failed') return null;
+  const visible = status === 'loaded';
   return (
     // eslint-disable-next-line @next/next/no-img-element -- bytes privados da rota, sem otimizador
-    <img src={fichaPhotoImageUrl(fichaId, version)} alt={`Foto de ${name}`} width={48} height={48}
-      onError={() => setFailed(true)}
-      className="h-12 w-12 shrink-0 rounded-full border border-gray-200 object-cover dark:border-gray-700" />
+    <img ref={checkComplete} src={src} alt={visible ? `Foto de ${name}` : ''} width={48} height={48}
+      loading="lazy" onLoad={() => setStatus('loaded')} onError={() => setStatus('failed')}
+      className={`absolute inset-0 h-full w-full bg-gray-100 object-cover dark:bg-gray-800 ${visible ? 'opacity-100' : 'opacity-0'}`} />
   );
 }
 
@@ -115,7 +139,7 @@ export function AccountPlayerPhoto({ fichaId, name }: { fichaId: string; name: s
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const cache = useQueryClient();
-  const key = ['account-player-photo', fichaId] as const;
+  const key = photoKey(fichaId);
   const preview = useObjectUrl(file);
 
   const status = useQuery({
