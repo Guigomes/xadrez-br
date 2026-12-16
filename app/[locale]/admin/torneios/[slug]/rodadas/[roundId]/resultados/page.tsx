@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useTournament, useRoundPairings } from '@/lib/hooks/use-tournament';
 import { useSetResult, useRoundTransition } from '@/lib/hooks/use-native-rounds';
 import {
-  useMyTournamentRole, useStaff, useBoardArbiters, useAssignBoard, useUnassignBoard,
+  useMyTournamentRole, useMyRoundPermissions, useStaff, useBoardArbiters, useAssignBoard, useUnassignBoard,
 } from '@/lib/hooks/use-staff';
 import { useUser } from '@/lib/hooks/use-auth';
 import { PageSpinner } from '@/components/ui/spinner';
@@ -46,6 +46,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
   const transition = useRoundTransition(tournament?.id ?? '', round?.pairing_group_id ?? '');
   const { user } = useUser();
   const { data: myRole } = useMyTournamentRole(tournament?.id ?? '');
+  const { data: roundPerms } = useMyRoundPermissions(tournament?.id ?? '');
   // Mesa só vai para quem aceitou o convite (pendente ainda não arbitra).
   const { data: allStaff } = useStaff(tournament?.id ?? '');
   const staff = allStaff?.filter((s) => s.status === 'accepted');
@@ -267,7 +268,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
           >
             ← Rodadas
           </Link>
-          {round.status === 'ongoing' && (
+          {round.status === 'ongoing' && roundPerms?.canFinish !== false && (
             <Button
               className="flex-1 h-11"
               disabled={!allDone || pendingResults.length > 0}

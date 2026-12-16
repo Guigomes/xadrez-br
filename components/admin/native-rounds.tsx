@@ -30,6 +30,7 @@ import { requestedByeScoreForRound } from '@/lib/pairing/requested-bye';
 import { afterRoundFinishHref, resolveRoundSelection, type RoundSelection } from '@/lib/utils/round-navigation';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
 import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
+import { useMyRoundPermissions } from '@/lib/hooks/use-staff';
 import type { Tournament, Round, PairingGroup } from '@/types/database';
 
 /**
@@ -52,6 +53,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
   const searchParams = useSearchParams();
   const { data: groups, isLoading } = useGroups(tournament.id);
   const createGroup = useCreateDefaultGroup(tournament.id);
+  const { data: perms } = useMyRoundPermissions(tournament.id);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -88,7 +90,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
           </p>
         </div>
       )}
-      {groups.length > 1 && tournament.status !== 'finished' && (
+      {groups.length > 1 && tournament.status !== 'finished' && perms?.canPublish !== false && (
         <div className="mb-4"><BatchRounds tournament={tournament} groups={groups} /></div>
       )}
       {groups.length > 1 && (
@@ -144,6 +146,9 @@ function GroupPanel({
   const groupRoundsCount = groupRounds(group, tournament, isRoundRobin && tPlayers ? groupPlayerCount : undefined);
   const generate = useGenerateRound(tournament.slug, tournament.id, groupId);
   const transition = useRoundTransition(tournament.id, groupId);
+  // O banco decide (can_manage_rounds); aqui só se esconde o que daria erro. Enquanto carrega, não esconde.
+  const { data: perms } = useMyRoundPermissions(tournament.id);
+  const mayPublish = perms?.canPublish !== false;
   const preparationRef = useRef<HTMLDivElement>(null);
   const matchesRouteGroup = !searchParams.get('group') || searchParams.get('group') === groupId;
   const requestedRound = matchesRouteGroup ? searchParams.get('round') : null;
@@ -348,7 +353,7 @@ function GroupPanel({
 
           <Button
             loading={generate.isPending}
-            disabled={!canGenerate}
+            disabled={!canGenerate || !mayPublish}
             // Abre o card da rodada recém-criada: o efeito de auto-abrir acima
             // só cobre a primeira carga, então a
             // rodada nova nascia fechada e o pareamento ficava escondido.
@@ -359,7 +364,12 @@ function GroupPanel({
           >
             ♟ Gerar rodada {nextRoundNumber} de {groupRoundsCount}
           </Button>
-          {!canGenerate && (
+          {!mayPublish && (
+            <p role="status" className="text-xs text-gray-500 dark:text-gray-400">
+              O organizador não liberou para você gerar rodadas.
+            </p>
+          )}
+          {mayPublish && !canGenerate && (
             <p className="text-xs text-amber-600 dark:text-amber-400">
               {groupPlayers.length === 0
                 ? semParticipantes
@@ -535,6 +545,9 @@ function RoundPanel({
   draftAbsences?: ReactNode;
 }) {
   const { data: pairings } = useRoundPairings(round.id);
+  const { data: perms } = useMyRoundPermissions(tournament.id);
+  const mayPublish = perms?.canPublish !== false;
+  const mayFinish = perms?.canFinish !== false;
   const returnToDraft = useReturnRoundToDraft(tournament.id, groupId);
   const [showReturnWarning, setShowReturnWarning] = useState(false);
   const [discardConfirmed, setDiscardConfirmed] = useState(false);
@@ -544,10 +557,10 @@ function RoundPanel({
   const [showReopenWarning, setShowReopenWarning] = useState(false);
   const [reopenConfirmed, setReopenConfirmed] = useState(false);
   const [reopenError, setReopenError] = useState('');
-  const canReopenDiscarding = tournament.mode === 'native' && round.status === 'finished' && !canReopen && laterRounds.length > 0;
+  const canReopenDiscarding = mayFinish && tournament.mode === 'native' && round.status === 'finished' && !canReopen && laterRounds.length > 0;
   const resultCount = countEnteredResults(pairings ?? []);
   const hasResults = resultCount > 0;
-  const canReturn = tournament.mode === 'native' && canReturnRoundToDraft(round, canReopen);
+  const canReturn = mayPublish && tournament.mode === 'native' && canReturnRoundToDraft(round, canReopen);
 
   async function confirmReopenDiscarding() {
     if (!canReopenDiscarding || reopenDiscarding.isPending || !reopenConfirmed) return;
@@ -614,12 +627,15 @@ function RoundPanel({
       )}
 
       <div className={round.status === 'draft' ? 'grid gap-2 sm:flex sm:flex-wrap' : 'flex gap-2 flex-wrap'}>
-        {round.status === 'draft' && (
+        {round.status === 'draft' && mayPublish && (
           <>
             <Button size="sm" className="h-11 sm:h-8" loading={busy} disabled={draftStatus !== 'current' || regenerating} onClick={() => onAction('publish')}>
               Publicar rodada
             </Button>
           </>
+        )}
+        {round.status === 'draft' && !mayPublish && (
+          <p role="status" className="text-sm text-gray-500 dark:text-gray-400">O organizador não liberou para você publicar rodadas.</p>
         )}
         {round.status === 'ongoing' && (
           <>
@@ -632,12 +648,14 @@ function RoundPanel({
             >
               📱 Painel de resultados
             </Link>
-            <Button size="sm" loading={busy} onClick={() => onAction('finish')}>
-              Encerrar rodada
-            </Button>
+            {mayFinish && (
+              <Button size="sm" loading={busy} onClick={() => onAction('finish')}>
+                Encerrar rodada
+              </Button>
+            )}
           </>
         )}
-        {round.status === 'finished' && canReopen && (
+        {round.status === 'finished' && canReopen && mayFinish && (
           <Button size="sm" variant="secondary" loading={busy} onClick={() => onAction('reopen')}>
             Reabrir rodada
           </Button>

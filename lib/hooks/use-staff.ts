@@ -14,6 +14,10 @@ export interface StaffRow {
   status: 'pending' | 'accepted' | 'declined';
   full_name: string | null;
   email: string | null;
+  /** Árbitro pode gerar e publicar rodada nova (organizador sempre pode). */
+  can_publish_rounds: boolean;
+  /** Árbitro pode encerrar rodada (organizador sempre pode). */
+  can_finish_rounds: boolean;
 }
 
 export interface BoardArbiterRow {
@@ -87,11 +91,13 @@ export function useStaffCandidates(tournamentId: string, query: string) {
 export function useInviteStaff(tournamentId: string, slug: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, role }: { email: string; role: StaffRole }) => {
+    mutationFn: async ({ email, role, canPublishRounds = false, canFinishRounds = false }: {
+      email: string; role: StaffRole; canPublishRounds?: boolean; canFinishRounds?: boolean;
+    }) => {
       const res = await fetch(`/api/admin/tournaments/${encodeURIComponent(slug)}/staff`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, role }),
+        body: JSON.stringify({ email, role, canPublishRounds, canFinishRounds }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Não foi possível enviar o convite.');
@@ -100,6 +106,44 @@ export function useInviteStaff(tournamentId: string, slug: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['staff', tournamentId] });
       qc.invalidateQueries({ queryKey: ['staff-candidates', tournamentId] });
+    },
+  });
+}
+
+/** Muda o que um árbitro da equipe pode fazer nas rodadas (só o organizador). */
+export function useSetStaffRoundPermissions(tournamentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ staffId, canPublish, canFinish }: { staffId: string; canPublish: boolean; canFinish: boolean }) => {
+      const { error } = await supabase.rpc('set_staff_round_permissions', {
+        p_staff_id: staffId, p_can_publish: canPublish, p_can_finish: canFinish,
+      });
+      if (error) throw new Error(error.message.replace(/^[A-Z_]+:\s*/, ''));
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['staff', tournamentId] });
+      qc.invalidateQueries({ queryKey: ['my-round-permissions', tournamentId] });
+    },
+  });
+}
+
+export interface MyRoundPermissions { canPublish: boolean; canFinish: boolean }
+
+/**
+ * O que a conta logada pode fazer nas rodadas deste torneio. Organizador, dono e Dev podem tudo;
+ * árbitro depende do que o organizador marcou. A decisão final é do banco (can_manage_rounds):
+ * isto só esconde o que daria erro.
+ */
+export function useMyRoundPermissions(tournamentId: string) {
+  return useQuery({
+    queryKey: ['my-round-permissions', tournamentId],
+    enabled: !!tournamentId,
+    staleTime: 60_000,
+    queryFn: async (): Promise<MyRoundPermissions> => {
+      const { data, error } = await supabase.rpc('get_my_round_permissions', { p_tournament_id: tournamentId });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      return { canPublish: !!row?.can_publish, canFinish: !!row?.can_finish };
     },
   });
 }

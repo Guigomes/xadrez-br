@@ -7,7 +7,7 @@ import { useUser } from '@/lib/hooks/use-auth';
 import {
   arbiterResultMutationKey, roundTransitionMutationKey, useGroups, useRoundTransition, useSetArbiterResult, type ArbiterResultSubmission,
 } from '@/lib/hooks/use-native-rounds';
-import { boardArbitersOptions, useChangeBoardArbiter, useStaff } from '@/lib/hooks/use-staff';
+import { boardArbitersOptions, useChangeBoardArbiter, useMyRoundPermissions, useStaff } from '@/lib/hooks/use-staff';
 import { roundPairingsOptions, useTournamentRounds } from '@/lib/hooks/use-tournament';
 import { compareGroupNames } from '@/lib/utils/chess';
 import { previewRoundResults } from '@/lib/utils/round-results';
@@ -178,7 +178,22 @@ function ArbiterRoundProgress({ tournamentId, groupId, groupName, round, total, 
   hasUnconfirmedResult: () => boolean;
 }) {
   const transition = useRoundTransition(tournamentId, groupId);
+  const { data: perms } = useMyRoundPermissions(tournamentId);
   const allDone = total > 0 && total === done;
+  // Árbitro sem a permissão de encerrar só acompanha o andamento; o organizador encerra.
+  if (perms?.canFinish === false) {
+    return (
+      <section aria-label={`${groupName}, rodada ${round.round_number}`} className="card p-3">
+        <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+          <span>{groupName} · Rodada {round.round_number}</span>
+          <Badge>{done}/{total}</Badge>
+        </div>
+        <p role="status" className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          {allDone ? 'Todos os resultados foram lançados. O organizador encerra a rodada.' : 'O organizador encerra a rodada quando todos os resultados estiverem lançados.'}
+        </p>
+      </section>
+    );
+  }
   return (
     <section aria-label={`${groupName}, rodada ${round.round_number}`} className="card p-3">
       <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold">

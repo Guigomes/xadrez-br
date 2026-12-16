@@ -29,6 +29,7 @@ vi.mock('@/lib/hooks/use-native-rounds', () => {
     useRequestedByes: () => ({ data: mocks.byes }),
   };
 });
+vi.mock('@/lib/hooks/use-staff', () => ({ useMyRoundPermissions: () => ({ data: { canPublish: true, canFinish: true } }) }));
 vi.mock('@/lib/hooks/use-tournament', () => ({
   useRoundPairings: () => ({ data: mocks.pairings }), useTournamentPlayers: () => ({ data: mocks.players }),
 }));
