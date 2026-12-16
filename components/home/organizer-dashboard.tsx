@@ -31,7 +31,6 @@ function nextAction(slug: string, status: string, pending: number, hasRounds: bo
   if (status === 'ongoing' && hasRounds) return { href: `${base}/rodadas`, label: 'Abrir rodadas' };
   if (status === 'draft') return { href: `${base}/editar`, label: 'Continuar configuração' };
   if (status === 'registration_closed') return { href: `${base}/jogadores`, label: 'Conferir participantes' };
-  if (status === 'finished') return { href: `${base}/classificacao`, label: 'Ver classificação final' };
   return { href: base, label: 'Abrir painel' };
 }
 
@@ -40,7 +39,7 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
 
   const { data: tournaments } = await supabase
     .from('tournaments')
-    .select('id, slug, name, status, start_date, start_date_pending, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, created_at')
+    .select('id, slug, name, status, tournament_display_status, start_date, start_date_pending, end_date, registration_end_date, registration_closes_by_date, rounds_count, is_public, city, state, created_at')
     .eq('created_by', userId)
     // Data de realização, não de cadastro: torneio antigo importado hoje não pode
     // ir pro topo.
@@ -78,7 +77,11 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
   // Filtro de estado da home (seletor no topo da página). Saudação, contagem
   // de pendentes e "nenhum torneio ainda" seguem a lista inteira.
   const inState = filterByState(all, uf);
-  const shown = inState.slice(0, MAX_SHOWN);
+  // O topo da home é para retomar trabalho. O histórico continua em Meus torneios.
+  const shown = inState.filter((t) => {
+    const status = t.tournament_display_status ?? t.status;
+    return status !== 'finished' && status !== 'cancelled';
+  }).slice(0, MAX_SHOWN);
   const totalPending = [...pendingByTournament.values()].reduce((a, b) => a + b, 0);
 
   const firstName = userName?.trim().split(/\s+/)[0];
@@ -97,9 +100,9 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
             {firstName ? `Olá, ${firstName}` : 'Meus torneios'}
           </h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            {all.length > 0
+            {shown.length > 0
               ? 'Retome de onde parou ou comece um novo.'
-              : 'Crie seu primeiro torneio para começar.'}
+              : all.length > 0 ? 'Comece um novo torneio quando quiser.' : 'Crie seu primeiro torneio para começar.'}
           </p>
         </div>
         <Link
@@ -143,8 +146,9 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((t) => {
+              const status = t.tournament_display_status ?? t.status;
               const pending = pendingByTournament.get(t.id) ?? 0;
-              const action = nextAction(t.slug, t.status, pending, withRounds.has(t.id));
+              const action = nextAction(t.slug, status, pending, withRounds.has(t.id));
               return (
                 <Link
                   key={t.id}
@@ -152,10 +156,10 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
                   className="card group flex min-h-40 flex-col gap-1 p-4 transition-colors hover:border-gray-300 dark:hover:border-gray-600"
                 >
                   <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <Badge className={getTournamentStatusColor(t.status)}>
-                      {getTournamentStatusLabel(t.status)}
+                    <Badge className={getTournamentStatusColor(status)}>
+                      {getTournamentStatusLabel(status)}
                     </Badge>
-                    {!t.is_public && t.status !== 'draft' && (
+                    {!t.is_public && status !== 'draft' && (
                       <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">Privado</Badge>
                     )}
                     {pending > 0 && (
@@ -179,7 +183,7 @@ export async function OrganizerDashboard({ userId, userName, uf }: { userId: str
           {/* Só "ver todos os meus" — a antiga chamada pra /torneios saiu:
               embutido na home, as seções "Acontecendo agora"/"Inscrições
               abertas" logo abaixo já são essa porta. */}
-          {inState.length > MAX_SHOWN && (
+          {inState.length > shown.length && (
             <div className="mt-5 flex justify-end text-sm">
               <Link href="/admin" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
                 Ver todos os meus torneios ({inState.length})
