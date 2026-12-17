@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -14,11 +15,13 @@ import {
   planBatchGenerate, planBatchPublish, batchPlanSummary, type BatchGroupInput, type BatchPlan,
 } from '@/lib/pairing/batch-rounds';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
+import { ROUND_STATUS_COLORS, ROUND_STATUS_LABELS } from '@/lib/utils/chess';
 import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
 import type { PairingGroup, Tournament } from '@/types/database';
 
 type Kind = 'generate' | 'publish';
 type Outcome = { name: string; error: string | null };
+type Players = ReturnType<typeof useTournamentPlayers>['data'];
 
 const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'gerar' | 'publicar'; running: string; done: string }> = {
   generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', icon: '♟', verb: 'gerar', running: 'Gerando', done: 'gerada' },
@@ -26,60 +29,119 @@ const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'g
 };
 const warningCard = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100';
 
-/**
- * Ações em lote para torneios com vários grupos de emparceiramento. Os botões ficam sempre
- * habilitados: quando o estado não permite, o modal explica o que está impedindo.
- */
-export function BatchRounds({ tournament, groups }: { tournament: Tournament; groups: PairingGroup[] }) {
+/** Resume a situação por grupo e mostra só a próxima ação possível em lote. */
+export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup, allowBatch }: {
+  tournament: Tournament; groups: PairingGroup[];
+  selectedGroupId: string; onSelectGroup: (id: string) => void; allowBatch: boolean;
+}) {
   const [kind, setKind] = useState<Kind | null>(null);
+  const { rounds, roundsReady, errors } = useQueries({
+    queries: groups.map((g) => groupRoundsQueryOptions(g.id)),
+    combine: (results) => ({
+      rounds: results.map((result) => result.data),
+      roundsReady: results.every((result) => result.isSuccess),
+      errors: results.map((result) => result.isError),
+    }),
+  });
+  const { data: players, isSuccess: playersReady } = useTournamentPlayers(tournament.id);
+
+  const plans = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const player of players ?? []) {
+      const groupId = player.pairing_group_id;
+      if (groupId) counts.set(groupId, (counts.get(groupId) ?? 0) + 1);
+    }
+    const inputs: BatchGroupInput[] = groups.map((g, i) => {
+      const count = counts.get(g.id) ?? 0;
+      const rr = groupSystem(g, tournament) === 'round_robin';
+      return {
+        id: g.id, name: g.name, playerCount: count,
+        totalRounds: groupRounds(g, tournament, rr ? count : undefined),
+        rounds: rounds[i] ?? [],
+      };
+    });
+    return {
+      inputs,
+      generate: planBatchGenerate(inputs, tournament.status),
+      publish: planBatchPublish(inputs, tournament.status),
+    };
+  }, [groups, players, tournament, rounds]);
+
+  const ready = roundsReady && playersReady;
+  const action = !ready || !allowBatch ? null : plans.publish.ok ? 'publish' : plans.generate.ok ? 'generate' : null;
   return (
-    <div className="card account-area-card p-4">
-      <h2 className="font-semibold text-gray-900 dark:text-gray-100">Todos os grupos</h2>
-      <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
-        Gere ou publique a mesma rodada em todos os {groups.length} grupos de uma vez. Só funciona com as rodadas anteriores encerradas.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" className="min-h-11" onClick={() => setKind('generate')}>♟ {COPY.generate.button}</Button>
-        <Button type="button" className="min-h-11" onClick={() => setKind('publish')}>📣 {COPY.publish.button}</Button>
-      </div>
-      {kind && <BatchModal key={kind} kind={kind} tournament={tournament} groups={groups} onClose={() => setKind(null)} />}
-    </div>
+    <>
+      {action && (
+        <div className="card account-area-card mb-4 p-4">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Todos os grupos</h2>
+          <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
+            {action === 'generate'
+              ? 'Gere os rascunhos da rodada e revise as mesas antes de publicar.'
+              : 'Publique os rascunhos da rodada para liberar a consulta às mesas.'}
+          </p>
+          <Button type="button" className="mt-3 min-h-11" onClick={() => setKind(action)}>
+            <span aria-hidden="true">{COPY[action].icon}</span> {COPY[action].button}
+          </Button>
+        </div>
+      )}
+      <section aria-label="Andamento por grupo" className="card account-area-card mb-4 space-y-3 p-4">
+        <div>
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Andamento por grupo</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Selecione um grupo para ver as rodadas dele.</p>
+        </div>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {groups.map((group, i) => {
+            const selected = group.id === selectedGroupId;
+            const groupHistory = rounds[i];
+            const last = groupHistory?.at(-1);
+            const finished = groupHistory?.filter((round) => round.status === 'finished').length ?? 0;
+            const total = plans.inputs[i].totalRounds;
+            return (
+              <li key={group.id}>
+                <button type="button" aria-pressed={selected} onClick={() => onSelectGroup(group.id)}
+                  className={`min-h-11 w-full rounded-lg border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${selected
+                    ? 'border-brand-600 bg-brand-50 dark:border-brand-500 dark:bg-brand-950/40'
+                    : 'border-gray-200 hover:border-brand-400 dark:border-gray-700 dark:hover:border-brand-600'}`}>
+                  <span className="block break-words font-semibold text-gray-900 dark:text-gray-100">{group.name}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                    {last ? (
+                      <>
+                        <span>Rodada {last.round_number}</span>
+                        <Badge className={ROUND_STATUS_COLORS[last.status]}>{ROUND_STATUS_LABELS[last.status]}</Badge>
+                        <span>{finished} de {total} encerradas</span>
+                      </>
+                    ) : (
+                      <span>{errors[i] ? 'Situação indisponível' : groupHistory ? 'Sem rodada gerada' : 'Carregando rodadas…'}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {kind && <BatchModal key={kind} kind={kind} tournament={tournament} groups={groups}
+        players={players} basePlan={plans[kind]} ready={ready} onClose={() => setKind(null)} />}
+    </>
   );
 }
 
-function BatchModal({ kind, tournament, groups, onClose }: {
-  kind: Kind; tournament: Tournament; groups: PairingGroup[]; onClose: () => void;
+function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClose }: {
+  kind: Kind; tournament: Tournament; groups: PairingGroup[]; players: Players;
+  basePlan: BatchPlan; ready: boolean; onClose: () => void;
 }) {
   const qc = useQueryClient();
   const copy = COPY[kind];
-  const roundQueries = useQueries({ queries: groups.map((g) => groupRoundsQueryOptions(g.id)) });
-  const { data: players } = useTournamentPlayers(tournament.id);
   const [phase, setPhase] = useState<'review' | 'running' | 'done'>('review');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
-
-  const loading = roundQueries.some((q) => q.isLoading) || !players;
-  const inputs = useMemo<BatchGroupInput[]>(() => groups.map((g, i) => {
-    const count = (players ?? []).filter((p: any) => p.pairing_group_id === g.id).length;
-    const rr = groupSystem(g, tournament) === 'round_robin';
-    return {
-      id: g.id, name: g.name, playerCount: count,
-      totalRounds: groupRounds(g, tournament, rr ? count : undefined),
-      rounds: (roundQueries[i]?.data ?? []).map((r) => ({ id: r.id, round_number: r.round_number, status: r.status })),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [groups, players, tournament, ...roundQueries.map((q) => q.data)]);
-
-  const basePlan: BatchPlan = useMemo(
-    () => (kind === 'generate' ? planBatchGenerate(inputs, tournament.status) : planBatchPublish(inputs, tournament.status)),
-    [kind, inputs, tournament.status],
-  );
+  const [executedRound, setExecutedRound] = useState<number | null>(null);
 
   // Publicar: confere se algum rascunho ficou desatualizado (participantes ou ausências mudaram).
   const draftKey = basePlan.targets.map((t) => t.roundId).join(',');
   const stale = useQuery({
     queryKey: ['batch-publish-stale', tournament.id, draftKey],
-    enabled: kind === 'publish' && !loading && basePlan.ok,
+    enabled: phase === 'review' && kind === 'publish' && ready && basePlan.ok,
     staleTime: 0,
     queryFn: async () => {
       const byes = await fetchRequestedByeIds(tournament.id, basePlan.roundNumber ?? 0);
@@ -89,7 +151,7 @@ function BatchModal({ kind, tournament, groups, onClose }: {
         const pairings = await qc.fetchQuery({ ...roundPairingsOptions(target.roundId!), staleTime: 0 });
         const needs = draftNeedsRecalculation({
           pairings,
-          players: (players ?? []).filter((p: any) => p.pairing_group_id === group.id),
+          players: (players ?? []).filter((p) => p.pairing_group_id === group.id),
           requestedByeIds: byes,
           roundNumber: target.roundNumber,
           requestedByeScore: tournament.requested_bye_score,
@@ -114,6 +176,7 @@ function BatchModal({ kind, tournament, groups, onClose }: {
   const checking = kind === 'publish' && basePlan.ok && stale.isFetching;
 
   async function run() {
+    setExecutedRound(plan.roundNumber);
     setPhase('running');
     setProgress({ done: 0, total: plan.targets.length });
     const results: Outcome[] = [];
@@ -138,7 +201,7 @@ function BatchModal({ kind, tournament, groups, onClose }: {
       onClose={onClose} dismissible={phase !== 'running'}>
       {phase === 'review' && (
         <div className="space-y-4 text-sm">
-          {loading || checking ? (
+          {!ready || checking ? (
             <div className="area-notice flex items-center gap-3">
               <Spinner className="size-4 shrink-0 motion-reduce:animate-none" />
               <p>Conferindo os grupos…</p>
@@ -191,7 +254,7 @@ function BatchModal({ kind, tournament, groups, onClose }: {
       {phase === 'done' && (
         <div className="space-y-3 text-sm">
           <p className="area-notice font-medium" role="status">
-            Rodada {plan.roundNumber} {copy.done} em {outcomes.length - failed.length} de {outcomes.length} grupos.
+            Rodada {executedRound} {copy.done} em {outcomes.length - failed.length} de {outcomes.length} grupos.
             {kind === 'generate' && !failed.length && ' Revise os rascunhos e publique.'}
           </p>
           {!!failed.length && (

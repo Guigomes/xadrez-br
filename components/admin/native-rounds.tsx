@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRouter, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -25,10 +25,11 @@ import { WhatsAppButton } from '@/components/ui/whatsapp-button';
 import { SearchField } from '@/components/ui/search-field';
 import { buildRoundMessage } from '@/lib/utils/whatsapp';
 import { matchesPlayerSearch, normalizeSearchText } from '@/lib/utils/text';
-import { canEditPairings, canReturnRoundToDraft, countEnteredResults } from '@/lib/utils/rounds';
+import { canEditPairings, canReturnRoundToDraft, countEnteredResults, pendingRoundResultsError } from '@/lib/utils/rounds';
 import { requestedByeScoreForRound } from '@/lib/pairing/requested-bye';
 import { afterRoundFinishHref, resolveRoundSelection, type RoundSelection } from '@/lib/utils/round-navigation';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
+import { revealSection } from '@/lib/utils/scroll';
 import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
 import { useMyRoundPermissions } from '@/lib/hooks/use-staff';
 import type { Tournament, Round, PairingGroup } from '@/types/database';
@@ -56,6 +57,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
   const { data: perms } = useMyRoundPermissions(tournament.id);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const groupPanelId = useId();
 
   if (isLoading) return <PageSpinner />;
 
@@ -90,25 +92,17 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
           </p>
         </div>
       )}
-      {groups.length > 1 && tournament.status !== 'finished' && perms?.canPublish !== false && (
-        <div className="mb-4"><BatchRounds tournament={tournament} groups={groups} /></div>
-      )}
       {groups.length > 1 && (
-        <div className="flex gap-2 mb-4 flex-wrap">
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              onClick={() => setSelectedGroupId(g.id)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                g.id === groupId
-                  ? 'bg-brand-600 text-white'
-                  : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
-              }`}
-            >
-              {g.name}
-            </button>
-          ))}
-        </div>
+        <>
+          <BatchRounds tournament={tournament} groups={groups} selectedGroupId={groupId}
+            allowBatch={tournament.status !== 'finished' && perms?.canPublish !== false}
+            onSelectGroup={(id) => {
+              setError('');
+              setSelectedGroupId(id);
+              revealSection(groupPanelId);
+            }} />
+          <h2 id={groupPanelId} className="mb-3 scroll-mt-24 break-words font-semibold text-gray-900 dark:text-gray-100">{group.name}</h2>
+        </>
       )}
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-600 dark:text-red-400">
@@ -293,8 +287,9 @@ function GroupPanel({
           groupId={groupId}
           groupName={groupName}
           round={selectedRound}
-          onAction={(action) =>
-            run(async () => {
+          onAction={async (action) => {
+            onError('');
+            try {
               if (action === 'publish' && draftStatus !== 'current') {
                 throw new Error('Confira e atualize o emparceiramento antes de publicar a rodada.');
               }
@@ -308,8 +303,15 @@ function GroupPanel({
               } else {
                 router.push(afterRoundFinishHref(tournament.slug, groupId, selectedRound.id));
               }
-            })
-          }
+            } catch (error) {
+              const message = error && typeof error === 'object' && 'message' in error
+                ? String(error.message) : 'Não foi possível atualizar a rodada.';
+              const pending = action === 'finish' ? pendingRoundResultsError(message) : null;
+              if (pending) return pending;
+              onError(message);
+            }
+            return null;
+          }}
           canReopen={selectedRound.round_number === (lastRound?.round_number ?? 0)}
           laterRounds={(rounds ?? []).filter((r) => r.round_number > selectedRound.round_number).map((r) => r.round_number)}
           busy={transition.isPending}
@@ -457,7 +459,6 @@ function ByeSelector({
             {roundByeScore === 0.5
               ? 'Quem não vai jogar recebe bye (½ ponto) e fica fora do pareamento.'
               : 'Quem não vai jogar fica como não emparceirado (0 pontos) e fora do pareamento.'}
-            {byeScore === 0.5 && ' O ½ ponto vale apenas na 1ª rodada.'}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -535,7 +536,7 @@ function RoundPanel({
   onRegenerate, regenerating, draftStatus, draftAbsences,
 }: {
   tournament: Tournament; groupId: string; groupName: string | null; round: Round;
-  onAction: (a: 'publish' | 'finish' | 'reopen') => void;
+  onAction: (a: 'publish' | 'finish' | 'reopen') => Promise<string | null>;
   canReopen: boolean;
   /** Números das rodadas do grupo depois desta (a reabertura as apaga). */
   laterRounds: number[];
@@ -557,6 +558,7 @@ function RoundPanel({
   const [showReopenWarning, setShowReopenWarning] = useState(false);
   const [reopenConfirmed, setReopenConfirmed] = useState(false);
   const [reopenError, setReopenError] = useState('');
+  const [pendingResultsNotice, setPendingResultsNotice] = useState<string | null>(null);
   const canReopenDiscarding = mayFinish && tournament.mode === 'native' && round.status === 'finished' && !canReopen && laterRounds.length > 0;
   const resultCount = countEnteredResults(pairings ?? []);
   const hasResults = resultCount > 0;
@@ -649,7 +651,10 @@ function RoundPanel({
               📱 Painel de resultados
             </Link>
             {mayFinish && (
-              <Button size="sm" loading={busy} onClick={() => onAction('finish')}>
+              <Button size="sm" loading={busy} onClick={async () => {
+                setPendingResultsNotice(null);
+                setPendingResultsNotice(await onAction('finish'));
+              }}>
                 Encerrar rodada
               </Button>
             )}
@@ -712,6 +717,11 @@ function RoundPanel({
           />
         )}
       </div>
+      {round.status === 'ongoing' && pendingResultsNotice && (
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          {pendingResultsNotice}
+        </p>
+      )}
       <RoundBoards tournament={tournament} groupId={groupId} round={round} />
       {showReopenWarning && canReopenDiscarding && (
         <Modal
