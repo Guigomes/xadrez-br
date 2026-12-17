@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Spinner } from '@/components/ui/spinner';
+import { Modal } from '@/components/ui/modal';
 import { useGamePgn } from '@/lib/hooks/use-player-history';
 import { useUser } from '@/lib/hooks/use-auth';
 
@@ -59,13 +60,6 @@ export function GameViewerButton({
     ? '/entrar'
     : `/entrar?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   return (
     <>
       <button
@@ -78,34 +72,10 @@ export function GameViewerButton({
         ♟ ver lances
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
-          onClick={() => setOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Partida ${game.whiteName} contra ${game.blackName}`}
-        >
-          <div
-            className="card w-full max-w-lg p-4 sm:p-6 border-t-4 border-t-brand-500 shadow-2xl my-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-medium text-gray-900 dark:text-gray-100 break-words">
-                  ♔ {game.whiteName} <span className="text-gray-400">x</span> ♚ {game.blackName}
-                </p>
+        <Modal title={`${game.whiteName} × ${game.blackName}`} onClose={() => setOpen(false)} wide>
                 <p className="text-xs text-gray-500 dark:text-gray-400 break-words">
                   {[game.resultText, game.round ? `Rodada ${game.round}` : null, game.tournamentName].filter(Boolean).join(' · ')}
                 </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="shrink-0 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline underline-offset-2"
-              >
-                fechar
-              </button>
-            </div>
             <div className="mt-4">
               {needsLogin ? (
                 <div className="space-y-3 py-2 text-center">
@@ -135,8 +105,7 @@ export function GameViewerButton({
                 </>
               )}
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );
@@ -157,10 +126,10 @@ function CopyPgnButton({ pgn }: { pgn: string }) {
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
-        document.body.appendChild(ta);
+        (document.querySelector('dialog[open]') ?? document.body).appendChild(ta);
         ta.select();
         const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
+        ta.remove();
         if (!ok) throw new Error('copy');
       }
       setState('ok');

@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useTournament } from '@/lib/hooks/use-tournament';
 import { createClient } from '@/lib/supabase/client';
 import { PageSpinner } from '@/components/ui/spinner';
@@ -15,6 +16,7 @@ interface Props {
 const supabase = createClient();
 
 export default function AdminImportsPage({ params }: Props) {
+  const { askText, confirmAction } = useDialogs();
   const { slug } = use(params);
   const { data: tournament, isLoading } = useTournament(slug);
 
@@ -80,7 +82,7 @@ export default function AdminImportsPage({ params }: Props) {
   }
 
   async function handleDelete(row: TournamentImport) {
-    if (!confirm('Remover esta configuração de importação?')) return;
+    if (!await confirmAction({ title: 'Remover configuração de importação?', action: 'Remover configuração', tone: 'danger' })) return;
     setBusy(row.id);
     setError('');
     const { error } = await supabase.from('tournament_imports').delete().eq('id', row.id);
@@ -90,7 +92,7 @@ export default function AdminImportsPage({ params }: Props) {
   }
 
   async function handleEditUrl(row: TournamentImport) {
-    const next = prompt('Nova URL do chess-results:', row.base_url);
+    const next = (await askText({ title: 'Editar link da importação', label: 'URL do Chess-Results', initialValue: row.base_url, action: 'Salvar link', required: true }))?.trim();
     if (!next || next === row.base_url) return;
     setBusy(row.id);
     setError('');

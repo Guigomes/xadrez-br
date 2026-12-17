@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useTournamentPlayers, useTournamentRounds, useUpdateTournament } from '@/lib/hooks/use-tournament';
 import { useUpdateGroup } from '@/lib/hooks/use-native-rounds';
 import { Input } from '@/components/ui/input';
@@ -177,9 +178,11 @@ function GroupRow({
     update.mutateAsync(patch).catch((e: Error) => onError(e.message));
   }
 
-  function changeSystem(value: string) {
+  const { confirmAction } = useDialogs();
+
+  async function changeSystem(value: string) {
     const next = (value || null) as GroupSystem | null;
-    if (draftRound && !window.confirm(`O rascunho da rodada ${draftRound} de ${group.name} será apagado, porque foi gerado pelo outro sistema. Continuar?`)) return;
+    if (draftRound && !await confirmAction({ title: 'Trocar sistema de emparceiramento?', description: `O rascunho da rodada ${draftRound} de ${group.name} será apagado, pois foi gerado pelo sistema anterior.`, action: 'Trocar sistema', tone: 'danger' })) return;
     const nextSystem = next ?? tournamentSystem;
     const patch: Parameters<typeof update.mutateAsync>[0] = { id: group.id, pairing_system: next };
     // Todos contra todos costuma desempatar por Sonneborn-Berger e vitórias; o suíço,

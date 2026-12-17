@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 
 /** Admin: registra um repasse ao organizador. Valor sugerido = saldo atual. */
 export function PayoutForm({ slug, balanceCents }: { slug: string; balanceCents: number }) {
+  const { confirmAction } = useDialogs();
   const router = useRouter();
   const [amount, setAmount] = useState(balanceCents > 0 ? (balanceCents / 100).toFixed(2) : '');
   const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
@@ -16,7 +18,7 @@ export function PayoutForm({ slug, balanceCents }: { slug: string; balanceCents:
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const cents = Math.round(Number(amount.replace(',', '.')) * 100);
-    if (cents > balanceCents && !window.confirm('O valor é maior que o saldo a repassar. Registrar mesmo assim?')) return;
+    if (cents > balanceCents && !await confirmAction({ title: 'Registrar repasse acima do saldo?', description: 'O valor informado é maior que o saldo a repassar.', action: 'Registrar mesmo assim' })) return;
     setBusy(true);
     setError('');
     try {

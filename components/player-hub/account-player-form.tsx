@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,7 @@ interface Props {
  * e enxadristas do cadastro do Gambito.
  */
 export function AccountPlayerForm({ player = null, defaultRelation = 'other', endpoint, groupStudents, onSaved, onCancel }: Props) {
+  const { showNotice } = useDialogs();
   // Sem a pergunta "Eu mesmo / sob minha responsabilidade" (não mudava nada): ficha nova é 'other';
   // a que já é 'self' continua assim ao editar.
   const [draft, setDraft] = useState<Draft>(() => toDraft(player, defaultRelation));
@@ -183,9 +185,9 @@ export function AccountPlayerForm({ player = null, defaultRelation = 'other', en
         try {
           const result = await uploadFichaPhoto(saved.id, photo.file!, photo.permissions);
           saved = { ...saved, photo_updated_at: result.updatedAt };
-        } catch (photoError) {
+        } catch {
           // A ficha já foi salva: avisa e deixa trocar a foto pelo Editar.
-          window.alert(`${saved.full_name} foi cadastrado(a), mas a foto não foi enviada: ${photoError instanceof Error ? photoError.message : 'tente de novo em Editar'}.`);
+          await showNotice({ title: 'Ficha salva sem a foto', description: `A ficha de ${saved.full_name} foi salva. Você pode tentar enviar a foto de novo em Editar.` });
         }
         setPhoto(EMPTY_PHOTO_DRAFT);
       }

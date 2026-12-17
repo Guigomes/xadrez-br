@@ -39,7 +39,7 @@ export function AccountAreaGuide({ area, userId }: { area: AccountAreaGuideConte
           />
           Não mostrar novamente
         </label>
-        <Button className="min-h-11" autoFocus onClick={close} loading={dismiss.isPending}>Entendi</Button>
+        <Button className="min-h-11" data-dialog-focus onClick={close} loading={dismiss.isPending}>Entendi</Button>
       </div>
     </Modal>
   );

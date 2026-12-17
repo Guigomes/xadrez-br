@@ -17,6 +17,18 @@ const eslintConfig = [
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      'no-alert': 'error',
+    },
+  },
+  {
+    files: ['{app,components}/**/*.{jsx,tsx}'],
+    ignores: ['components/ui/modal.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'JSXOpeningElement[name.name="dialog"]', message: 'Use Modal de components/ui/modal.' },
+        { selector: 'JSXAttribute[name.name="aria-modal"]', message: 'Use Modal de components/ui/modal para diálogos modais.' },
+      ],
     },
   },
 ];

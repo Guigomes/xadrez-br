@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useRouter, Link } from '@/i18n/navigation';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { useAdminNews, useUpdateNews, useDeleteNews, useUploadCover } from '@/lib/hooks/use-news';
@@ -48,6 +49,7 @@ function toDraft(n: News): Draft {
 }
 
 function NewsEditor({ id }: { id: string }) {
+  const { confirmAction } = useDialogs();
   const router = useRouter();
   const { data: news, isLoading } = useAdminNews(id);
   const update = useUpdateNews(id);
@@ -103,8 +105,8 @@ function NewsEditor({ id }: { id: string }) {
     }
   }
 
-  function handleDelete() {
-    if (!window.confirm('Excluir esta notícia? A imagem de capa também será apagada. Não dá pra desfazer.')) return;
+  async function handleDelete() {
+    if (!await confirmAction({ title: 'Excluir notícia?', description: 'A notícia e a imagem de capa serão apagadas. Não dá para desfazer.', action: 'Excluir notícia', tone: 'danger' })) return;
     remove.mutate(id, {
       onSuccess: () => router.push('/admin/dev/noticias'),
       onError: (err: any) => setError(err.message),

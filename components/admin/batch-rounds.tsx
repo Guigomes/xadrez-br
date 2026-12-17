@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Spinner } from '@/components/ui/spinner';
 import {
   groupRoundsQueryOptions, generateNextRoundForGroup, publishRoundById, fetchRequestedByeIds,
   invalidateRoundQueries,
@@ -19,10 +20,11 @@ import type { PairingGroup, Tournament } from '@/types/database';
 type Kind = 'generate' | 'publish';
 type Outcome = { name: string; error: string | null };
 
-const COPY: Record<Kind, { button: string; title: string; verb: 'gerar' | 'publicar'; running: string; done: string }> = {
-  generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', verb: 'gerar', running: 'Gerando', done: 'gerada' },
-  publish: { button: 'Publicar rodada de todos', title: 'Publicar rodada de todos os grupos', verb: 'publicar', running: 'Publicando', done: 'publicada' },
+const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'gerar' | 'publicar'; running: string; done: string }> = {
+  generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', icon: '♟', verb: 'gerar', running: 'Gerando', done: 'gerada' },
+  publish: { button: 'Publicar rodada de todos', title: 'Publicar rodada de todos os grupos', icon: '📣', verb: 'publicar', running: 'Publicando', done: 'publicada' },
 };
+const warningCard = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100';
 
 /**
  * Ações em lote para torneios com vários grupos de emparceiramento. Os botões ficam sempre
@@ -132,37 +134,43 @@ function BatchModal({ kind, tournament, groups, onClose }: {
 
   const failed = outcomes.filter((o) => o.error);
   return (
-    <Modal title={copy.title} onClose={phase === 'running' ? () => undefined : onClose}>
+    <Modal title={copy.title} brandHeader={{ label: 'Rodadas', icon: copy.icon }}
+      onClose={onClose} dismissible={phase !== 'running'}>
       {phase === 'review' && (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-4 text-sm">
           {loading || checking ? (
-            <p className="text-gray-600 dark:text-gray-400" role="status">Conferindo os grupos…</p>
+            <div className="area-notice flex items-center gap-3">
+              <Spinner className="size-4 shrink-0 motion-reduce:animate-none" />
+              <p>Conferindo os grupos…</p>
+            </div>
           ) : (
             <>
               {plan.ok && (
-                <p className="text-gray-800 dark:text-gray-200">
-                  {batchPlanSummary(plan, copy.verb)}
-                  {kind === 'generate' && ' Ausências já marcadas entram na geração; revise os rascunhos antes de publicar.'}
-                </p>
+                <div className="area-notice space-y-1">
+                  <p className="font-semibold text-brand-800 dark:text-brand-200">{batchPlanSummary(plan, copy.verb)}</p>
+                  <p>{kind === 'generate'
+                    ? 'As ausências marcadas entram no cálculo. Revise os rascunhos antes de publicar.'
+                    : 'Depois de publicar, os enxadristas poderão consultar as mesas.'}</p>
+                </div>
               )}
               {!!plan.blockers.length && (
-                <div className="area-notice" role="alert">
+                <div className={warningCard} role="alert">
                   <p className="font-medium">Ainda não dá para {copy.verb} a rodada de todos.</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     {plan.blockers.map((b, i) => <li key={i} className="break-words">{b.name ? <><strong>{b.name}</strong>: </> : null}{b.text}</li>)}
                   </ul>
                 </div>
               )}
-              {plan.empty && !plan.blockers.length && <p className="text-gray-700 dark:text-gray-300">{plan.empty}</p>}
+              {plan.empty && !plan.blockers.length && <p className="area-notice">{plan.empty}</p>}
               {!!plan.skipped.length && (
-                <div className="text-gray-600 dark:text-gray-400">
+                <div className="card px-4 py-3 text-gray-700 dark:text-gray-300">
                   <p className="font-medium">Não entram agora:</p>
                   <ul className="mt-0.5 list-disc space-y-0.5 pl-5">
                     {plan.skipped.map((n, i) => <li key={i} className="break-words"><strong>{n.name}</strong>: {n.text}</li>)}
                   </ul>
                 </div>
               )}
-              <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button type="button" variant="secondary" className="min-h-11" onClick={onClose}>{plan.ok ? 'Cancelar' : 'Fechar'}</Button>
                 {plan.ok && <Button type="button" className="min-h-11" onClick={run}>{kind === 'generate' ? 'Gerar' : 'Publicar'} rodada {plan.roundNumber}</Button>}
               </div>
@@ -171,18 +179,23 @@ function BatchModal({ kind, tournament, groups, onClose }: {
         </div>
       )}
       {phase === 'running' && (
-        <p className="text-sm text-gray-700 dark:text-gray-300" role="status" aria-live="polite">
-          {copy.running} {progress.done} de {progress.total} grupos… Não feche esta janela.
-        </p>
+        <div className="area-notice space-y-2">
+          <p className="font-semibold text-brand-800 dark:text-brand-200" role="status">
+            {copy.running} {progress.done} de {progress.total} grupos…
+          </p>
+          <progress value={progress.done} max={progress.total || 1} aria-label="Grupos processados"
+            className="block h-2 w-full accent-brand-600 dark:accent-brand-400" />
+          <p>Não feche esta janela.</p>
+        </div>
       )}
       {phase === 'done' && (
         <div className="space-y-3 text-sm">
-          <p className="font-medium text-gray-900 dark:text-gray-100" role="status">
+          <p className="area-notice font-medium" role="status">
             Rodada {plan.roundNumber} {copy.done} em {outcomes.length - failed.length} de {outcomes.length} grupos.
             {kind === 'generate' && !failed.length && ' Revise os rascunhos e publique.'}
           </p>
           {!!failed.length && (
-            <div className="area-notice" role="alert">
+            <div className={warningCard} role="alert">
               <p className="font-medium">Não deu certo em:</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5">
                 {failed.map((o) => <li key={o.name} className="break-words"><strong>{o.name}</strong>: {o.error}</li>)}
@@ -190,7 +203,7 @@ function BatchModal({ kind, tournament, groups, onClose }: {
               <p className="mt-1">Os demais grupos já foram {copy.done === 'gerada' ? 'gerados' : 'publicados'}. Resolva os que falharam pelo botão do próprio grupo.</p>
             </div>
           )}
-          <div className="flex justify-end"><Button type="button" className="min-h-11" onClick={onClose}>Fechar</Button></div>
+          <div className="flex justify-end"><Button type="button" className="min-h-11 w-full sm:w-auto" onClick={onClose}>Fechar</Button></div>
         </div>
       )}
     </Modal>

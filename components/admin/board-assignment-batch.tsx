@@ -38,12 +38,13 @@ const COLORS = [
 const key = (groupId: string, board: number) => `${groupId}:${board}`;
 
 export function BoardAssignmentBatch({
-  tournament, currentUserId, staff, isOrganizer,
+  tournament, currentUserId, staff, isOrganizer, showAssignments,
 }: {
   tournament: Tournament;
   currentUserId?: string;
   staff: StaffRow[];
   isOrganizer: boolean;
+  showAssignments: boolean;
 }) {
   const tournamentId = tournament.id;
   const ownerId = tournament.created_by;
@@ -53,10 +54,11 @@ export function BoardAssignmentBatch({
     () => [...(groupsRaw ?? [])].sort((a, b) => compareGroupNames(a.name, b.name)),
     [groupsRaw],
   );
+  const showNumbering = isOrganizer && groups.length > 1;
 
   const { data: playersByGroup } = useQuery({
     queryKey: ['tournament-players-by-group', tournamentId],
-    enabled: !!tournamentId,
+    enabled: !!tournamentId && (showAssignments || showNumbering),
     queryFn: async () => {
       const { data, error } = await createClient()
         .from('tournament_players').select('pairing_group_id')
@@ -71,7 +73,7 @@ export function BoardAssignmentBatch({
   });
   const { data: existing } = useQuery({
     queryKey: ['board-arbiters', 'tournament', tournamentId, 'all'],
-    enabled: !!tournamentId,
+    enabled: !!tournamentId && showAssignments,
     queryFn: async (): Promise<Assignment[]> => {
       const { data, error } = await createClient()
         .from('board_arbiters').select('pairing_group_id, board_number, user_id')
@@ -80,9 +82,9 @@ export function BoardAssignmentBatch({
       return data ?? [];
     },
   });
-  const { data: hasRounds } = useQuery({
+  const { data: hasRounds, isError: hasRoundsError } = useQuery({
     queryKey: ['tournament-has-rounds', tournamentId],
-    enabled: !!tournamentId,
+    enabled: !!tournamentId && showNumbering,
     queryFn: async () => {
       const { count, error } = await createClient()
         .from('rounds').select('id', { count: 'exact', head: true }).eq('tournament_id', tournamentId);
@@ -111,12 +113,12 @@ export function BoardAssignmentBatch({
   const [confirmClear, setConfirmClear] = useState(false);
   const [mode, setMode] = useState<BoardNumbering | null>(null);
   const [savingMode, setSavingMode] = useState(false);
+  const [numberingMessage, setNumberingMessage] = useState<{ error: boolean; text: string } | null>(null);
 
   const boardsOf = (groupId: string) => boardsForPlayers(playersByGroup?.get(groupId) ?? 0);
   const maxBoards = Math.max(0, ...groups.map((g) => boardsOf(g.id)));
   const savedMode = tournament.board_numbering ?? 'per_group';
-  const chosenMode = mode ?? savedMode;
-  const offsetOf = (groupId: string) => groups.find((g) => g.id === groupId)?.board_offset ?? 0;
+  const chosenMode = hasRounds ? savedMode : mode ?? savedMode;
   const expectedOffsets = useMemo(
     () => computeBoardOffsets(groups.map((g) => ({ id: g.id, boards: boardsForPlayers(playersByGroup?.get(g.id) ?? 0) })), chosenMode),
     [groups, playersByGroup, chosenMode],
@@ -228,22 +230,28 @@ export function BoardAssignmentBatch({
     && c >= Math.min(drag.c0, drag.c1) && c <= Math.max(drag.c0, drag.c1);
 
   async function saveNumbering() {
+    if (hasRounds !== false || !numberingDirty || savingMode) return;
     setSavingMode(true);
-    setError('');
-    const { error: rpcError } = await createClient().rpc('set_board_numbering', {
-      p_tournament_id: tournamentId, p_mode: chosenMode, p_group_order: groups.map((g) => g.id),
-    });
-    setSavingMode(false);
-    if (rpcError) {
-      setError(rpcError.message.replace(/^BOARDS_LOCKED:\s*/, ''));
-      return;
+    setNumberingMessage(null);
+    try {
+      const { error: rpcError } = await createClient().rpc('set_board_numbering', {
+        p_tournament_id: tournamentId, p_mode: chosenMode, p_group_order: groups.map((g) => g.id),
+      });
+      if (rpcError) throw new Error(rpcError.message.replace(/^BOARDS_LOCKED:\s*/, ''));
+      setPainted(new Map());
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] }),
+        qc.invalidateQueries({ queryKey: tournamentKeys.detail(tournament.slug) }),
+        qc.invalidateQueries({ queryKey: ['board-arbiters'] }),
+      ]);
+      setMode(null);
+      setNumberingMessage({ error: false, text: 'Numeração das mesas salva.' });
+    } catch (e) {
+      qc.invalidateQueries({ queryKey: ['tournament-has-rounds', tournamentId] });
+      setNumberingMessage({ error: true, text: e instanceof Error ? e.message : 'Não foi possível salvar a numeração.' });
+    } finally {
+      setSavingMode(false);
     }
-    setMode(null);
-    setPainted(new Map());
-    setProgress('Numeração das mesas salva.');
-    qc.invalidateQueries({ queryKey: ['pairing-groups', tournamentId] });
-    qc.invalidateQueries({ queryKey: tournamentKeys.detail(tournament.slug) });
-    qc.invalidateQueries({ queryKey: ['board-arbiters'] });
   }
 
   // Uma chamada só, em transação (set_board_arbiters): antes era uma ida ao servidor por mesa.
@@ -293,7 +301,7 @@ export function BoardAssignmentBatch({
     }
   }
 
-  if (groups.length === 0) return null;
+  if (groups.length === 0 || (!showNumbering && !showAssignments)) return null;
 
   const brushChips: Array<{ id: Brush; label: string; color?: string; initials?: string }> = isOrganizer
     ? [
@@ -307,7 +315,7 @@ export function BoardAssignmentBatch({
 
   return (
     <div className="space-y-5">
-      {isOrganizer && groups.length > 1 && (
+      {showNumbering && (
         <section className="card account-area-card space-y-3 p-4 sm:p-5" aria-labelledby="numeracao-mesas">
           <div>
             <h3 id="numeracao-mesas" className="font-semibold text-gray-900 dark:text-gray-100">Numeração das mesas</h3>
@@ -315,13 +323,13 @@ export function BoardAssignmentBatch({
               Vale em todo o sistema: rodadas, TV, resultados, avisos e atribuição aos árbitros.
             </p>
           </div>
-          <fieldset className="space-y-2" disabled={!!hasRounds || savingMode}>
+          <fieldset className="space-y-2" disabled={hasRounds !== false || savingMode}>
             <legend className="sr-only">Como numerar as mesas</legend>
             {(['per_group', 'continuous'] as const).map((value) => (
               <label key={value} className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-800">
                 <input
                   type="radio" name="board-numbering" className="mt-0.5" checked={chosenMode === value}
-                  onChange={() => setMode(value)}
+                  onChange={() => { setMode(value); setNumberingMessage(null); }}
                 />
                 <span>
                   <span className="block font-medium text-gray-900 dark:text-gray-100">{BOARD_NUMBERING_LABEL[value]}</span>
@@ -338,7 +346,7 @@ export function BoardAssignmentBatch({
             {groups.map((g) => (
               <li key={g.id} className="break-words">
                 <strong className="font-medium text-gray-800 dark:text-gray-200">{g.name}:</strong>{' '}
-                {boardSpanLabel(expectedOffsets.get(g.id) ?? 0, boardsOf(g.id))}
+                {boardSpanLabel(hasRounds ? g.board_offset : expectedOffsets.get(g.id) ?? 0, boardsOf(g.id))}
               </li>
             ))}
           </ul>
@@ -349,16 +357,22 @@ export function BoardAssignmentBatch({
               {!numberingDirty && overlaps.length > 0 && (
                 <p className="area-notice">Entraram participantes depois de salvar. Salve de novo para reorganizar as mesas de {overlaps.join(', ')}.</p>
               )}
-              {numberingDirty && <p className="text-xs text-amber-700 dark:text-amber-400">Mudanças ainda não salvas. As mesas já atribuídas a árbitros acompanham a nova numeração.</p>}
-              <Button type="button" className="min-h-11" loading={savingMode} disabled={!numberingDirty || savingMode} onClick={saveNumbering}>
+              {hasRoundsError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">Não foi possível verificar se já há rodadas. Recarregue a página para tentar de novo.</p>}
+              {numberingDirty && <p className="text-xs text-amber-700 dark:text-amber-400">Mudanças ainda não salvas.{showAssignments && ' As mesas já atribuídas a árbitros acompanham a nova numeração.'}</p>}
+              <Button type="button" className="min-h-11" loading={savingMode} disabled={hasRounds !== false || !numberingDirty || savingMode} onClick={saveNumbering}>
                 Salvar numeração
               </Button>
             </>
           )}
+          {numberingMessage && (
+            <p role={numberingMessage.error ? 'alert' : 'status'} className={numberingMessage.error ? 'text-sm text-red-700 dark:text-red-400' : 'text-sm text-green-700 dark:text-green-400'}>
+              {numberingMessage.text}
+            </p>
+          )}
         </section>
       )}
 
-      <section className="card account-area-card space-y-4 p-4 sm:p-5" aria-labelledby="mesas-por-arbitro">
+      {showAssignments && <section className="card account-area-card space-y-4 p-4 sm:p-5" aria-labelledby="mesas-por-arbitro">
         <div>
           <h3 id="mesas-por-arbitro" className="font-semibold text-gray-900 dark:text-gray-100">
             {isOrganizer ? 'Mesas por árbitro' : 'Escolha as suas mesas'}
@@ -509,7 +523,7 @@ export function BoardAssignmentBatch({
             )
           )}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

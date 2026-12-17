@@ -741,7 +741,7 @@ function RoundPanel({
             </label>
             {reopenError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{reopenError}</p>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button autoFocus variant="secondary" disabled={reopenDiscarding.isPending} onClick={() => setShowReopenWarning(false)}>Cancelar</Button>
+              <Button data-dialog-focus variant="secondary" disabled={reopenDiscarding.isPending} onClick={() => setShowReopenWarning(false)}>Cancelar</Button>
               <Button variant="danger" loading={reopenDiscarding.isPending} disabled={!reopenConfirmed} onClick={confirmReopenDiscarding}>
                 Apagar rodadas seguintes e reabrir
               </Button>
@@ -781,7 +781,7 @@ function RoundPanel({
             )}
             {returnError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{returnError}</p>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button autoFocus variant="secondary" disabled={returnToDraft.isPending} onClick={() => setShowReturnWarning(false)}>Cancelar</Button>
+              <Button data-dialog-focus variant="secondary" disabled={returnToDraft.isPending} onClick={() => setShowReturnWarning(false)}>Cancelar</Button>
               <Button
                 variant={hasResults ? 'danger' : 'primary'} loading={returnToDraft.isPending}
                 disabled={hasResults && !discardConfirmed} onClick={confirmReturnToDraft}
@@ -1036,14 +1036,13 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
       )}
 
       {pendingMoves && canOverride && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={cancelEditing}>
-          <div className="w-full max-w-md rounded-xl bg-white dark:bg-gray-900 p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Justificar alteração</p>
+        <Modal title="Justificar alteração" onClose={cancelEditing} dismissible={!override.isPending}>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
               Alterar o pareamento gerado exige justificativa (regra FIDE C.04). Fica registrado com seu nome.
             </p>
             <textarea
-              autoFocus
+              data-dialog-focus
+              aria-label="Justificativa"
               rows={3}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
@@ -1051,16 +1050,15 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
               className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             />
             {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
-            <div className="mt-4 flex justify-end gap-2">
-              <Button size="sm" variant="secondary" onClick={() => { setPendingMoves(null); setJustification(''); setError(''); }}>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <Button className="min-h-11" variant="secondary" disabled={override.isPending} onClick={() => { setPendingMoves(null); setJustification(''); setError(''); }}>
                 Voltar
               </Button>
-              <Button size="sm" loading={override.isPending} onClick={confirmOverride}>
+              <Button className="min-h-11" loading={override.isPending} onClick={confirmOverride}>
                 Confirmar alteração
               </Button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

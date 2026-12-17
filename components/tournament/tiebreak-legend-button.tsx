@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Modal } from '@/components/ui/modal';
 import { TIEBREAK_INFO } from '@/lib/utils/chess';
 import type { TiebreakKey } from '@/types/database';
 
@@ -36,25 +37,7 @@ export function TiebreakLegendButton({ variant = 'icon', tiebreakKeys = DEFAULT_
         </button>
       )}
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 px-4 pb-4 sm:pb-0"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            className="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-sm p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <p className="font-semibold text-gray-900 dark:text-gray-100">Critérios de desempate</p>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl leading-none transition-colors"
-                aria-label="Fechar"
-              >
-                ×
-              </button>
-            </div>
+        <Modal title="Critérios de desempate" onClose={() => setOpen(false)}>
             <div className="flex flex-col gap-4">
               {tiebreakKeys.map((key, i) => {
                 const info = TIEBREAK_INFO[key];
@@ -69,8 +52,7 @@ export function TiebreakLegendButton({ variant = 'icon', tiebreakKeys = DEFAULT_
                 );
               })}
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );

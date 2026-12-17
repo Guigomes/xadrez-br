@@ -226,7 +226,7 @@ function GroupRemoval({ title, description, actionLabel, url, body, destination,
             <div className="space-y-2 break-words text-sm text-gray-700 dark:text-gray-300">{description}</div>
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" className="min-h-11" onClick={close} disabled={state === 'working'} autoFocus>
+              <Button type="button" variant="secondary" className="min-h-11" onClick={close} disabled={state === 'working'} data-dialog-focus>
                 Cancelar
               </Button>
               <Button type="button" variant="danger" className="min-h-11" loading={state === 'working'} onClick={confirm}>

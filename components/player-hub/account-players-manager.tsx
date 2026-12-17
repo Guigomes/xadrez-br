@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useQueryClient } from '@tanstack/react-query';
 import { ACCOUNT_PLAYER_COUNT_KEY } from '@/lib/hooks/use-auth';
 import { Link } from '@/i18n/navigation';
@@ -18,6 +19,7 @@ interface Props {
 
 /** Lista, cadastro, edição e remoção dos enxadristas da conta (/minha-area/jogadores). */
 export function AccountPlayersManager({ initialPlayers, startOpen = false }: Props) {
+  const { confirmAction } = useDialogs();
   const [players, setPlayers] = useState(() => sortAccountPlayers(initialPlayers));
   const [editing, setEditing] = useState<string | 'new' | null>(startOpen ? 'new' : null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function AccountPlayersManager({ initialPlayers, startOpen = false }: Pro
   }
 
   async function remove(player: AccountPlayer) {
-    if (!window.confirm(`Tirar ${player.full_name} da sua conta? As inscrições e o histórico dele continuam no site.`)) return;
+    if (!await confirmAction({ title: 'Tirar enxadrista da sua conta?', description: `Você deixará de gerenciar a ficha de ${player.full_name}. As inscrições e o histórico no Gambito continuam.`, action: 'Tirar da minha conta', tone: 'danger' })) return;
     setRemoving(player.id);
     setError('');
     try {

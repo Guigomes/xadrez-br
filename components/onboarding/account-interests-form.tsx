@@ -39,7 +39,7 @@ export function AccountInterestsForm({ initialInterests, onSave, onSkip, pending
             <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 dark:border-gray-700 dark:text-gray-100 dark:has-[:checked]:bg-brand-950">
               <input
                 type="checkbox"
-                autoFocus={!!onSkip && id === ACCOUNT_INTERESTS[0].id}
+                data-dialog-focus={onSkip && id === ACCOUNT_INTERESTS[0].id ? true : undefined}
                 checked={interests.includes(id)}
                 onChange={(event) => {
                   const checked = event.target.checked;
