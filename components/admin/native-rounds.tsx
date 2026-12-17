@@ -27,6 +27,7 @@ import { buildRoundMessage } from '@/lib/utils/whatsapp';
 import { matchesPlayerSearch, normalizeSearchText } from '@/lib/utils/text';
 import { canEditPairings, canReturnRoundToDraft, countEnteredResults, pendingRoundResultsError } from '@/lib/utils/rounds';
 import { requestedByeScoreForRound } from '@/lib/pairing/requested-bye';
+import { boardLabel } from '@/lib/utils/board-numbering';
 import { afterRoundFinishHref, resolveRoundSelection, type RoundSelection } from '@/lib/utils/round-navigation';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
 import { revealSection } from '@/lib/utils/scroll';
@@ -81,6 +82,12 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
 
   return (
     <div>
+      {(tournament.status === 'ongoing' || tournament.status === 'finished') && (
+        <Link href={`/admin/torneios/${tournament.slug}/rodadas/resultados`}
+          className="mb-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+          Painel de resultados
+        </Link>
+      )}
       {tournament.status === 'finished' && (
         <div className="card p-4 mb-4 border-2 border-brand-500 bg-brand-50 dark:bg-brand-950/30 text-center">
           <p className="font-semibold text-gray-900 dark:text-gray-100">🏆 Torneio encerrado!</p>
@@ -299,7 +306,7 @@ function GroupPanel({
               // Reabrir, em especial, só existe pra corrigir algo — e o
               // lugar de corrigir é o painel, não a lista.
               if (action === 'publish' || action === 'reopen') {
-                router.push(`/admin/torneios/${tournament.slug}/rodadas/${selectedRound.id}/resultados`);
+                router.push(`/admin/torneios/${tournament.slug}/rodadas/resultados`);
               } else {
                 router.push(afterRoundFinishHref(tournament.slug, groupId, selectedRound.id));
               }
@@ -572,7 +579,7 @@ function RoundPanel({
       setShowReopenWarning(false);
       setReopenConfirmed(false);
       // Mesmo destino do "Reabrir rodada" normal: reabrir existe pra corrigir resultado.
-      router.push(`/admin/torneios/${tournament.slug}/rodadas/${round.id}/resultados`);
+      router.push(`/admin/torneios/${tournament.slug}/rodadas/resultados`);
     } catch (error) {
       setReopenError(error && typeof error === 'object' && 'message' in error
         ? String(error.message) : 'Não foi possível reabrir a rodada.');
@@ -641,15 +648,6 @@ function RoundPanel({
         )}
         {round.status === 'ongoing' && (
           <>
-            {/* <Link> e não <a>: o <a> cru recarregava a página inteira,
-                o que dava a sensação de passar por uma tela intermediária
-                entre a lista e o painel. */}
-            <Link
-              href={`/admin/torneios/${tournament.slug}/rodadas/${round.id}/resultados`}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 h-8 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              📱 Painel de resultados
-            </Link>
             {mayFinish && (
               <Button size="sm" loading={busy} onClick={async () => {
                 setPendingResultsNotice(null);
@@ -722,7 +720,7 @@ function RoundPanel({
           {pendingResultsNotice}
         </p>
       )}
-      <RoundBoards tournament={tournament} groupId={groupId} round={round} />
+      <RoundBoards tournament={tournament} groupId={groupId} groupName={groupName} round={round} />
       {showReopenWarning && canReopenDiscarding && (
         <Modal
           title={`Reabrir a rodada ${round.round_number}?`}
@@ -815,7 +813,9 @@ const WARNING_LABELS: Record<string, string> = {
   MANUAL_OVERRIDE: 'Mesa alterada à mão',
 };
 
-function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; groupId: string; round: Round }) {
+function RoundBoards({ tournament, groupId, groupName, round }: { tournament: Tournament; groupId: string; groupName: string | null; round: Round }) {
+  const labelForBoard = (number: number) => boardLabel(number, groupName, tournament.board_numbering);
+  const showBoardGroup = !!groupName && tournament.board_numbering !== 'continuous';
   const { data: pairings, isLoading } = useRoundPairings(round.id);
   const canAttachPgn = tournament.mode === 'native' && round.status === 'finished';
   const { data: pgnIds } = useLivePgnIds(
@@ -921,7 +921,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
           <span className="block mt-1 space-x-2 space-y-1">
             {warnings!.map((w: any, i) => (
               <Badge key={i} className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                {w.board != null ? `Mesa ${w.board}: ` : ''}{WARNING_LABELS[w.code] ?? w.code}
+                {w.board != null ? `${labelForBoard(w.board)}: ` : ''}{WARNING_LABELS[w.code] ?? w.code}
               </Badge>
             ))}
           </span>
@@ -957,10 +957,15 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
         // os dois nomes emendados. De sm: pra cima volta a ser lado a lado.
         return (
         <div key={p.pairing_id} className="rounded-lg bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm">
+          {showBoardGroup && p.board_number != null && (
+            <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{labelForBoard(p.board_number)}</p>
+          )}
           <div className="flex items-start gap-3">
-            <span className="w-6 shrink-0 pt-0.5 text-gray-400 tabular-nums">
-              <span className="sr-only">Mesa </span>{p.board_number ?? '—'}
-            </span>
+            {!showBoardGroup && (
+              <span className="w-6 shrink-0 pt-0.5 text-gray-400 tabular-nums">
+                <span className="sr-only">Mesa </span>{p.board_number ?? '—'}
+              </span>
+            )}
 
             <div className="min-w-0 flex-1 grid gap-1 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-2">
               <div className="flex min-w-0 items-start gap-1.5">
@@ -1016,7 +1021,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
               slug={tournament.slug}
               pairingId={p.pairing_id}
               hasPgn={!!pgnIds?.has(p.pairing_id)}
-              boardLabel={`Mesa ${p.board_number}`}
+              boardLabel={labelForBoard(p.board_number)}
             />
           )}
         </div>
@@ -1035,7 +1040,7 @@ function RoundBoards({ tournament, groupId, round }: { tournament: Tournament; g
                 {h.moves.length > 0 && (
                   <p className="mt-0.5 text-gray-500">
                     {h.moves.map((m, i) => (
-                      <span key={i}>{m.board != null ? `Mesa ${m.board}: ` : ''}{m.white_name} × {m.black_name}{i < h.moves.length - 1 ? ' · ' : ''}</span>
+                      <span key={i}>{m.board != null ? `${labelForBoard(m.board)}: ` : ''}{m.white_name} × {m.black_name}{i < h.moves.length - 1 ? ' · ' : ''}</span>
                     ))}
                   </p>
                 )}

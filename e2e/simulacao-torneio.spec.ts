@@ -386,7 +386,7 @@ async function generateAndPublish(page: Page, slug: string, tournamentId: string
 }
 
 function boardCard(scope: Locator, board: number, category: Category, round: number) {
-  return scope.locator(`[data-board="${board}"]`).filter({ hasText: `${category} · Rodada ${round}` });
+  return scope.locator(`[data-board="${board}"]`).filter({ hasText: category }).filter({ hasText: `Rodada ${round}` });
 }
 
 const section = (page: Page, category: Category, round: number) =>

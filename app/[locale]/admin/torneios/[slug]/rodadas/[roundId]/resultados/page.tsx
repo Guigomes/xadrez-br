@@ -6,7 +6,7 @@ import { useRouter, Link } from '@/i18n/navigation';
 import { useMutationState, useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { useTournament, useRoundPairings } from '@/lib/hooks/use-tournament';
-import { useSetResult, useRoundTransition } from '@/lib/hooks/use-native-rounds';
+import { useGroups, useSetResult, useRoundTransition } from '@/lib/hooks/use-native-rounds';
 import {
   useMyTournamentRole, useMyRoundPermissions, useStaff, useBoardArbiters, useAssignBoard, useUnassignBoard,
 } from '@/lib/hooks/use-staff';
@@ -26,6 +26,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
   const { slug, roundId } = use(params);
   const router = useRouter();
   const { data: tournament, isLoading } = useTournament(slug);
+  const { data: groups } = useGroups(tournament?.id ?? '');
 
   const { data: round } = useQuery({
     queryKey: ['round', roundId],
@@ -51,6 +52,8 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
   const { data: allStaff } = useStaff(tournament?.id ?? '');
   const staff = allStaff?.filter((s) => s.status === 'accepted');
   const groupId = round?.pairing_group_id ?? '';
+  const boardGroupName = (groups?.length ?? 0) > 1 && tournament?.board_numbering !== 'continuous'
+    ? groups?.find((group) => group.id === groupId)?.name : null;
   const { data: boardArbiters } = useBoardArbiters(groupId);
   const assignBoard = useAssignBoard(groupId);
   const unassignBoard = useUnassignBoard(groupId);
@@ -222,6 +225,7 @@ export default function ArbiterResultsPage({ params }: { params: Promise<{ slug:
             <ResultBoardCard
               key={p.pairing_id}
               pairing={p}
+              boardGroupName={boardGroupName}
               saving={savingIds.has(p.pairing_id)}
               busy={transition.isPending || !!exit}
               canEnter={round.status !== 'draft' && round.status !== 'finished' && !locked}

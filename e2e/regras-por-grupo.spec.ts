@@ -134,7 +134,7 @@ test('grupos com sistema e rodadas diferentes', async ({ browser }) => {
             expect(moved.error?.message).toContain('ROUND_ROBIN_STARTED');
           }
           await page.goto(`/admin/torneios/${slug}/rodadas/${roundId}/resultados`);
-          const boards = page.getByRole('group', { name: /^Resultado da mesa \d+$/ });
+          const boards = page.getByRole('group', { name: /^Resultado da mesa \d+(?: - .+)?$/ });
           await expect(boards.first()).toBeVisible({ timeout: 60_000 });
           const n = await boards.count();
           expect(n, `${category} rodada ${round}: mesas`).toBe(2);

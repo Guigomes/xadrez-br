@@ -10,6 +10,16 @@ export const BOARD_NUMBERING_LABEL: Record<BoardNumbering, string> = {
   continuous: 'Numeração contínua entre os grupos',
 };
 
+/** O grupo só qualifica a mesa quando sua numeração pode se repetir. */
+export function boardLabel(
+  number: number | null | undefined,
+  groupName?: string | null,
+  numbering?: BoardNumbering | null,
+): string {
+  if (number == null) return 'Mesa';
+  return `Mesa ${number}${groupName && numbering !== 'continuous' ? ` - ${groupName}` : ''}`;
+}
+
 /** Mesas de um grupo = metade dos enxadristas ativos (o bye não ocupa mesa). */
 export const boardsForPlayers = (activePlayers: number) => Math.floor(activePlayers / 2);
 

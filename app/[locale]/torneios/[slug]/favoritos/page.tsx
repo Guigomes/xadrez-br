@@ -12,5 +12,6 @@ export default async function FavoritesPage({ params }: Props) {
   const data = await getTournamentPageData(slug);
   if (!data) notFound();
 
-  return <FavoritesView slug={slug} tournamentId={data.tournament.id} finished={data.effectiveStatus === 'finished'} />;
+  return <FavoritesView slug={slug} tournamentId={data.tournament.id} finished={data.effectiveStatus === 'finished'}
+    boardNumbering={data.tournament.board_numbering} />;
 }

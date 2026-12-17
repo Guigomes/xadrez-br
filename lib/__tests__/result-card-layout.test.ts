@@ -27,6 +27,7 @@ vi.mock('@/lib/hooks/use-tournament', () => ({
   useRoundPairings: () => ({ data: mocks.pairings, isLoading: false }),
 }));
 vi.mock('@/lib/hooks/use-native-rounds', () => ({
+  useGroups: () => ({ data: [] }),
   useSetResult: () => ({ mutateAsync: vi.fn() }),
   useRoundTransition: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

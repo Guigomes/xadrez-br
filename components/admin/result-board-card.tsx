@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { winnerSide } from '@/lib/utils/chess';
+import { boardLabel } from '@/lib/utils/board-numbering';
 import { WhitePawn, BlackPawn } from '@/components/tournament/piece-icons';
 import { PlayerScoreSummary } from '@/components/tournament/player-score-summary';
 import type { EnteredResult, ResultSubmission } from '@/lib/utils/round-results';
@@ -77,6 +78,7 @@ export function useWarnWhileSaving(saving: boolean) {
 
 export interface ResultBoardCardProps {
   pairing: RoundPairingRow;
+  boardGroupName?: string | null;
   roundLabel?: string;
   saving: boolean;
   /** Encerramento da rodada em andamento: trava os botões. */
@@ -100,11 +102,13 @@ export interface ResultBoardCardProps {
 }
 
 export function ResultBoardCard({
-  pairing: p, roundLabel, saving, busy, canEnter, locked, assignedTo, isMine, isOrganizer, canAssignSelf,
+  pairing: p, boardGroupName, roundLabel, saving, busy, canEnter, locked, assignedTo, isMine, isOrganizer, canAssignSelf,
   selfUserId, staff, staffName, assignBusy, onSubmit, onAssign, onUnassign, error, cardRef,
 }: ResultBoardCardProps) {
   const pending = p.result === '*';
   const boardNumber = p.board_number;
+  const label = boardLabel(boardNumber, boardGroupName);
+  const spokenLabel = label.replace(/^Mesa/, 'mesa');
   return (
     <div
       ref={cardRef}
@@ -115,7 +119,7 @@ export function ResultBoardCard({
     >
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <div>
-          <h2 className="text-base font-semibold tabular-nums text-gray-700 dark:text-gray-300">Mesa {boardNumber}</h2>
+          <h2 className="break-words text-base font-semibold tabular-nums text-gray-700 dark:text-gray-300">{label}</h2>
           {roundLabel && <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{roundLabel}</p>}
         </div>
         {saving && <span role="status" className="text-xs text-gray-500 dark:text-gray-400">Salvando…</span>}
@@ -198,7 +202,7 @@ export function ResultBoardCard({
       {canEnter ? (
         <>
           <p className="mb-2 text-sm font-medium text-gray-600 dark:text-gray-300">Quem venceu?</p>
-          <div role="group" aria-label={`Resultado da mesa ${boardNumber}`} className="grid grid-cols-3 gap-2">
+          <div role="group" aria-label={`Resultado da ${spokenLabel}`} className="grid grid-cols-3 gap-2">
             {MAIN.map((r) => {
               const active = p.result === r.value;
               return (
@@ -224,7 +228,7 @@ export function ResultBoardCard({
               );
             })}
           </div>
-          <div role="group" aria-label={`WO e correções da mesa ${boardNumber}`} className="mt-1 grid grid-cols-4 gap-1">
+          <div role="group" aria-label={`WO e correções da ${spokenLabel}`} className="mt-1 grid grid-cols-4 gap-1">
             {WO.map((r) => {
               const active = r.value !== '*' && p.result === r.value;
               return (
