@@ -13,6 +13,18 @@ export function countEnteredResults(pairings: ReadonlyArray<{ is_bye: boolean; r
   return pairings.filter((pairing) => !pairing.is_bye && pairing.result !== '*').length;
 }
 
+export function pendingRoundResultsMessage(count?: number): string {
+  const missing = count === 1 ? 'Falta o resultado de 1 mesa.'
+    : count ? `Faltam resultados de ${count} mesas.` : 'Ainda há mesas sem resultado.';
+  return `${missing} Lance os resultados no painel para encerrar a rodada.`;
+}
+
+/** Trata resultados pendentes detectados pelo servidor após a última leitura. */
+export function pendingRoundResultsError(message: string): string | null {
+  const match = /^PENDING_RESULTS:\s*(\d+)?/.exec(message);
+  return match ? pendingRoundResultsMessage(match[1] ? Number(match[1]) : undefined) : null;
+}
+
 /**
  * Agregação de rodada por número — fonte única. Um torneio multi-grupo tem
  * UMA linha em `rounds` por (round_number × pairing_group) (migration 007),

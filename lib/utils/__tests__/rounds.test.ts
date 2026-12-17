@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { aggregateRoundStatus, summarizeRounds } from '../rounds';
+import { aggregateRoundStatus, pendingRoundResultsError, pendingRoundResultsMessage, summarizeRounds } from '../rounds';
+
+describe('aviso ao encerrar rodada sem resultados', () => {
+  it('distingue uma mesa de várias e indica o painel de resultados', () => {
+    expect(pendingRoundResultsMessage(1)).toBe('Falta o resultado de 1 mesa. Lance os resultados no painel para encerrar a rodada.');
+    expect(pendingRoundResultsMessage(4)).toBe('Faltam resultados de 4 mesas. Lance os resultados no painel para encerrar a rodada.');
+  });
+
+  it('troca o erro técnico do servidor pelo mesmo aviso e preserva outros erros', () => {
+    expect(pendingRoundResultsError('PENDING_RESULTS: 4 mesa(s) sem resultado')).toBe(pendingRoundResultsMessage(4));
+    expect(pendingRoundResultsError('PENDING_RESULTS:')).toBe(pendingRoundResultsMessage());
+    expect(pendingRoundResultsError('FORBIDDEN')).toBeNull();
+  });
+});
 
 describe('aggregateRoundStatus', () => {
   it('finished só se todos os grupos terminaram', () => {
