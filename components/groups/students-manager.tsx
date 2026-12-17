@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { Link, useRouter } from '@/i18n/navigation';
 import { FichaAvatar } from '@/components/player-hub/account-player-photo';
 import { AccountPlayerForm } from '@/components/player-hub/account-player-form';
@@ -53,18 +54,19 @@ export function StudentsManager({ students, groups, schools, isTeacher }: {
   const addToGroup = (item: StudentListItem, groupId: string) => run(`${item.key}:add`, () =>
     send(`/api/groups/${groupId}/members`, 'POST', item.ficha ? { accountPlayerId: item.ficha.id } : { playerId: item.playerId }));
 
-  const leaveGroup = (item: StudentListItem, groupId: string, memberId: string, groupName: string) => {
-    if (!window.confirm(`Tirar ${item.name} do grupo ${groupName}? A anotação sobre o aluno neste grupo também será apagada.`)) return;
+  const { confirmAction } = useDialogs();
+  const leaveGroup = async (item: StudentListItem, groupId: string, memberId: string, groupName: string) => {
+    if (!await confirmAction({ title: 'Tirar aluno do grupo?', description: `${item.name} sairá de ${groupName}. A anotação deste grupo também será apagada.`, action: 'Tirar do grupo', tone: 'danger' })) return;
     void run(`${item.key}:${memberId}`, () => send(`/api/groups/${groupId}/members`, 'DELETE', { memberId }));
   };
 
-  const removeStudent = (item: StudentListItem) => {
+  const removeStudent = async (item: StudentListItem) => {
     if (item.ficha?.relation === 'student') {
-      if (!window.confirm(`Remover ${item.name} dos seus alunos? Sai de todos os grupos e as anotações somem. As inscrições e o histórico dele no site continuam.`)) return;
+      if (!await confirmAction({ title: 'Remover dos meus alunos?', description: `${item.name} sairá de todos os seus grupos e as anotações serão apagadas. As inscrições e o histórico no Gambito continuam.`, action: 'Remover aluno', tone: 'danger' })) return;
       void run(`${item.key}:remove`, () => send(`/api/me/account-players/${item.ficha!.id}`, 'DELETE'));
       return;
     }
-    if (!window.confirm(`Tirar ${item.name} de todos os seus grupos? As anotações somem.`)) return;
+    if (!await confirmAction({ title: 'Tirar aluno de todos os grupos?', description: `${item.name} sairá de todos os seus grupos. As anotações serão apagadas.`, action: 'Tirar dos grupos', tone: 'danger' })) return;
     void run(`${item.key}:remove`, async () => {
       for (const g of item.groups) await send(`/api/groups/${g.groupId}/members`, 'DELETE', { memberId: g.memberId });
     });

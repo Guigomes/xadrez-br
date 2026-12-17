@@ -1,7 +1,8 @@
 'use client';
 
 import { RelativeTime } from '@/components/ui/relative-time';
-import { useRef, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { Modal } from '@/components/ui/modal';
 import { Link, useRouter, usePathname } from '@/i18n/navigation';
 import type { RoundsWarning } from '@/lib/pairing/rounds-check';
 import { useQueryClient } from '@tanstack/react-query';
@@ -106,7 +107,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const { data: profile } = useProfile();
   const [statusSaving, setStatusSaving] = useState<TournamentStatus | null>(null);
   const [statusSaved, setStatusSaved] = useState(false);
-  const phaseDialog = useRef<HTMLDialogElement>(null);
+  const [phaseOpen, setPhaseOpen] = useState(false);
   const [confirmTo, setConfirmTo] = useState<TournamentStatus | null>(null);
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -171,7 +172,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
       // antes, quando este controle morava em edit/page.tsx). O refresh vai
       // dentro da transition pra a troca não piscar/pular.
       startTransition(() => router.refresh());
-      phaseDialog.current?.close();
+      closePhase();
       setStatusSaved(true);
       setTimeout(() => setStatusSaved(false), 2500);
     } catch (err: any) {
@@ -230,7 +231,12 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   function openPhase(confirm: TournamentStatus | null = null) {
     setConfirmTo(confirm);
     setError('');
-    if (!phaseDialog.current?.open) phaseDialog.current?.showModal();
+    setPhaseOpen(true);
+  }
+
+  function closePhase() {
+    setPhaseOpen(false);
+    setConfirmTo(null);
   }
   function actionButton(action: PhaseAction, inPanel = false, extraClass = '') {
     const blocked = action.to === 'published' && !pairingReady;
@@ -285,18 +291,8 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
             {statusSaved ? '✓ Salvo' : ''}
           </span>
         </div>
-        {actions.length > 0 && (
-          <dialog ref={phaseDialog} aria-labelledby="phase-title" aria-describedby="phase-detail"
-            onClose={() => setConfirmTo(null)} onCancel={(e) => { if (statusSaving) e.preventDefault(); }}
-            onClick={(e) => { if (e.target === e.currentTarget && !statusSaving) e.currentTarget.close(); }}
-            className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white p-0 text-gray-900 shadow-xl backdrop:bg-black/50 dark:bg-gray-900 dark:text-gray-100 sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-2xl">
-            <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <div aria-hidden="true" className="mx-auto mb-2 h-1 w-9 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" />
-              <div className="flex items-center justify-between gap-2">
-                <h2 id="phase-title" className="text-lg font-semibold">{confirming ? `${confirming.label}?` : phaseLabel}</h2>
-                <button type="button" aria-label="Fechar painel de fase" disabled={!!statusSaving} onClick={() => phaseDialog.current?.close()}
-                  className="min-h-11 min-w-11 rounded-lg text-xl hover:bg-gray-100 dark:hover:bg-gray-800">×</button>
-              </div>
+        {actions.length > 0 && phaseOpen && (
+          <Modal title={confirming ? `${confirming.label}?` : phaseLabel} onClose={closePhase} dismissible={!statusSaving} describedBy="phase-detail">
               <p id="phase-detail" className="mb-4 text-sm text-gray-600 dark:text-gray-300">{confirming?.confirm ?? PHASE_DESCRIPTION[status]}</p>
               {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
               {status === 'draft' && !pairingReady && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">Complete o emparceiramento antes de publicar.</p>}
@@ -309,7 +305,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
                     ))}
                   </ul>
                   <Link href={hasSeparateClassification ? `/admin/torneios/${slug}/emparceiramento` : `/admin/torneios/${slug}/editar`}
-                    onClick={() => phaseDialog.current?.close()}
+                    onClick={closePhase}
                     className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-400">
                     Ajustar rodadas
                   </Link>
@@ -319,8 +315,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
                 {(confirming ? [confirming] : secondary).map((action) => actionButton(action, true))}
                 {confirming && <button type="button" disabled={busy} onClick={() => setConfirmTo(null)} className="min-h-11 rounded-lg text-sm font-medium">Cancelar</button>}
               </div>
-            </div>
-          </dialog>
+          </Modal>
         )}
         {mode === 'imported' && profile?.role === 'admin' && (
           <details className="relative ml-auto">

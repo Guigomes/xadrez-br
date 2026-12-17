@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useTournament } from '@/lib/hooks/use-tournament';
 import { useProfile, useUser } from '@/lib/hooks/use-auth';
 import { useOrganizerSubscription, useUpgradeTournamentPremium } from '@/lib/hooks/use-organizer-subscription';
@@ -52,6 +53,7 @@ interface Props {
 }
 
 export default function AdminRegistrationsPage({ params }: Props) {
+  const { askText } = useDialogs();
   const { slug } = use(params);
   const { user } = useUser();
   const { data: profile } = useProfile();
@@ -133,10 +135,14 @@ export default function AdminRegistrationsPage({ params }: Props) {
   }
 
   async function handleReject(registration: RegistrationRow) {
-    const promptLabel = registration.payment_status === 'paid'
-      ? 'Motivo da rejeição (opcional) — o pagamento já feito será estornado na Asaas:'
-      : 'Motivo da rejeição (opcional):';
-    const reason = window.prompt(promptLabel) ?? '';
+    const reason = await askText({
+      title: 'Rejeitar inscrição?',
+      description: registration.payment_status === 'paid' ? 'O pagamento desta inscrição será estornado pela Asaas.' : undefined,
+      label: 'Motivo da rejeição (opcional)',
+      action: 'Rejeitar inscrição',
+      tone: 'danger',
+    });
+    if (reason === null) return;
     setActingId(registration.id);
     setError('');
     try {

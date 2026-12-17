@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { useAccessAnalytics, useMarkOwnerDevice } from '@/lib/hooks/use-access-analytics';
 import { getOrCreateDeviceId } from '@/lib/analytics/device';
@@ -56,20 +57,21 @@ export default function DevAccessesPage() {
 }
 
 function AccessesPanel() {
+  const { askText } = useDialogs();
   const { data, isLoading, error, refetch, isFetching } = useAccessAnalytics();
   const markOwner = useMarkOwnerDevice();
   const [currentDeviceId, setCurrentDeviceId] = useState<string | null>(null);
 
   useEffect(() => setCurrentDeviceId(getOrCreateDeviceId()), []);
 
-  function toggleOwner(device: AccessDevice) {
+  async function toggleOwner(device: AccessDevice) {
     if (device.isOwner) {
       markOwner.mutate({ deviceId: device.id, isOwner: false });
       return;
     }
 
     const suggested = device.deviceType === 'mobile' ? 'Meu celular' : 'Meu computador';
-    const label = window.prompt('Como você quer identificar este aparelho?', suggested)?.trim();
+    const label = (await askText({ title: 'Identificar aparelho', label: 'Nome do aparelho', initialValue: suggested, action: 'Salvar nome', required: true }))?.trim();
     if (label) markOwner.mutate({ deviceId: device.id, isOwner: true, label });
   }
 

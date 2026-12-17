@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { Link } from '@/i18n/navigation';
 import { useProfile } from '@/lib/hooks/use-auth';
 import { useAllTournaments, useTestPlayersCount, useGenerateTestPlayers, useCleanupTestPlayers } from '@/lib/hooks/use-dev-panel';
@@ -25,6 +26,7 @@ export default function DevPanelPage() {
 }
 
 function DevPanel() {
+  const { confirmAction } = useDialogs();
   const { data: tournaments, isLoading } = useAllTournaments();
   const { data: testCount } = useTestPlayersCount();
   const generate = useGenerateTestPlayers();
@@ -52,7 +54,7 @@ function DevPanel() {
   }
 
   async function handleCleanup() {
-    if (!window.confirm('Remover TODOS os enxadristas de teste de TODOS os torneios? Esta ação apaga também as mesas/rodadas onde jogaram.')) return;
+    if (!await confirmAction({ title: 'Remover enxadristas de teste?', description: 'Isso remove todos os enxadristas de teste de todos os torneios e apaga as mesas e rodadas em que jogaram.', action: 'Remover todos', tone: 'danger' })) return;
     setError(''); setMessage('');
     try {
       const n = await cleanup.mutateAsync();

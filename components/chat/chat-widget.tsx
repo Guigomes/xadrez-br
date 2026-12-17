@@ -290,7 +290,6 @@ export function ChatWidget({ initialUser }: { initialUser?: InitialUser }) {
         <div
           className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-white shadow-xl dark:bg-gray-900 sm:inset-auto sm:bottom-20 sm:right-4 sm:z-40 sm:h-[min(32rem,70vh)] sm:w-[calc(100vw-2rem)] sm:max-w-sm sm:rounded-xl sm:border sm:border-gray-200 sm:dark:border-gray-800"
           role="dialog"
-          aria-modal="true"
           aria-label="Conversa com o Gambito"
         >
           <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">

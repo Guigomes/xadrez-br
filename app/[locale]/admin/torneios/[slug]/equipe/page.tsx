@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { AdminSectionHeader } from '@/components/admin/admin-section-header';
-import { ActionIcon, IconButton } from '@/components/ui/action-icon';
+import { ActionIcon } from '@/components/ui/action-icon';
+import { useDialogs } from '@/components/ui/dialog-provider';
 import { BoardAssignmentBatch } from '@/components/admin/board-assignment-batch';
 import { useUser } from '@/lib/hooks/use-auth';
 import type { StaffRole, TournamentStatus } from '@/types/database';
@@ -18,6 +19,7 @@ import type { StaffRole, TournamentStatus } from '@/types/database';
 const BOARD_ASSIGNMENT_STATUSES: TournamentStatus[] = ['registration_closed', 'ongoing'];
 
 export default function AdminStaffPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { confirmAction } = useDialogs();
   const { slug } = use(params);
   const { data: tournament, isLoading } = useTournament(slug);
   const { data: staff, isLoading: loadingStaff } = useStaff(tournament?.id ?? '');
@@ -43,6 +45,7 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   if (!tournament) return <p>Torneio não encontrado.</p>;
 
   const isOrganizer = myRole === 'organizer';
+  const canConfigureBoardNumbering = tournament.mode === 'native' && isOrganizer;
   // Mesas por árbitro só fazem sentido com alguém da equipe (aceito) além do dono do torneio.
   const hasOtherArbiter = (staff ?? []).some((s) => s.status === 'accepted' && s.user_id !== tournament.created_by);
   // Organizador divide as mesas quando há alguém além dele; árbitro aceito escolhe as próprias.
@@ -72,6 +75,7 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
   }
 
   const boardsLocked = canAssignBoards && !BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && tournament.status !== 'finished';
+  const showAssignments = canAssignBoards && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status);
 
   return (
     <div className="max-w-3xl space-y-5">
@@ -163,7 +167,7 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
       ) : (
         <ul className="space-y-3">
           {staff.map((s) => (
-            <li key={s.id} className="card account-area-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <li key={s.id} className="card account-area-card flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
               <div className="min-w-0">
                 <p className="break-words font-semibold text-gray-900 dark:text-gray-100">{s.full_name || s.email}</p>
                 {s.full_name && <p className="break-words text-sm text-gray-500 dark:text-gray-400">{s.email}</p>}
@@ -210,16 +214,34 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
                 )}
               </div>
               {isOrganizer && (
-                <IconButton
-                  icon={s.status === 'pending' ? 'close' : 'delete'} tone="danger"
-                  label={s.status === 'pending' ? `Cancelar convite de ${s.full_name || s.email}` : `Remover ${s.full_name || s.email} da equipe`}
+                <Button
+                  type="button" variant="ghost"
+                  className="min-h-11 self-end text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40 sm:self-start"
+                  aria-label={s.status === 'pending' ? `Cancelar convite de ${s.full_name || s.email}` : `Remover ${s.full_name || s.email} da equipe`}
                   loading={removeStaff.isPending && removeStaff.variables === s.id}
-                  onClick={() => {
+                  disabled={removeStaff.isPending}
+                  onClick={async () => {
                     const who = s.full_name || s.email;
-                    const ask = s.status === 'pending' ? `Cancelar o convite de ${who}?` : `Remover ${who} da equipe? A pessoa perde o acesso a este torneio.`;
-                    if (window.confirm(ask)) removeStaff.mutate(s.id);
+                    const pending = s.status === 'pending';
+                    if (!await confirmAction({
+                      title: pending ? 'Cancelar convite?' : 'Remover da equipe?',
+                      description: pending ? `${who} não poderá mais aceitar este convite.` : `${who} perderá o acesso a este torneio como membro da equipe.`,
+                      action: pending ? 'Cancelar convite' : 'Remover da equipe',
+                      cancelLabel: pending ? 'Manter convite' : 'Manter na equipe',
+                      tone: 'danger',
+                    })) return;
+                    setError('');
+                    setNotice('');
+                    try {
+                      await removeStaff.mutateAsync(s.id);
+                      setNotice(pending ? 'Convite cancelado.' : 'Pessoa removida da equipe.');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.');
+                    }
                   }}
-                />
+                >
+                  {s.status === 'pending' ? 'Cancelar convite' : 'Remover da equipe'}
+                </Button>
               )}
             </li>
           ))}
@@ -235,12 +257,13 @@ export default function AdminStaffPage({ params }: { params: Promise<{ slug: str
           a divisão das mesas entre os árbitros fica disponível depois de encerrar as inscrições.
         </p>
       )}
-      {canAssignBoards && BOARD_ASSIGNMENT_STATUSES.includes(tournament.status) && (
+      {(canConfigureBoardNumbering || showAssignments) && (
         <BoardAssignmentBatch
           tournament={tournament}
           currentUserId={user?.id}
           staff={staff ?? []}
           isOrganizer={isOrganizer}
+          showAssignments={showAssignments}
         />
       )}
     </div>
