@@ -18,10 +18,16 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mocks.search) }));
 vi.mock('next-intl', () => ({ useLocale: () => 'pt-BR' }));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@tanstack/react-query')>(),
+  useQueries: ({ queries, combine }: { queries: unknown[]; combine: (results: unknown[]) => unknown }) =>
+    combine(queries.map(() => ({ data: mocks.rounds, isSuccess: true, isError: false }))),
+}));
 vi.mock('@/lib/hooks/use-native-rounds', () => {
   const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
   return {
     useGroups: () => ({ data: mocks.groups }),
+    groupRoundsQueryOptions: (groupId: string) => ({ queryKey: ['group-rounds', groupId] }),
     useGroupRounds: () => ({ data: mocks.rounds }),
     useCreateDefaultGroup: mutation, useGenerateRound: () => ({ ...mutation(), mutateAsync: mocks.generate }), useRoundTransition: mutation,
     useReturnRoundToDraft: mutation, useReopenRoundDiscardingNext: mutation, useOverridePairing: mutation, useToggleRequestedBye: mutation,
@@ -31,7 +37,7 @@ vi.mock('@/lib/hooks/use-native-rounds', () => {
 });
 vi.mock('@/lib/hooks/use-staff', () => ({ useMyRoundPermissions: () => ({ data: { canPublish: true, canFinish: true } }) }));
 vi.mock('@/lib/hooks/use-tournament', () => ({
-  useRoundPairings: () => ({ data: mocks.pairings }), useTournamentPlayers: () => ({ data: mocks.players }),
+  useRoundPairings: () => ({ data: mocks.pairings }), useTournamentPlayers: () => ({ data: mocks.players, isSuccess: true }),
 }));
 vi.mock('@/lib/hooks/use-player-history', () => ({ useLivePgnIds: () => ({ data: new Set() }) }));
 vi.mock('@/components/tournament/pgn-attach', () => ({ PgnAttachButton: () => React.createElement('button', { 'data-attach-pgn': true }, 'Anexar PGN') }));
@@ -108,6 +114,8 @@ describe('player details on round lists', () => {
     mocks.byes.add('white');
     const $ = load(renderToStaticMarkup(native()));
     expect($.text()).toContain(`Ausências na rodada ${number}`);
+    expect($.text()).toContain(number === 1 ? '½ ponto' : '0 pontos');
+    if (number !== 1) expect($.text()).not.toContain('½ ponto');
     expect($.text()).toContain('Marcar ausência');
     expect($.text()).toContain('Ao alterar as ausências, atualize o emparceiramento');
     expect($('button[title="Clique para desmarcar"]').attr('disabled')).toBeUndefined();
@@ -234,9 +242,10 @@ describe('player details on round lists', () => {
     betweenRounds('group=second&prepare=2');
     mocks.groups.push({ id: 'second', name: 'Sub-10', rounds_count: 6 });
     const $ = load(renderToStaticMarkup(native()));
-    expect($('button[aria-pressed="true"]').text()).toBe('Preparar rodada 2');
+    expect($('button[aria-pressed="true"]').filter((_, el) => $(el).text() === 'Preparar rodada 2')).toHaveLength(1);
     expect($('[aria-label="Preparar rodada 2"]')).toHaveLength(1);
-    expect($('button').filter((_, el) => $(el).text() === 'Sub-10').hasClass('bg-brand-600')).toBe(true);
-    expect($('button').filter((_, el) => $(el).text() === 'Absoluto').hasClass('bg-brand-600')).toBe(false);
+    const overview = $('section[aria-label="Andamento por grupo"]');
+    expect(overview.find('button[aria-pressed="true"]').text()).toContain('Sub-10');
+    expect(overview.find('button[aria-pressed="false"]').text()).toContain('Absoluto');
   });
 });
