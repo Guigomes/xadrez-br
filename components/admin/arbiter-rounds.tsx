@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutationState, useQueries } from '@tanstack/react-query';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useUser } from '@/lib/hooks/use-auth';
 import {
   arbiterResultMutationKey, roundTransitionMutationKey, useGroups, useRoundTransition, useSetArbiterResult, type ArbiterResultSubmission,
@@ -10,23 +10,30 @@ import {
 import { boardArbitersOptions, useChangeBoardArbiter, useMyRoundPermissions, useStaff } from '@/lib/hooks/use-staff';
 import { roundPairingsOptions, useTournamentRounds } from '@/lib/hooks/use-tournament';
 import { compareGroupNames } from '@/lib/utils/chess';
-import { previewRoundResults } from '@/lib/utils/round-results';
+import { ongoingResultPairingIds, previewRoundResults } from '@/lib/utils/round-results';
+import { afterRoundFinishHref } from '@/lib/utils/round-navigation';
+import { pendingRoundResultsError } from '@/lib/utils/rounds';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageSpinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { ResultBoardCard, useBoardResultSubmit, useWarnWhileSaving } from './result-board-card';
 import type { Round, Tournament } from '@/types/database';
 
-/** Visão de trabalho do árbitro dentro de Rodadas. A lista é única, mesmo com grupos em rodadas diferentes. */
-export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament: Tournament; initialGroupId?: string }) {
+/** Lista de resultados do torneio, mesmo com grupos em rodadas diferentes. */
+export function TournamentResultsPanel({ tournament, initialGroupId = '', isOrganizer = false, showBack = false }: {
+  tournament: Tournament; initialGroupId?: string; isOrganizer?: boolean; showBack?: boolean;
+}) {
+  const router = useRouter();
   const { user, loading: loadingUser } = useUser();
   const groupsQuery = useGroups(tournament.id);
   const roundsQuery = useTournamentRounds(tournament.id);
   const { data: staff } = useStaff(tournament.id);
   const setResult = useSetArbiterResult(tournament.id);
   const changeAssignment = useChangeBoardArbiter();
-  const [filter, setFilter] = useState<'mine' | 'all'>('mine');
+  const [filter, setFilter] = useState<'mine' | 'all'>(isOrganizer ? 'all' : 'mine');
+  const [onlyPending, setOnlyPending] = useState(false);
   const [groupFilter, setGroupFilter] = useState(initialGroupId);
 
   const groups = groupsQuery.data ?? [];
@@ -57,14 +64,18 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
   const sections = active.map(({ group, round }, i) => {
     const pendingHere = pending.filter(({ roundId }) => roundId === round.id);
     const byBoard = new Map(assignments[i].data?.map(({ board_number, user_id }) => [board_number, user_id]));
-    const games = previewRoundResults(pairings[i].data ?? [], pendingHere).filter((game) => !game.is_bye);
-    return { group, round, byBoard, games, saving: pendingHere.length > 0 };
+    const confirmed = pairings[i].data ?? [];
+    const games = previewRoundResults(confirmed, pendingHere).filter((game) => !game.is_bye);
+    return { group, round, byBoard, games, pendingIds: ongoingResultPairingIds(confirmed, pendingHere), saving: pendingHere.length > 0 };
   });
-  const boards = sections.flatMap(({ group, round, byBoard, games }) => games.map((game) => ({
-    game, group, round, assignedTo: game.board_number == null ? undefined : byBoard.get(game.board_number),
+  const scopedBoards = sections.flatMap(({ group, round, byBoard, games, pendingIds }) => games.map((game) => ({
+    game, group, round, pending: pendingIds.has(game.pairing_id),
+    assignedTo: game.board_number == null ? undefined : byBoard.get(game.board_number),
   }))).filter(({ assignedTo }) => filter === 'all' || (!!user && assignedTo === user.id))
     .sort((a, b) => (a.game.board_number ?? Infinity) - (b.game.board_number ?? Infinity)
       || compareGroupNames(a.group.name, b.group.name));
+  const pendingCount = scopedBoards.filter(({ pending }) => pending).length;
+  const boards = onlyPending ? scopedBoards.filter(({ pending }) => pending) : scopedBoards;
   const boardById = new Map(boards.map((board) => [board.game.pairing_id, board]));
   const { submit, submitting, boardRefs, boardErrors } = useBoardResultSubmit(boards.map(({ game }) => game), async (submission) => {
     const board = boardById.get(submission.pairingId);
@@ -83,14 +94,17 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
     .sort((a, b) => b.round_number - a.round_number);
   const groupNames = new Map(groups.map(({ id, name }) => [id, name]));
   const staffNames = new Map(staff?.filter(({ status }) => status === 'accepted').map((member) => [member.user_id, member.full_name || member.email]));
+  const acceptedStaff = staff?.filter(({ status }) => status === 'accepted');
   const staffName = (id: string) => staffNames.get(id) ?? (id === tournament.created_by ? 'Organizador' : 'Árbitro');
 
   return (
     <div className="mx-auto max-w-lg pb-10">
       <header className="sticky top-0 z-10 mb-4 space-y-3 border-b border-gray-200 bg-gray-50 py-3 dark:border-gray-800 dark:bg-gray-950">
         <div>
-          <h1 className="font-bold text-gray-900 dark:text-gray-100">Rodadas · Arbitragem</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Mesas em andamento, em ordem de tabuleiro.</p>
+          {showBack && <Link href={`/admin/torneios/${tournament.slug}/rodadas`}
+            className="mb-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">← Rodadas</Link>}
+          <h1 className="font-bold text-gray-900 dark:text-gray-100">Painel de resultados</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Mesas das rodadas em andamento, por número.</p>
         </div>
         <div role="group" aria-label="Filtrar mesas" className="grid grid-cols-2 gap-2">
           <Button type="button" variant={filter === 'mine' ? 'primary' : 'secondary'} aria-pressed={filter === 'mine'} className="min-h-11" onClick={() => setFilter('mine')}>
@@ -109,6 +123,7 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
             </select>
           </label>
         )}
+        <Switch checked={onlyPending} onChange={setOnlyPending} label={`Só pendentes (${pendingCount})`} />
       </header>
 
       {loadingBoards ? <PageSpinner /> : boardsError ? (
@@ -119,7 +134,9 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
           : <EmptyState icon="⏳" title="Nenhuma rodada em andamento" description="As mesas aparecem aqui quando uma rodada é publicada." />
       ) : (
         <>
-          {boards.length === 0 && (filter === 'mine' ? (
+          {boards.length === 0 && (onlyPending && scopedBoards.length > 0 ? (
+            <EmptyState icon="✓" title="Nenhuma mesa pendente" description="Todos os resultados deste filtro foram lançados." />
+          ) : filter === 'mine' ? (
             <EmptyState icon="♟" title="Nenhuma mesa atribuída a você" description="Veja todas as mesas para acompanhar os resultados ou assumir uma mesa livre." action={
               <Button type="button" variant="secondary" onClick={() => setFilter('all')}>Ver todas as mesas</Button>
             } />
@@ -128,17 +145,19 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
           <section aria-label="Mesas em andamento" className="space-y-3">
             {boards.map(({ game, group, round, assignedTo }) => {
               const isMine = !!user && assignedTo === user.id;
-              const locked = !!assignedTo && !isMine;
+              const locked = !!assignedTo && !isMine && !isOrganizer;
+              const boardGroupName = groups.length > 1 && tournament.board_numbering !== 'continuous' ? group.name : null;
               const changeArbiter = (userId: string | null) => {
                 if (game.board_number != null) changeAssignment.mutate({ groupId: group.id, boardNumber: game.board_number, userId });
               };
               return (
                 <ResultBoardCard
-                  key={game.pairing_id} pairing={game} roundLabel={`${group.name} · Rodada ${round.round_number}`}
+                  key={game.pairing_id} pairing={game} boardGroupName={boardGroupName}
+                  roundLabel={groups.length > 1 && !boardGroupName ? `${group.name} · Rodada ${round.round_number}` : `Rodada ${round.round_number}`}
                   saving={savingIds.has(game.pairing_id)} busy={transitioningRounds.has(round.id)} canEnter={!locked} locked={locked}
-                  assignedTo={assignedTo} isMine={isMine} isOrganizer={false} canAssignSelf={!!user}
-                  selfUserId={user?.id} staffName={staffName} assignBusy={changeAssignment.isPending}
-                  onSubmit={(result) => submit(game, result)} onAssign={changeArbiter} onUnassign={() => changeArbiter(null)}
+                  assignedTo={assignedTo} isMine={isMine} isOrganizer={isOrganizer} canAssignSelf={!!user}
+                  selfUserId={user?.id} staff={acceptedStaff} staffName={staffName} assignBusy={changeAssignment.isPending}
+                  onSubmit={(result) => { void submit(game, result, () => !onlyPending); }} onAssign={changeArbiter} onUnassign={() => changeArbiter(null)}
                   error={boardErrors[game.pairing_id]} cardRef={(el) => { boardRefs.current[game.pairing_id] = el; }}
                 />
               );
@@ -149,7 +168,8 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
             {sections.map(({ group, round, games, saving }) => (
               <ArbiterRoundProgress key={round.id} tournamentId={tournament.id} groupId={group.id} groupName={group.name}
                 round={round} total={games.length} done={games.filter(({ result }) => result !== '*').length}
-                saving={saving} hasUnconfirmedResult={() => games.some(({ pairing_id }) => submitting.current.has(pairing_id))} />
+                saving={saving} hasUnconfirmedResult={() => games.some(({ pairing_id }) => submitting.current.has(pairing_id))}
+                onFinished={isOrganizer ? () => router.push(afterRoundFinishHref(tournament.slug, group.id, round.id)) : undefined} />
             ))}
           </div>
         </>
@@ -173,9 +193,9 @@ export function ArbiterRounds({ tournament, initialGroupId = '' }: { tournament:
   );
 }
 
-function ArbiterRoundProgress({ tournamentId, groupId, groupName, round, total, done, saving, hasUnconfirmedResult }: {
+function ArbiterRoundProgress({ tournamentId, groupId, groupName, round, total, done, saving, hasUnconfirmedResult, onFinished }: {
   tournamentId: string; groupId: string; groupName: string; round: Round; total: number; done: number; saving: boolean;
-  hasUnconfirmedResult: () => boolean;
+  hasUnconfirmedResult: () => boolean; onFinished?: () => void;
 }) {
   const transition = useRoundTransition(tournamentId, groupId);
   const { data: perms } = useMyRoundPermissions(tournamentId);
@@ -202,11 +222,13 @@ function ArbiterRoundProgress({ tournamentId, groupId, groupName, round, total, 
       </div>
       <Button type="button" className="min-h-11 w-full" variant={allDone ? 'primary' : 'secondary'}
         disabled={!allDone || saving} loading={transition.isPending} onClick={() => {
-          if (!hasUnconfirmedResult()) transition.mutate({ action: 'finish', roundId: round.id });
+          if (!hasUnconfirmedResult()) transition.mutate({ action: 'finish', roundId: round.id }, { onSuccess: onFinished });
         }}>
         {saving ? 'Salvando…' : allDone ? `Encerrar rodada ${round.round_number} do ${groupName}` : `Faltam ${total - done} para encerrar o ${groupName}`}
       </Button>
-      {transition.isError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">Não foi possível encerrar a rodada. Tente novamente.</p>}
+      {transition.isError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+        {pendingRoundResultsError(transition.error.message) ?? 'Não foi possível encerrar a rodada. Tente novamente.'}
+      </p>}
     </section>
   );
 }

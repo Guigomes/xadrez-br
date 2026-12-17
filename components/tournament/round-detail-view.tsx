@@ -193,6 +193,7 @@ export function RoundDetailView({
               </div>
             )}
             <RoundDetailClient
+              boardGroupName={isMultiGroup && tournament.board_numbering !== 'continuous' ? s.groupName : null}
               roundId={s.roundId}
               tournamentId={tournament.id}
               tournamentSlug={slug}

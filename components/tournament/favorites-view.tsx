@@ -9,6 +9,7 @@ import { currentRoundForGroup, findFavoriteBoard } from '@/lib/tournament/favori
 import { tournamentPlayerHref } from '@/lib/tournament/player-link';
 import { playerDisplayName } from '@/lib/utils/player-name';
 import { localizedTitle } from '@/lib/utils/player-title';
+import { boardLabel, type BoardNumbering } from '@/lib/utils/board-numbering';
 import {
   ROUND_STATUS_COLORS, ROUND_STATUS_LABELS, formatScore, formatTiebreak, winnerSide, resultLabel,
 } from '@/lib/utils/chess';
@@ -23,6 +24,7 @@ interface Props {
   slug: string;
   tournamentId: string;
   finished: boolean;
+  boardNumbering?: BoardNumbering | null;
 }
 
 /**
@@ -30,7 +32,7 @@ interface Props {
  * pontos e a mesa da rodada atual do grupo de cada um. Resolve o caso de torneio com vários
  * grupos de emparceiramento, em que achar o favorito em cada lista é trabalhoso.
  */
-export function FavoritesView({ slug, tournamentId, finished }: Props) {
+export function FavoritesView({ slug, tournamentId, finished, boardNumbering }: Props) {
   const { data: followed, isLoading: loadingFollowed } = useFollowedInTournament(tournamentId);
   const { data: standings, isLoading: loadingStandings } = useTournamentStandings(tournamentId, { finished });
   const { data: rounds, isLoading: loadingRounds } = useTournamentRounds(tournamentId);
@@ -71,6 +73,7 @@ export function FavoritesView({ slug, tournamentId, finished }: Props) {
           tournamentId={tournamentId}
           round={currentRoundForGroup(rounds ?? [], row.pairing_group_id)}
           showGroup={showGroup}
+          boardNumbering={boardNumbering}
         />
       ))}
     </div>
@@ -78,13 +81,14 @@ export function FavoritesView({ slug, tournamentId, finished }: Props) {
 }
 
 function FavoriteCard({
-  row, slug, tournamentId, round, showGroup,
+  row, slug, tournamentId, round, showGroup, boardNumbering,
 }: {
   row: StandingRow;
   slug: string;
   tournamentId: string;
   round: Round | null;
   showGroup: boolean;
+  boardNumbering?: BoardNumbering | null;
 }) {
   const locale = useLocale();
   const { isFollowing, toggleFollow, isAccountPlayer } = usePlayerFollow(row.player_id, tournamentId);
@@ -139,7 +143,7 @@ function FavoriteCard({
                 {round.status === 'ongoing' && <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />}
                 {ROUND_STATUS_LABELS[round.status]}
               </Badge>
-              {board?.pairing.board_number ? <span>Tabuleiro {board.pairing.board_number}</span> : null}
+              {board?.pairing.board_number != null && <span>{boardLabel(board.pairing.board_number, showGroup ? row.pairing_group_name : null, boardNumbering)}</span>}
             </div>
             {loadingPairings ? (
               <p className="text-sm text-gray-400">Carregando mesa…</p>

@@ -7,6 +7,7 @@ import { localizedTitle } from '@/lib/utils/player-title';
 import { FederationBadge } from '@/components/player/origin-badge';
 import { Badge } from '@/components/ui/badge';
 import { formatScore, winnerSide, resultLabel, resultBadgeColor } from '@/lib/utils/chess';
+import { boardLabel } from '@/lib/utils/board-numbering';
 import { WhitePawn, BlackPawn } from '@/components/tournament/piece-icons';
 import { PlayerScoreSummary } from '@/components/tournament/player-score-summary';
 import { GameViewerButton, RESULT_TEXT } from '@/components/player-history/game-viewer';
@@ -20,11 +21,12 @@ interface PairingsListProps {
   pgnIds?: Set<string>;
   roundNumber?: number | null;
   tournamentName?: string | null;
+  boardGroupName?: string | null;
   /** Torneio internacional: bandeira/federação de todos os enxadristas (no Brasil, só dos estrangeiros). */
   international?: boolean;
 }
 
-export function PairingsList({ pairings, tournamentSlug, followedTpIds, pgnIds, roundNumber, tournamentName, international = false }: PairingsListProps) {
+export function PairingsList({ pairings, tournamentSlug, followedTpIds, pgnIds, roundNumber, tournamentName, boardGroupName, international = false }: PairingsListProps) {
   const locale = useLocale();
   // Internacional: país de todos. No Brasil: só de quem é de fora (o resto é BRA, ruído).
   const shownFederation = (fed: string | null | undefined) =>
@@ -56,7 +58,7 @@ export function PairingsList({ pairings, tournamentSlug, followedTpIds, pgnIds, 
       <div className={`py-3 px-1 rounded-lg ${highlighted ? 'bg-brand-50 dark:bg-brand-950/20 px-3 -mx-1' : ''}`}>
         {pairing.board_number && (
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-1.5 font-medium">
-            Tabuleiro {pairing.board_number}
+            {boardLabel(pairing.board_number, boardGroupName)}
           </p>
         )}
 

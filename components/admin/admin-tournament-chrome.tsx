@@ -117,7 +117,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   // vez (que era o "pulo" dos componentes na troca de situação).
   const [isPending, startTransition] = useTransition();
 
-  if (/\/rodadas\/[^/]+\/resultados/.test(pathname)) return null;
+  if (/\/rodadas\/(?:[^/]+\/)?resultados\/?$/.test(pathname)) return null;
 
   async function handleStatusChange(newStatus: TournamentStatus, extra?: Record<string, unknown>) {
     setError('');

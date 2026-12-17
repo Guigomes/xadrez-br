@@ -248,4 +248,13 @@ describe('player details on round lists', () => {
     expect(overview.find('button[aria-pressed="true"]').text()).toContain('Sub-10');
     expect(overview.find('button[aria-pressed="false"]').text()).toContain('Absoluto');
   });
+
+  it('provides a single tournament-wide results link before the group details', () => {
+    mocks.groups.push({ id: 'second', name: 'Sub-10', rounds_count: 6 });
+    const $ = load(renderToStaticMarkup(native()));
+    const links = $('a').filter((_, el) => $(el).text().trim() === 'Painel de resultados');
+    expect(links).toHaveLength(1);
+    expect(links.attr('href')).toBe('/admin/torneios/teste/rodadas/resultados');
+    expect(links.closest('.card')).toHaveLength(0);
+  });
 });
