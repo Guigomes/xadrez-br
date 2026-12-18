@@ -210,7 +210,8 @@ describe('public TV page', () => {
     expect(html).not.toContain('data-podium');
     expect(html).toContain('data-standings');
     expect(mocks.display.mock.calls.at(-1)?.[0].podium).toBeUndefined();
-    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('round');
+    // Sem pódio, o pedido de pódio cai no modo padrão da configuração (Alternar).
+    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('alternate');
   });
   it.each(['authError', 'profileError'] as const)('withholds the podium on %s without hiding the public TV', async (error) => {
     mocks.role = 'admin'; mocks.tournament.status = 'finished'; mocks[error] = true;
