@@ -114,6 +114,8 @@ test.describe('inscrição e aprovação de enxadristas', () => {
     expect(link?.status).toBe('verified');
 
     // --- Lista pública de participantes mostra só os aprovados ---
+    // Organizador é levado ao painel; "Ver como o público" abre a página pública.
+    await page.goto(`/api/tournaments/${slug}/visao-publica`);
     await page.goto(`/torneios/${slug}/participantes`);
     await expect(page.getByText(anon)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(member)).toBeVisible();

@@ -173,7 +173,8 @@ test('grupos com sistema e rodadas diferentes', async ({ browser }) => {
       expect(a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] >= b[2]))), `Sub-7 posição ${i + 1}`).toBe(true);
     }
 
-    await page.goto(`/torneios/${slug}`);
+    // Organizador é levado ao painel; "Ver como o público" abre a página pública.
+    await page.goto(`/api/tournaments/${slug}/visao-publica`);
     await expect(page.getByText('2 a 5 rodadas')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Suíço e todos contra todos (por grupo)')).toBeVisible();
     await expect(page.getByText('Desempate do grupo Sub-7')).toBeVisible();

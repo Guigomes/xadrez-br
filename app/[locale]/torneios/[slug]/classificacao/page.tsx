@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getTournamentPageData } from '@/lib/data/tournament-page-data';
 import { StandingsView } from '@/components/tournament/standings-view';
+import { redirectManagerToAdmin } from '@/lib/tournament/manager-redirect';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -19,6 +20,7 @@ export default async function StandingsPage({ params }: Props) {
   const { slug } = await params;
   const data = await getTournamentPageData(slug);
   if (!data) notFound();
+  await redirectManagerToAdmin(slug, data.tournament.id, '/classificacao');
 
   return <StandingsView slug={slug} tournamentId={data.tournament.id} finished={data.effectiveStatus === 'finished'} />;
 }

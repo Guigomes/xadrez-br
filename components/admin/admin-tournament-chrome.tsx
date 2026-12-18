@@ -257,6 +257,17 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
       <div className="flex min-w-0 items-center gap-3">
         <TournamentLogo tournamentId={id} />
         <h1 className="min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-gray-100 truncate">{name}</h1>
+        {/* A página pública redireciona quem gerencia para cá; este atalho liga a visão do
+            público por 2 horas (cookie só deste torneio) para conferir como os outros veem. */}
+        <a href={`/api/tournaments/${encodeURIComponent(slug)}/visao-publica`}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span className="hidden sm:inline">Ver como o público</span>
+          <span className="sr-only sm:hidden">Ver como o público</span>
+        </a>
       </div>
       <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 transition-opacity ${isPending ? 'opacity-60 cursor-progress' : ''}`}>
         <div className={`flex flex-wrap items-center gap-2 ${primary ? 'w-full sm:w-auto' : ''}`}>

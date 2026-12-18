@@ -92,7 +92,8 @@ test('torneio só com nome, ritmo e cobrança', async ({ browser }) => {
 
     // Página pública (não listada, acessível pelo link depois de publicada).
     await admin.from('tournaments').update({ status: 'published' }).eq('id', t!.id);
-    await page.goto(`/torneios/${t!.slug}`, { timeout: 600_000 });
+    // Organizador é levado ao painel; "Ver como o público" abre a página pública.
+    await page.goto(`/api/tournaments/${t!.slug}/visao-publica`, { timeout: 600_000 });
     await expect(page.getByRole('heading', { name: NAME })).toBeVisible({ timeout: 600_000 });
     await expect(page.getByText(/📅/)).toHaveCount(0);
     await expect(page.getByText(/📍/)).toHaveCount(0);
