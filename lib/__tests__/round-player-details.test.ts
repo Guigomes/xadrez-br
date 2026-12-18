@@ -258,4 +258,10 @@ describe('player details on round lists', () => {
     expect(links.attr('href')).toBe('/admin/torneios/teste/rodadas/resultados');
     expect(links.closest('.card')).toHaveLength(0);
   });
+
+  it('hides the results link when no round is in progress', () => {
+    mocks.rounds = [{ id: 'round', round_number: 1, status: 'finished', published_at: '2026-10-31T00:00:00Z' }];
+    const $ = load(renderToStaticMarkup(native()));
+    expect($('a').filter((_, el) => $(el).text().trim() === 'Lançar resultados')).toHaveLength(0);
+  });
 });
