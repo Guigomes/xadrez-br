@@ -74,6 +74,13 @@ export default function AdminTournamentOverviewPage({ params }: Props) {
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Detalhes</h2>
           <div className="flex flex-wrap gap-2">
             {!['draft', 'finished', 'cancelled'].includes(tournament.status) && <TvPanelButton slug={slug} tournamentId={tournament.id} />}
+            {/* Encerrado: o painel da TV vira a apresentação do pódio. */}
+            {tournament.status === 'finished' && (
+              <a href={`/torneios/${slug}/painel?exibir=podio`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700">
+                <span aria-hidden="true">🏆</span> Apresentar pódio na TV
+              </a>
+            )}
             <Link
               href={`${base}/editar`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 shrink-0"

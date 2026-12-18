@@ -42,7 +42,7 @@ describe('aviso de torneio encerrado', () => {
     expect(dialog).toHaveLength(1);
     expect(dialog.text()).toContain('concluído com sucesso');
     expect(dialog.text()).toContain('arquivo TRF para enviar à CBX');
-    expect(dialog.find('a').attr('href')).toBe('/admin/torneios/teste/relatorio');
+    expect(dialog.find('a').map((_, a) => $(a).attr('href')).get()).toEqual(['/torneios/teste/painel?exibir=podio', '/admin/torneios/teste/relatorio']);
     expect($('section').text()).toContain('O arquivo TRF para a CBX está no Relatório');
   });
 
