@@ -134,8 +134,58 @@ export function planBatchPublish(groups: readonly BatchGroupInput[], tournamentS
   return plan;
 }
 
+/**
+ * Encerrar a rodada em andamento de todos os grupos. Grupos em rodadas diferentes podem
+ * encerrar juntos (cada um a sua); quem não tem rodada em andamento fica de fora.
+ * Resultados faltando não bloqueiam o plano: o modal confere as mesas e separa os grupos
+ * incompletos com `withPendingResults`.
+ */
+export function planBatchFinish(groups: readonly BatchGroupInput[], tournamentStatus: string): BatchPlan {
+  const plan: BatchPlan = { ok: false, roundNumber: null, targets: [], skipped: [], blockers: [], empty: null };
+  if (tournamentStatus !== 'ongoing') {
+    plan.blockers.push({ name: null, text: tournamentStatus === 'finished' ? 'O torneio já foi encerrado.' : 'O torneio não está em andamento.' });
+    return plan;
+  }
+  for (const g of groups) {
+    const last = lastOf(g.rounds);
+    if (last?.status === 'ongoing') {
+      plan.targets.push({ groupId: g.id, name: g.name, roundId: last.id, roundNumber: last.round_number });
+      continue;
+    }
+    if (g.playerCount === 0) { plan.skipped.push({ name: g.name, text: 'sem enxadristas.' }); continue; }
+    if (!last) { plan.skipped.push({ name: g.name, text: 'ainda não tem rodada publicada.' }); continue; }
+    if (last.status === 'draft') { plan.skipped.push({ name: g.name, text: `a rodada ${last.round_number} ainda está em rascunho.` }); continue; }
+    if (last.status === 'finished') { plan.skipped.push({ name: g.name, text: `a rodada ${last.round_number} já foi encerrada.` }); continue; }
+    plan.skipped.push({ name: g.name, text: `a rodada ${last.round_number} não está em andamento.` });
+  }
+  const numbers = new Set(plan.targets.map((t) => t.roundNumber));
+  plan.roundNumber = numbers.size === 1 ? [...numbers][0] : null;
+  if (!plan.targets.length) plan.empty = 'Nenhum grupo tem rodada em andamento.';
+  plan.ok = plan.targets.length > 0;
+  return plan;
+}
+
+/**
+ * Separa os grupos com mesas sem resultado (`pending`: grupo → mesas faltando). Eles saem dos
+ * alvos e viram aviso; o plano continua valendo para os grupos completos.
+ */
+export function withPendingResults(plan: BatchPlan, pending: ReadonlyMap<string, number>): { plan: BatchPlan; pending: BatchNote[] } {
+  const notes: BatchNote[] = [];
+  const targets = plan.targets.filter((t) => {
+    const missing = pending.get(t.groupId) ?? 0;
+    if (missing > 0) notes.push({ name: t.name, text: `${missing} mesa${missing === 1 ? '' : 's'} sem resultado na rodada ${t.roundNumber}.` });
+    return missing === 0;
+  });
+  const numbers = new Set(targets.map((t) => t.roundNumber));
+  return {
+    plan: { ...plan, targets, roundNumber: numbers.size === 1 ? [...numbers][0] : null, ok: plan.ok && targets.length > 0 },
+    pending: notes,
+  };
+}
+
 /** Texto curto do que o botão vai fazer, para o modal de confirmação. */
-export function batchPlanSummary(plan: BatchPlan, verb: 'gerar' | 'publicar'): string {
+export function batchPlanSummary(plan: BatchPlan, verb: 'gerar' | 'publicar' | 'encerrar'): string {
   if (!plan.targets.length) return '';
-  return `Vou ${verb} a rodada ${plan.roundNumber} em ${plural(plan.targets.length)}.`;
+  const round = plan.roundNumber === null ? 'a rodada em andamento' : `a rodada ${plan.roundNumber}`;
+  return `Vou ${verb} ${round} em ${plural(plan.targets.length)}.`;
 }

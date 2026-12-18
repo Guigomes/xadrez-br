@@ -28,21 +28,21 @@ vi.mock('@/lib/hooks/use-tournament', () => ({
   useTournamentPlayers: () => ({ isSuccess: true, data: [{ pairing_group_id: 'a' }, { pairing_group_id: 'b' }] }),
 }));
 vi.mock('@/components/ui/modal', () => ({ Modal: () => null }));
-vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: () => {} }), Link: ({ children }: { children?: unknown }) => children }));
 vi.mock('@/components/ui/spinner', () => ({ Spinner: () => null }));
 
 const groups = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] as PairingGroup[];
 const round = (status: string, round_number = 1) => ({ id: `r${round_number}`, status, round_number });
 
-function screen(status: Tournament['status'] = 'ongoing', allowBatch = true) {
+function screen(status: Tournament['status'] = 'ongoing', allowBatch = true, allowFinish = false) {
   const tournament = { status, tournament_type: 'swiss', rounds_count: 5 } as Tournament;
   return load(renderToStaticMarkup(
-    <BatchRounds tournament={tournament} groups={groups} selectedGroupId="a" onSelectGroup={() => {}} allowBatch={allowBatch} />,
+    <BatchRounds tournament={tournament} groups={groups} selectedGroupId="a" onSelectGroup={() => {}} allowBatch={allowBatch} allowFinish={allowFinish} />,
   ));
 }
 
-function buttons(status?: Tournament['status']) {
-  const $ = screen(status);
+function buttons(status?: Tournament['status'], allowFinish = false) {
+  const $ = screen(status, true, allowFinish);
   $('[aria-hidden="true"]').remove();
   return $('button:not([aria-pressed]):not([aria-expanded])').map((_, button) => $(button).text().trim()).get();
 }
@@ -117,4 +117,16 @@ describe('botão de rodada de todos os grupos', () => {
       vi.stubGlobal('window', undefined);
     }
   });
+
+  it('oferece Encerrar rodada de todos com grupo em andamento, só para quem pode encerrar', () => {
+    fixture.rounds = [[round('ongoing')], [round('ongoing')]];
+    expect(buttons('ongoing', true)).toEqual(['Encerrar rodada de todos']);
+    expect(buttons('ongoing', false)).toEqual([]);
+    // Um grupo ainda em rascunho não impede encerrar o outro.
+    fixture.rounds = [[round('ongoing')], [round('draft')]];
+    expect(buttons('ongoing', true)).toContain('Encerrar rodada de todos');
+    fixture.rounds = [[round('finished')], [round('finished')]];
+    expect(buttons('ongoing', true)).toEqual(['Gerar rodada de todos']);
+  });
 });
+

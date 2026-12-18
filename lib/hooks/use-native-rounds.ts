@@ -408,6 +408,14 @@ export async function publishRoundById(roundId: string) {
   }).catch(() => undefined);
 }
 
+/** Encerra uma rodada e avisa quem acompanha (o aviso nunca atrasa nem derruba o encerramento). */
+export async function finishRoundById(roundId: string) {
+  await roundRpc('finish_round')(roundId);
+  void fetch(`/api/admin/rounds/${roundId}/notify`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'finished' }),
+  }).catch(() => undefined);
+}
+
 /** Ausências pedidas de uma rodada em todos os grupos do torneio (para checar rascunhos desatualizados). */
 export async function fetchRequestedByeIds(tournamentId: string, roundNumber: number): Promise<Set<string>> {
   const { data, error } = await supabase
