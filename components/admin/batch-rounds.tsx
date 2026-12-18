@@ -27,6 +27,15 @@ const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'g
   generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', icon: '♟', verb: 'gerar', running: 'Gerando', done: 'gerada' },
   publish: { button: 'Publicar rodada de todos', title: 'Publicar rodada de todos os grupos', icon: '📣', verb: 'publicar', running: 'Publicando', done: 'publicada' },
 };
+// Preferência do navegador: com muitos grupos o andamento ocupa a tela, então quem quiser
+// recolhe e fica só com o seletor compacto. Vale para todos os torneios.
+const PROGRESS_COLLAPSED_KEY = 'gambito:rodadas:andamento-recolhido';
+function readCollapsed(): boolean {
+  try { return typeof window !== 'undefined' && window.localStorage.getItem(PROGRESS_COLLAPSED_KEY) === '1'; } catch { return false; }
+}
+function saveCollapsed(value: boolean) {
+  try { window.localStorage.setItem(PROGRESS_COLLAPSED_KEY, value ? '1' : '0'); } catch { /* modo privado: só a sessão */ }
+}
 const warningCard = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100';
 
 /** Resume a situação por grupo e mostra só a próxima ação possível em lote. */
@@ -35,6 +44,8 @@ export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup
   selectedGroupId: string; onSelectGroup: (id: string) => void; allowBatch: boolean;
 }) {
   const [kind, setKind] = useState<Kind | null>(null);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggleCollapsed = () => setCollapsed((v) => { saveCollapsed(!v); return !v; });
   const { rounds, roundsReady, errors } = useQueries({
     queries: groups.map((g) => groupRoundsQueryOptions(g.id)),
     combine: (results) => ({
@@ -85,11 +96,34 @@ export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup
         </div>
       )}
       <section aria-label="Andamento por grupo" className="card account-area-card mb-4 space-y-3 p-4">
-        <div>
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Andamento por grupo</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Selecione um grupo para ver as rodadas dele.</p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Andamento por grupo</h2>
+            {!collapsed && <p className="text-sm text-gray-600 dark:text-gray-400">Selecione um grupo para ver as rodadas dele.</p>}
+          </div>
+          <button type="button" aria-expanded={!collapsed} aria-controls="andamento-por-grupo" onClick={toggleCollapsed}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300 dark:hover:bg-brand-950/40">
+            {collapsed ? 'Mostrar andamento' : 'Ocultar'}
+            <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${collapsed ? '' : 'rotate-180'}`}>▾</span>
+          </button>
         </div>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        {collapsed ? (
+          <label className="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <span>Grupo</span>
+            <select value={selectedGroupId} onChange={(e) => onSelectGroup(e.target.value)}
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-none">
+              {groups.map((group, i) => {
+                const last = rounds[i]?.at(-1);
+                return (
+                  <option key={group.id} value={group.id}>
+                    {group.name}{last ? ` · Rodada ${last.round_number} (${ROUND_STATUS_LABELS[last.status].toLowerCase()})` : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        ) : (
+        <ul id="andamento-por-grupo" className="grid gap-2 sm:grid-cols-2">
           {groups.map((group, i) => {
             const selected = group.id === selectedGroupId;
             const groupHistory = rounds[i];
@@ -119,6 +153,7 @@ export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup
             );
           })}
         </ul>
+        )}
       </section>
       {kind && <BatchModal key={kind} kind={kind} tournament={tournament} groups={groups}
         players={players} basePlan={plans[kind]} ready={ready} onClose={() => setKind(null)} />}
