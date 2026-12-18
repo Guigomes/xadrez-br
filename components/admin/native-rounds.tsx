@@ -85,7 +85,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
       {(tournament.status === 'ongoing' || tournament.status === 'finished') && (
         <Link href={`/admin/torneios/${tournament.slug}/rodadas/resultados`}
           className="mb-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-          Painel de resultados
+          Lançar resultados
         </Link>
       )}
       {tournament.status === 'finished' && (

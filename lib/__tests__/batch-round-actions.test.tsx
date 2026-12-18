@@ -86,21 +86,28 @@ describe('botão de rodada de todos os grupos', () => {
 
   it('resume os grupos sem liberar ações para quem só consulta as rodadas', () => {
     fixture.rounds = [[round('finished'), round('ongoing', 2)], [round('finished'), round('draft', 2)]];
-    const $ = screen('ongoing', false);
+    vi.stubGlobal('window', { localStorage: { getItem: () => '0', setItem: () => {} } });
+    let $;
+    try { $ = screen('ongoing', false); } finally { vi.stubGlobal('window', undefined); }
     const overview = $('section[aria-label="Andamento por grupo"]');
     expect(overview.find('button[aria-pressed="true"]').text()).toMatch(/Rodada 2.*Em andamento.*1 de 5 encerradas/);
     expect(overview.find('button[aria-pressed="false"]').text()).toContain('Rascunho');
     expect($('button:not([aria-pressed]):not([aria-expanded])')).toHaveLength(0);
   });
 
-  it('recolhe o andamento quando o navegador guardou essa escolha', () => {
+  it('começa recolhido e abre quando o navegador guardou essa escolha', () => {
     fixture.rounds = [[round('finished'), round('ongoing', 2)], [round('draft')]];
-    expect(screen()('button[aria-expanded="true"]').text()).toContain('Ocultar');
-    vi.stubGlobal('window', { localStorage: { getItem: () => '1', setItem: () => {} } });
+    vi.stubGlobal('window', { localStorage: { getItem: () => '0', setItem: () => {} } });
+    try {
+      expect(screen()('button[aria-expanded="true"]').text()).toContain('Ocultar');
+    } finally {
+      vi.stubGlobal('window', undefined);
+    }
+    vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {} } });
     try {
       const $ = screen();
       const overview = $('section[aria-label="Andamento por grupo"]');
-      expect(overview.find('button[aria-expanded="false"]').text()).toContain('Mostrar andamento');
+      expect(overview.find('button[aria-expanded="false"]').text()).toContain('Mostrar todos os grupos');
       expect(overview.find('ul')).toHaveLength(0);
       const options = overview.find('select option').map((_, o) => $(o).text()).get();
       expect(options).toEqual(['A · Rodada 2 (em andamento)', 'B · Rodada 1 (rascunho)']);
