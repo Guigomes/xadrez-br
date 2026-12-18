@@ -68,7 +68,8 @@ export default function AdminRegistrationsPage({ params }: Props) {
   const approve = useApproveRegistration(tournament?.id ?? '');
   const reject = useRejectRegistration(tournament?.id ?? '');
 
-  const [filter, setFilter] = useState<RegistrationFilter>('pending');
+  // Sem escolha da pessoa, abre em Pendentes quando houver; senão, em Aprovadas.
+  const [chosenFilter, setFilter] = useState<RegistrationFilter | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
@@ -97,10 +98,11 @@ export default function AdminRegistrationsPage({ params }: Props) {
     .filter((r) => r.status === 'pending' && r.is_waitlisted)
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   const waitlistPosition = new Map(waitlisted.map((r, index) => [r.id, index + 1]));
+  const pendingCount = all.filter((r) => r.status === 'pending' && !r.is_waitlisted).length;
+  const filter: RegistrationFilter = chosenFilter ?? (pendingCount > 0 ? 'pending' : 'approved');
   const filtered = filter === 'waitlist'
     ? waitlisted
     : all.filter((r) => r.status === filter && (filter !== 'pending' || !r.is_waitlisted));
-  const pendingCount = all.filter((r) => r.status === 'pending' && !r.is_waitlisted).length;
 
   const candidates: (CategoryCandidate & { name: string })[] = (categories ?? []).map((c) => ({
     id: c.id, name: c.name, sortOrder: c.sort_order, sex: c.sex,
