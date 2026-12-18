@@ -57,4 +57,19 @@ describe('TV reading cycle', () => {
     expect(element.scrollTop).toBe(position); expect(next).not.toHaveBeenCalled();
     expect(cancelAnimationFrame).toHaveBeenCalledOnce();
   });
+  it('usa a configuração: linhas por minuto medidas na linha visível, paradas e tempo da tela', () => {
+    const row = { getBoundingClientRect: () => ({ height: 60 }) };
+    const element = { ...viewport(1000), querySelector: () => row } as unknown as Parameters<typeof startTvPlayback>[0];
+    const next = vi.fn();
+    const stop = startTvPlayback(element, next, { fitMs: 30_000, topHoldMs: 2_000, bottomHoldMs: 3_000, rowsPerMinute: 30 });
+    advance(2050); expect(element.scrollTop).toBe(0);
+    // 30 linhas/min de 60 px = 30 px/s.
+    advance(1000); expect(element.scrollTop).toBeCloseTo(30);
+    stop();
+    const fits = viewport(300); const done = vi.fn();
+    const stopFit = startTvPlayback(fits, done, { fitMs: 30_000, topHoldMs: 2_000, bottomHoldMs: 3_000, rowsPerMinute: 30 });
+    advance(29_950); expect(done).not.toHaveBeenCalled();
+    advance(100); expect(done).toHaveBeenCalledOnce(); stopFit();
+  });
 });
+

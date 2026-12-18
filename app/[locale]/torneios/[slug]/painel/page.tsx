@@ -15,11 +15,13 @@ import { TvGroupSelect } from '@/components/tournament/tv-group-select';
 import { compareGroupNames } from '@/lib/utils/chess';
 import { buildPodiumOptions } from '@/lib/tournament/podium';
 import { tournamentPlace } from '@/lib/tournament/display';
+import { nextRotationGroup, parseTvSettings } from '@/lib/tournament/tv-settings';
+import { tvPlaybackTiming } from '@/lib/tournament/tv-playback';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TournamentTvPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams?: Promise<{ exibir?: string; grupo?: string }>;
+  params: Promise<{ slug: string }>; searchParams?: Promise<{ exibir?: string; grupo?: string; rodizio?: string }>;
 }) {
   const { slug } = await params;
   const query = (await searchParams) ?? {};
@@ -31,7 +33,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
     { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
   const { data: tournament, error: tournamentError } = await publicClient.from('tournaments')
-    .select('id, name, city, state, is_public, status, has_absolute_classification, has_female_classification, tiebreak_order')
+    .select('id, name, city, state, is_public, status, has_absolute_classification, has_female_classification, tiebreak_order, tv_settings')
     .eq('slug', slug).maybeSingle();
   if (tournamentError) throw new Error('Não foi possível carregar o torneio do painel.');
   if (!tournament || tournament.status === 'draft') notFound();
@@ -49,14 +51,25 @@ export default async function TournamentTvPage({ params, searchParams }: {
   if (groupsResult.error) throw new Error('Não foi possível carregar os grupos do painel.');
   if (standingsResult.error) throw new Error('Não foi possível carregar a classificação do painel.');
   const rounds = roundsResult.data ?? [];
-  // Torneio com vários grupos: a TV mostra um por vez, escolhido em ?grupo=. Sem escolha válida,
-  // abre no primeiro grupo (na ordem Sub-7, Sub-9…) com rodada em andamento, ou com rodada publicada.
+  // Configuração do organizador (tournaments.tv_settings); sem ela, os padrões.
+  const settings = parseTvSettings(tournament.tv_settings);
+  // Torneio com vários grupos: a TV mostra um por vez. ?grupo= (escolha na própria TV) vence; senão
+  // vale o grupo fixo da configuração; senão o primeiro grupo (na ordem Sub-7, Sub-9…) com rodada
+  // em andamento, ou com rodada publicada. No rodízio ("todos os grupos"), a TV passa sozinha
+  // para o próximo grupo com rodada publicada depois de uma volta completa (?rodizio=1).
   const groups = [...(groupsResult.data ?? [])].sort((a, b) => compareGroupNames(a.name, b.name));
   const groupWith = (status?: string) => groups.find((group) => rounds.some((item) =>
     item.pairing_group_id === group.id && (!status || item.status === status)))?.id;
-  const selectedGroupId = groups.some((group) => group.id === query.grupo)
+  const isGroup = (id?: string | null) => !!id && groups.some((group) => group.id === id);
+  const fixedGroup = settings.groups !== 'rotate' && isGroup(settings.groups) ? settings.groups : null;
+  const selectedGroupId = isGroup(query.grupo)
     ? query.grupo!
-    : groupWith('ongoing') ?? groupWith() ?? groups[0]?.id ?? null;
+    : fixedGroup ?? groupWith('ongoing') ?? groupWith() ?? groups[0]?.id ?? null;
+  const rotating = groups.length > 1 && (query.rodizio === '1' || (settings.groups === 'rotate' && !isGroup(query.grupo)));
+  const groupsWithRounds = groups.filter((group) => rounds.some((item) => item.pairing_group_id === group.id)).map((group) => group.id);
+  const rotationIds = groupsWithRounds.length > 1 ? groupsWithRounds : [];
+  const nextGroup = rotating ? nextRotationGroup(rotationIds, selectedGroupId) : null;
+  const rotateTo = nextGroup && nextGroup !== selectedGroupId ? nextGroup : null;
   const groupRounds = groups.length > 1 ? rounds.filter((item) => item.pairing_group_id === selectedGroupId) : rounds;
   // Prefer the current round; retain the last published results between rounds.
   const round = groupRounds.find((item) => item.status === 'ongoing') ?? groupRounds[0] ?? null;
@@ -92,11 +105,12 @@ export default async function TournamentTvPage({ params, searchParams }: {
     }
   }
   const podiumOptions = canViewPodium ? buildPodiumOptions((standingsResult.data ?? []) as StandingRow[], tournament) : [];
-  const initialMode = canViewPodium && query.exibir === 'podio' ? 'podium' : 'round';
+  const initialMode = canViewPodium && query.exibir === 'podio' ? 'podium' : settings.display;
 
   return (
-    <TvDisplay initialMode={initialMode}
-      groupSelect={groups.length > 1 && selectedGroupId ? <TvGroupSelect groups={groups} selectedId={selectedGroupId} /> : undefined} tournamentEnded={tournament.status === 'finished'}
+    // A chave remonta a apresentação quando o organizador muda a configuração (chega no refresh ao vivo).
+    <TvDisplay key={JSON.stringify(settings)} initialMode={initialMode} timing={tvPlaybackTiming(settings)} rotateTo={rotateTo}
+      groupSelect={groups.length > 1 && selectedGroupId ? <TvGroupSelect groups={groups} selectedId={selectedGroupId} rotating={rotating} /> : undefined} tournamentEnded={tournament.status === 'finished'}
       roundState={round ? { id: round.id, number: round.round_number, status: round.status as 'ongoing' | 'finished', publishedAt: round.published_at } : undefined}
       podium={canViewPodium
       ? <TvPodium options={podiumOptions} tournamentId={tournament.id} tournamentName={tournament.name} slug={slug} locale={locale} />

@@ -3313,6 +3313,7 @@ export type Database = {
           time_control: string
           time_control_kind: Database["public"]["Enums"]["time_control_kind"]
           tournament_type: Database["public"]["Enums"]["tournament_type"]
+          tv_settings: Json | null
           updated_at: string
           venue: string | null
           waitlist_enabled: boolean
@@ -3375,6 +3376,7 @@ export type Database = {
           time_control: string
           time_control_kind?: Database["public"]["Enums"]["time_control_kind"]
           tournament_type?: Database["public"]["Enums"]["tournament_type"]
+          tv_settings?: Json | null
           updated_at?: string
           venue?: string | null
           waitlist_enabled?: boolean
@@ -3433,6 +3435,7 @@ export type Database = {
           time_control?: string
           time_control_kind?: Database["public"]["Enums"]["time_control_kind"]
           tournament_type?: Database["public"]["Enums"]["tournament_type"]
+          tv_settings?: Json | null
           updated_at?: string
           venue?: string | null
           waitlist_enabled?: boolean
@@ -4163,6 +4166,7 @@ export type Database = {
           time_control: string
           time_control_kind: Database["public"]["Enums"]["time_control_kind"]
           tournament_type: Database["public"]["Enums"]["tournament_type"]
+          tv_settings: Json | null
           updated_at: string
           venue: string | null
           waitlist_enabled: boolean
