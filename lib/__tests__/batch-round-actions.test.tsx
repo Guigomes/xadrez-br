@@ -28,6 +28,7 @@ vi.mock('@/lib/hooks/use-tournament', () => ({
   useTournamentPlayers: () => ({ isSuccess: true, data: [{ pairing_group_id: 'a' }, { pairing_group_id: 'b' }] }),
 }));
 vi.mock('@/components/ui/modal', () => ({ Modal: () => null }));
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock('@/components/ui/spinner', () => ({ Spinner: () => null }));
 
 const groups = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] as PairingGroup[];
