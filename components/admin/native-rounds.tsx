@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRouter, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
+import { useQueries } from '@tanstack/react-query';
 import {
+  groupRoundsQueryOptions,
   useGroups, useGroupRounds, useCreateDefaultGroup,
   useGenerateRound, useRoundTransition, useReturnRoundToDraft, useReopenRoundDiscardingNext,
   useOverridePairing, usePairingHistory, useDraftWarnings,
@@ -59,6 +61,11 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const groupPanelId = useId();
+  // Lançar resultados só faz sentido com alguma rodada em andamento (em qualquer grupo).
+  const hasOngoingRound = useQueries({
+    queries: (groups ?? []).map((g) => groupRoundsQueryOptions(g.id)),
+    combine: (results) => results.some((r) => r.data?.some((round) => round.status === 'ongoing')),
+  });
 
   if (isLoading) return <PageSpinner />;
 
@@ -82,7 +89,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
 
   return (
     <div>
-      {(tournament.status === 'ongoing' || tournament.status === 'finished') && (
+      {tournament.status === 'ongoing' && hasOngoingRound && (
         <Link href={`/admin/torneios/${tournament.slug}/rodadas/resultados`}
           className="mb-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
           Lançar resultados
