@@ -123,6 +123,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
         // Nome do grupo só faz sentido no texto quando há mais de um — num
         // torneio de grupo único ("Absoluto") citá-lo é ruído.
         groupName={groups.length > 1 ? group.name : null}
+        multiGroup={groups.length > 1}
         group={group}
         onError={setError}
       />
@@ -131,9 +132,11 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
 }
 
 function GroupPanel({
-  tournament, groupId, group, groupName, onError,
+  tournament, groupId, group, groupName, multiGroup, onError,
 }: {
   tournament: Tournament; groupId: string; group: PairingGroup; groupName: string | null;
+  /** Torneio com vários grupos: publicar um grupo sozinho fica em Rodadas (os outros ainda faltam). */
+  multiGroup: boolean;
   onError: (m: string) => void;
 }) {
   const router = useRouter();
@@ -301,10 +304,12 @@ function GroupPanel({
                 throw new Error('Confira e atualize o emparceiramento antes de publicar a rodada.');
               }
               await transition.mutateAsync({ action, roundId: selectedRound.id });
-              // Publicar e reabrir levam direto ao painel de resultados: são
-              // os dois casos em que o próximo passo é mexer em resultado.
-              // Reabrir, em especial, só existe pra corrigir algo — e o
-              // lugar de corrigir é o painel, não a lista.
+              // Publicar e reabrir levam direto a Lançar resultados: são os dois casos
+              // em que o próximo passo é mexer em resultado. Reabrir só existe pra
+              // corrigir algo, e o lugar de corrigir é lá. Exceção: publicar um grupo
+              // só, num torneio de vários grupos, fica em Rodadas, porque os outros
+              // grupos ainda podem faltar (publicar todos de uma vez vai para lá).
+              if (action === 'publish' && multiGroup) return null;
               if (action === 'publish' || action === 'reopen') {
                 router.push(`/admin/torneios/${tournament.slug}/rodadas/resultados`);
               } else {

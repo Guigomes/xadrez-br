@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Spinner } from '@/components/ui/spinner';
+import { useRouter } from '@/i18n/navigation';
 import {
   groupRoundsQueryOptions, generateNextRoundForGroup, publishRoundById, fetchRequestedByeIds,
   invalidateRoundQueries,
@@ -167,6 +168,7 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
   basePlan: BatchPlan; ready: boolean; onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const copy = COPY[kind];
   const [phase, setPhase] = useState<'review' | 'running' | 'done'>('review');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -227,6 +229,12 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
       setProgress({ done: results.length, total: plan.targets.length });
     }
     for (const target of plan.targets) invalidateRoundQueries(qc, tournament.id, target.groupId);
+    // Publicou todos os grupos sem falha: o próximo passo é lançar resultado. Com falha, a
+    // janela fica aberta mostrando o que deu errado.
+    if (kind === 'publish' && results.every((r) => !r.error)) {
+      router.push(`/admin/torneios/${tournament.slug}/rodadas/resultados`);
+      return;
+    }
     setOutcomes(results);
     setPhase('done');
   }
