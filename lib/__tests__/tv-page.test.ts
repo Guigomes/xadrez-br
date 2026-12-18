@@ -110,6 +110,11 @@ describe('public TV page', () => {
     );
     expect(list.find('[aria-hidden="true"]').text()).toContain('MesaBrancasResultadoPretas');
     expect(list.hasClass('2xl:grid-cols-2')).toBe(false);
+    // Rodada, grupo e títulos das colunas presos no topo; só as mesas rolam.
+    const sticky = list.find('[data-tv-sticky]');
+    expect(sticky.hasClass('sticky')).toBe(true);
+    expect(sticky.find('h2').text()).toContain('Rodada');
+    expect(sticky.find('[role="list"]')).toHaveLength(0);
   });
 
   it('labels the final round as a finished tournament, not waiting for another round', async () => {

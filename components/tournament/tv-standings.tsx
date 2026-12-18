@@ -31,17 +31,20 @@ export function TvStandings({ rows, locale, groupName, tiebreakOrder = [] }: {
   const gridVars = { '--tv-rows': Math.ceil(rows.length / 2), '--tv-tb': columns.length } as CSSProperties;
   return (
     <div data-tv-standings className="mx-auto w-full max-w-5xl px-2 py-3 sm:px-5 lg:px-8 2xl:max-w-none">
-      <div className="mb-5 flex flex-wrap items-baseline gap-3">
-        <h2 className="text-3xl font-black sm:text-4xl">Classificação</h2>
-        {groupName && <p className="text-xl font-semibold text-brand-200">{groupName}</p>}
-        <p className="text-sm text-brand-200">Pontuação atualizada com os resultados lançados</p>
+      {/* Título, grupo e desempate ficam presos no topo; só a tabela rola por baixo. */}
+      <div data-tv-sticky className="sticky top-0 z-10 -mx-2 bg-brand-900 px-2 pb-3 sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-3xl font-black sm:text-4xl">Classificação</h2>
+          {groupName && <p className="text-xl font-semibold text-brand-200">{groupName}</p>}
+          <p className="text-sm text-brand-200">Pontuação atualizada com os resultados lançados</p>
+        </div>
+        {known.length > 0 && (
+          <p data-tv-tiebreaks className="mt-2 text-base text-brand-200">
+            <span className="font-semibold text-white">Desempate:</span>{' '}
+            {known.map((key, index) => `${index + 1}º ${tiebreakInfo(key).label}`).join(' · ')}
+          </p>
+        )}
       </div>
-      {known.length > 0 && (
-        <p className="-mt-3 mb-5 text-base text-brand-200">
-          <span className="font-semibold text-white">Desempate:</span>{' '}
-          {known.map((key, index) => `${index + 1}º ${tiebreakInfo(key).label}`).join(' · ')}
-        </p>
-      )}
       {rows.length === 0 ? (
         <p className="rounded-2xl bg-white/10 p-8 text-center text-2xl">Aguardando participantes para a classificação</p>
       ) : (
