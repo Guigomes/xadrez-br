@@ -47,7 +47,7 @@ Guia para trabalhar neste repositório Next.js, Supabase e Vercel. Confira a imp
 ### Motor de emparceiramento
 
 - O bbpPairings roda como WASM em Node, com instância por chamada. Preserve os artefatos versionados e use `scripts/build-bbppairings.sh` quando precisar regenerá-los. O build usa `-fexceptions`.
-- `lib/pairing/trf/serialize.ts` centraliza TRF(bx). Use `serializeForPairing` para a engine, com `XXC white1|black1`, e `serializeForExport` para a exportação completa. Duplo WO mantém o adversário com cor `-`. O retorno `1` da engine indica ausência de pareamento válido. O TRF exportado requer revisão para homologação e só sai com o torneio encerrado (botão e rota).
+- `lib/pairing/trf/serialize.ts` centraliza TRF(bx). Use `serializeForPairing` para a engine, com `XXC white1|black1`, e `serializeForExport` para a exportação completa. Duplo WO mantém o adversário com cor `-`. O retorno `1` da engine indica ausência de pareamento válido. O TRF exportado requer revisão para homologação e só sai com o torneio encerrado: o botão fica no Relatório (um por grupo, com carregamento, `TrfExportCard`) e a rota recusa antes. Ao encerrar o torneio, a classificação final abre com o aviso de parabéns apontando o TRF no Relatório (`RoundFinishNotice`; "Encerrar rodada de todos" também leva lá).
 - Referências: [requisitos](docs/requisitos-torneios-nativos.md), [design técnico](docs/design-tecnico-torneios-nativos.md), [motor WASM](docs/spike-f0-wasm.md) e [QA de WO e byes](docs/qa/correcao-suico-wo-bye-2026-10-28.md).
 
 ## TV, pódio e notificações

@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Spinner } from '@/components/ui/spinner';
 import { Link, useRouter } from '@/i18n/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { afterRoundFinishHref } from '@/lib/utils/round-navigation';
 import {
   groupRoundsQueryOptions, generateNextRoundForGroup, publishRoundById, finishRoundById, fetchRequestedByeIds,
   invalidateRoundQueries,
@@ -274,6 +276,15 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
     if (kind === 'publish' && results.every((r) => !r.error)) {
       router.push(`/admin/torneios/${tournament.slug}/rodadas/resultados`);
       return;
+    }
+    // Encerrou a última rodada de todos: o torneio terminou. A classificação final abre com o
+    // aviso de torneio encerrado (e o caminho para o TRF no Relatório).
+    if (kind === 'finish' && results.every((r) => !r.error) && plan.targets.length) {
+      const { data } = await createClient().from('tournaments').select('status').eq('id', tournament.id).maybeSingle();
+      if (data?.status === 'finished') {
+        router.push(afterRoundFinishHref(tournament.slug, '', plan.targets[0].roundId!));
+        return;
+      }
     }
     setOutcomes(results);
     setPhase('done');
