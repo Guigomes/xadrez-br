@@ -381,8 +381,16 @@ export function BoardAssignmentBatch({
             {isOrganizer
               ? 'Escolha um árbitro, toque nas mesas ou arraste sobre várias de uma vez e confirme. '
               : 'Toque nas mesas livres ou arraste sobre várias de uma vez e confirme. Você só solta as suas próprias mesas. '}
-            Vale para todas as rodadas. Mesa atribuída só pode ser lançada pelo árbitro dela ou por um organizador; quem não tem mesa continua lançando mesas livres.
+            Vale para todas as rodadas.
           </p>
+          {/* Atribuir é opcional: deixa claro antes da grade quem pode lançar cada mesa. */}
+          <div className="area-notice mt-3 text-sm">
+            <p className="font-semibold">Atribuir mesas não é obrigatório.</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <li><strong>Mesa livre</strong> (sem árbitro): qualquer árbitro da equipe ou organizador lança o resultado.</li>
+              <li><strong>Mesa com árbitro</strong>: só o árbitro dela ou um organizador lança o resultado.</li>
+            </ul>
+          </div>
         </div>
 
         <div role="radiogroup" aria-label="O que cada toque faz" className="flex flex-wrap gap-2">
