@@ -137,7 +137,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
               Aponte a câmera e acompanhe pelo celular
             </p>
           </div>
-          <TvControls tournamentId={tournament.id} />
+          <TvControls tournamentId={tournament.id} tournamentSlug={slug} />
         </div>
       </header>
     } rounds={
