@@ -4,7 +4,7 @@ import { RelativeTime } from '@/components/ui/relative-time';
 import { useState, useTransition } from 'react';
 import { Modal } from '@/components/ui/modal';
 import { Link, useRouter, usePathname } from '@/i18n/navigation';
-import type { RoundsWarning } from '@/lib/pairing/rounds-check';
+import { checkGroupRounds, type RoundsWarning } from '@/lib/pairing/rounds-check';
 import { useQueryClient } from '@tanstack/react-query';
 import { AdminTournamentTabs } from './admin-tournament-tabs';
 import { TournamentLogo } from '@/components/tournament/tournament-logo';
@@ -112,6 +112,11 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState('');
+  // O aviso de rodadas vem do servidor quando o painel carrega; o layout não recarrega ao salvar
+  // as rodadas em outra aba, então "Iniciar torneio" confere de novo na hora (null = usa o do servidor).
+  const [freshRoundsWarnings, setFreshRoundsWarnings] = useState<RoundsWarning[] | null>(null);
+  const [checkingRounds, setCheckingRounds] = useState(false);
+  const warnings = freshRoundsWarnings ?? roundsWarnings;
   // router.refresh() dentro de startTransition mantém a árvore atual montada
   // enquanto o novo payload RSC carrega, em vez de desmontar/remontar de uma
   // vez (que era o "pulo" dos componentes na troca de situação).
@@ -228,10 +233,38 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   const confirming = actions.find((action) => action.to === confirmTo);
   const busy = !!statusSaving || isPending;
   const phaseLabel = getTournamentStatusLabel(status);
+  async function refreshRoundsWarnings() {
+    setCheckingRounds(true);
+    try {
+      const supabase = createClient();
+      const [{ data: t }, { data: groups }, { data: tps }] = await Promise.all([
+        supabase.from('tournaments').select('tournament_type, rounds_count').eq('id', id).single(),
+        supabase.from('pairing_groups').select('id, name, pairing_system, rounds_count').eq('tournament_id', id),
+        supabase.from('tournament_players').select('pairing_group_id, status').eq('tournament_id', id),
+      ]);
+      if (!t || !groups || !tps) return;
+      const active = tps.filter((p) => p.status !== 'withdrawn');
+      setFreshRoundsWarnings(checkGroupRounds(
+        groups.map((g) => ({
+          name: g.name,
+          pairing_system: g.pairing_system as 'swiss' | 'round_robin' | null,
+          rounds_count: g.rounds_count,
+          players: active.filter((p) => p.pairing_group_id === g.id).length,
+        })),
+        { tournament_type: t.tournament_type, rounds_count: t.rounds_count },
+      ));
+    } catch {
+      // Sem conferir de novo, fica o aviso do servidor: só avisa, nunca bloqueia.
+    } finally {
+      setCheckingRounds(false);
+    }
+  }
+
   function openPhase(confirm: TournamentStatus | null = null) {
     setConfirmTo(confirm);
     setError('');
     setPhaseOpen(true);
+    if (confirm === 'ongoing' && mode === 'native') void refreshRoundsWarnings();
   }
 
   function closePhase() {
@@ -241,14 +274,14 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
   function actionButton(action: PhaseAction, inPanel = false, extraClass = '') {
     const blocked = action.to === 'published' && !pairingReady;
     return (
-      <button key={action.to} type="button" disabled={busy || blocked}
+      <button key={action.to} type="button" disabled={busy || blocked || (action.to === 'ongoing' && checkingRounds)}
         title={blocked ? 'Defina o emparceiramento antes de publicar.' : undefined}
         onClick={() => action.confirm && !(inPanel && confirming === action)
           ? openPhase(action.to) : handleStatusChange(action.to, action.extra)}
         className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${extraClass} ${action.primary || confirming === action
           ? 'bg-brand-600 text-white hover:bg-brand-700'
           : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}>
-        {statusSaving === action.to && <Spinner className="h-4 w-4" />}{inPanel && confirming === action && action.to === 'ongoing' && roundsWarnings.length > 0 ? 'Iniciar mesmo assim' : action.label}
+        {statusSaving === action.to && <Spinner className="h-4 w-4" />}{inPanel && confirming === action && action.to === 'ongoing' && warnings.length > 0 ? 'Iniciar mesmo assim' : action.label}
       </button>
     );
   }
@@ -296,11 +329,14 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
               <p id="phase-detail" className="mb-4 text-sm text-gray-600 dark:text-gray-300">{confirming?.confirm ?? PHASE_DESCRIPTION[status]}</p>
               {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
               {status === 'draft' && !pairingReady && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">Complete o emparceiramento antes de publicar.</p>}
-              {confirming?.to === 'ongoing' && roundsWarnings.length > 0 && (
+              {confirming?.to === 'ongoing' && checkingRounds && (
+                <p role="status" className="mb-4 text-sm text-gray-600 dark:text-gray-300">Conferindo as rodadas e os participantes…</p>
+              )}
+              {confirming?.to === 'ongoing' && !checkingRounds && warnings.length > 0 && (
                 <div className="area-notice mb-4 space-y-2" role="note">
                   <p className="font-semibold">Vale rever o número de rodadas</p>
                   <ul className="list-disc space-y-1 pl-5">
-                    {roundsWarnings.map((w) => (
+                    {warnings.map((w) => (
                       <li key={w.group} className={w.level === 'strong' ? 'text-amber-800 dark:text-amber-300' : undefined}>{w.message}</li>
                     ))}
                   </ul>
