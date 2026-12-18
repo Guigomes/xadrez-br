@@ -141,25 +141,26 @@ export default async function TournamentTvPage({ params, searchParams }: {
           </div>
         </div>
       ) : (
-        <>
-          <div className="mb-2 flex flex-wrap items-center gap-3">
-            <h2 className="rounded-full bg-white px-4 py-1 text-xl font-black text-brand-800 shadow sm:text-2xl">
-              Rodada {round.round_number}
-            </h2>
-            {groupName && <p className="text-base font-semibold text-brand-200">{groupName}</p>}
-            <p className="text-sm text-brand-200">{tournament.status === 'finished' ? 'Torneio encerrado' : round.status === 'finished' ? 'Finalizada · aguardando a próxima rodada' : 'Em andamento'}</p>
-          </div>
-          <div data-tv-pairing-list className="overflow-hidden rounded-xl bg-white shadow-md">
-            <div aria-hidden="true" className="hidden grid-cols-[3rem_minmax(0,1fr)_7rem_minmax(0,1fr)] items-center gap-3 border-b border-brand-100 bg-brand-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-brand-700 sm:grid">
+        // Rodada, grupo e títulos das colunas ficam presos no topo; só as mesas rolam por baixo.
+        <div data-tv-pairing-list>
+          <div data-tv-sticky className="sticky top-0 z-10 bg-brand-900">
+            <div className="flex flex-wrap items-center gap-3 pb-2">
+              <h2 className="rounded-full bg-white px-4 py-1 text-xl font-black text-brand-800 shadow sm:text-2xl">
+                Rodada {round.round_number}
+              </h2>
+              {groupName && <p className="text-base font-semibold text-brand-200">{groupName}</p>}
+              <p className="text-sm text-brand-200">{tournament.status === 'finished' ? 'Torneio encerrado' : round.status === 'finished' ? 'Finalizada · aguardando a próxima rodada' : 'Em andamento'}</p>
+            </div>
+            <div aria-hidden="true" className="hidden grid-cols-[3rem_minmax(0,1fr)_7rem_minmax(0,1fr)] items-center gap-3 rounded-t-xl border-b border-brand-100 bg-brand-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-brand-700 sm:grid">
               <span className="text-center">Mesa</span><span>Brancas</span><span className="text-center">Resultado</span><span>Pretas</span>
             </div>
-            <div role="list" aria-label="Mesas da rodada" className="divide-y divide-brand-100">
-              {(pairings ?? []).map((pairing) => (
-                <TvPairingCard key={pairing.pairing_id} pairing={pairing} locale={locale} />
-              ))}
-            </div>
           </div>
-        </>
+          <div role="list" aria-label="Mesas da rodada" className="divide-y divide-brand-100 overflow-hidden rounded-xl bg-white shadow-md sm:rounded-t-none">
+            {(pairings ?? []).map((pairing) => (
+              <TvPairingCard key={pairing.pairing_id} pairing={pairing} locale={locale} />
+            ))}
+          </div>
+        </div>
       )
     } standings={<TvStandings rows={standings} locale={locale} groupName={groupName} tiebreakOrder={groupTiebreakOrder} />} />
   );
