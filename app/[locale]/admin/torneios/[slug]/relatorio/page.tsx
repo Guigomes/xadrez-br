@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isCheckinEnabled } from '@/lib/data/checkin';
 import { PrintReportButton } from '@/components/admin/print-report-button';
+import { TrfExportCard } from '@/components/admin/trf-export-card';
 import { compareGroupNames } from '@/lib/utils/chess';
 import { localizedTitle } from '@/lib/utils/player-title';
 import { SettlementCard, type Settlement } from '@/components/finance/settlement-card';
@@ -37,7 +38,7 @@ export default async function TournamentReportPage({ params }: { params: Promise
 
   const isNative = tournament.mode === 'native';
   const checkinOn = await isCheckinEnabled();
-  const [{ data: players }, { data: registrations }, { data: rounds }, { data: pairings }, { data: standingsRaw }, { data: pgnCount }] = await Promise.all([
+  const [{ data: players }, { data: registrations }, { data: rounds }, { data: pairings }, { data: standingsRaw }, { data: pgnCount }, { data: pairingGroups }] = await Promise.all([
     supabase.from('tournament_players').select('status, checkin_status').eq('tournament_id', tournament.id),
     isNative
       ? supabase.from('tournament_registrations').select('status, payment_status, is_waitlisted').eq('tournament_id', tournament.id)
@@ -46,6 +47,10 @@ export default async function TournamentReportPage({ params }: { params: Promise
     supabase.from('pairings').select('result, is_bye').eq('tournament_id', tournament.id),
     supabase.rpc('get_tournament_standings', { p_tournament_id: tournament.id }),
     supabase.rpc('get_tournament_pgn_count', { p_tournament_id: tournament.id }),
+    // TRF: um arquivo por grupo de emparceiramento, só no nativo encerrado.
+    isNative && tournament.status === 'finished'
+      ? supabase.from('pairing_groups').select('id, name, sort_order').eq('tournament_id', tournament.id).order('sort_order')
+      : Promise.resolve({ data: [] as Array<{ id: string; name: string; sort_order: number }> }),
   ]);
   // Financeiro: só organizador ou admin (a função recusa os demais — aí o bloco some).
   const { data: settlementRows } = isNative
@@ -128,6 +133,10 @@ export default async function TournamentReportPage({ params }: { params: Promise
           ? <Metric label="Check-ins" value={String(checkins)} />
           : <Metric label="Partidas com lances" value={String(pgnCount ?? 0)} />}
       </section>
+
+      {isNative && isFinal && (pairingGroups ?? []).length > 0 && (
+        <TrfExportCard slug={slug} groups={(pairingGroups ?? []).map(({ id, name }) => ({ id, name }))} />
+      )}
 
       <section className="mt-6 grid gap-6 md:grid-cols-2">
         <div className="card account-area-card p-4 sm:p-5">

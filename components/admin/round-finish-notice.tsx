@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { useGenerateRound, useGroups } from '@/lib/hooks/use-native-rounds';
 import { useMyTournamentRole } from '@/lib/hooks/use-staff';
 import { useTournament, useTournamentRounds } from '@/lib/hooks/use-tournament';
@@ -19,6 +21,7 @@ export function RoundFinishNotice({ slug, tournamentId, roundId, selectedGroupId
   const closed = rounds?.find((round) => round.id === roundId && round.status === 'finished');
   const groupId = closed?.pairing_group_id ?? '';
   const generate = useGenerateRound(slug, tournamentId, groupId);
+  const [celebrationClosed, setCelebrationClosed] = useState(false);
 
   if (!closed || tournament?.mode !== 'native' || (selectedGroupId && selectedGroupId !== groupId)) return null;
   const groupRoundsList = (rounds ?? []).filter((round) => round.pairing_group_id === closed.pairing_group_id);
@@ -32,12 +35,28 @@ export function RoundFinishNotice({ slug, tournamentId, roundId, selectedGroupId
     : null;
   const next = closed.round_number + 1;
 
+  const reportHref = `/admin/torneios/${slug}/relatorio`;
   return (
+    <>
+    {finished && role === 'organizer' && !celebrationClosed && (
+      <Modal title="Torneio encerrado!" brandHeader={{ label: 'Parabéns', icon: '🏆' }} onClose={() => setCelebrationClosed(true)} describedBy="tournament-finished-detail">
+        <div id="tournament-finished-detail" className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+          <p className="text-base font-semibold text-gray-900 dark:text-gray-100">Seu torneio foi concluído com sucesso. Parabéns pela organização!</p>
+          <p>A classificação final já está publicada. No <strong>Relatório</strong> você encontra o resumo do torneio e o arquivo TRF para enviar à CBX.</p>
+        </div>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" className="min-h-11" onClick={() => setCelebrationClosed(true)}>Ver classificação final</Button>
+          <Link href={reportHref} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+            Abrir o Relatório
+          </Link>
+        </div>
+      </Modal>
+    )}
     <section aria-labelledby="round-finish-heading" className="mb-5 rounded-xl border border-brand-200 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-950/40 sm:p-5">
       <div role="status">
         <h2 id="round-finish-heading" className="font-semibold text-gray-900 dark:text-gray-100">Rodada {closed.round_number} encerrada</h2>
         <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
-          {finished ? 'O torneio terminou. Veja abaixo a classificação final.'
+          {finished ? <>O torneio terminou. Veja abaixo a classificação final. O arquivo TRF para a CBX está no <Link href={reportHref} className="font-semibold underline">Relatório</Link>.</>
             : group && groups && groups.length > 1 ? `A classificação de ${group.name} foi atualizada.`
             : 'A classificação foi atualizada.'}
         </p>
@@ -64,5 +83,6 @@ export function RoundFinishNotice({ slug, tournamentId, roundId, selectedGroupId
       )}
       {generate.isError && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{generate.error.message}</p>}
     </section>
+    </>
   );
 }
