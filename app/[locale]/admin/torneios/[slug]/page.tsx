@@ -9,6 +9,7 @@ import { PageSpinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
 import { LinkifiedText } from '@/components/ui/linkified-text';
 import { MapsLink } from '@/components/tournament/maps-link';
+import { TvPanelButton } from '@/components/admin/tv-panel-button';
 import { ROUND_STATUS_LABELS, ROUND_STATUS_COLORS, compareGroupNames } from '@/lib/utils/chess';
 import { formatDateRange } from '@/lib/utils/date';
 import { joinInfo, tournamentPlace } from '@/lib/tournament/display';
@@ -72,7 +73,7 @@ export default function AdminTournamentOverviewPage({ params }: Props) {
         <div className="flex items-start justify-between gap-3 mb-3">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Detalhes</h2>
           <div className="flex flex-wrap gap-2">
-            {!['draft', 'finished', 'cancelled'].includes(tournament.status) && <Link href={`/torneios/${slug}/painel`} target="_blank" className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800">Painel para TV</Link>}
+            {!['draft', 'finished', 'cancelled'].includes(tournament.status) && <TvPanelButton slug={slug} tournamentId={tournament.id} />}
             <Link
               href={`${base}/editar`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 shrink-0"

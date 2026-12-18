@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { load } from 'cheerio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {} }) }));
 vi.mock('@/lib/tournament/tv-playback', async () => import('../tournament/tv-playback'));
 vi.mock('@/lib/tournament/tv-presentation', async () => import('../tournament/tv-presentation'));
 vi.mock('@/lib/utils/chess', async () => import('../utils/chess'));

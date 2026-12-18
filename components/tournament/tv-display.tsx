@@ -2,19 +2,25 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TvVictoryContext, type TvVictoryAnnounce } from './tv-victory-context';
-import { startTvPlayback } from '@/lib/tournament/tv-playback';
+import { useRouter } from 'next/navigation';
+import { startTvPlayback, TV_PLAYBACK_DEFAULT, type TvPlaybackTiming } from '@/lib/tournament/tv-playback';
 import { animateTvEntrance, tvEffectiveMode, tvPublicationKey, tvVictoryAction, type TvMode, type TvRoundState } from '@/lib/tournament/tv-presentation';
 
 type TvView = Exclude<TvMode, 'alternate'>;
 
 
 /** Server-rendered slots keep data fetching and rankings out of the playback loop. */
-export function TvDisplay({ header, rounds, standings, podium, groupSelect, initialMode = 'round', roundState, tournamentEnded = false }: {
-  header: ReactNode; rounds: ReactNode; standings: ReactNode; podium?: ReactNode; groupSelect?: ReactNode; initialMode?: 'round' | 'podium';
+export function TvDisplay({ header, rounds, standings, podium, groupSelect, initialMode = 'round', roundState, tournamentEnded = false, timing = TV_PLAYBACK_DEFAULT, rotateTo = null }: {
+  header: ReactNode; rounds: ReactNode; standings: ReactNode; podium?: ReactNode; groupSelect?: ReactNode; initialMode?: TvMode;
   roundState?: TvRoundState; tournamentEnded?: boolean;
+  /** Tempos da apresentação (configuração do organizador). */
+  timing?: TvPlaybackTiming;
+  /** Rodízio de grupos: id do próximo grupo, mostrado depois de uma volta completa deste. */
+  rotateTo?: string | null;
 }) {
+  const router = useRouter();
   const publication = tvPublicationKey(roundState);
-  const [mode, setMode] = useState<TvMode>(initialMode === 'podium' && podium ? 'podium' : 'round');
+  const [mode, setMode] = useState<TvMode>(initialMode === 'podium' ? (podium ? 'podium' : 'round') : initialMode);
   const [alternate, setAlternate] = useState<{ publication: string; view: 'round' | 'standings' }>(() => ({ publication, view: 'round' }));
   const [paused, setPaused] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -72,14 +78,28 @@ export function TvDisplay({ header, rounds, standings, podium, groupSelect, init
     queued.forEach((entry) => { entry.stop = entry.play(); });
   }, [view]);
 
+  // Valores soltos (não o objeto): o refresh ao vivo recria as props e não pode reiniciar a rolagem.
+  const { fitMs, topHoldMs, bottomHoldMs, rowsPerMinute } = timing;
   useEffect(() => {
     if (paused || view === 'podium' || !viewport.current) return;
     return startTvPlayback(viewport.current, () => {
+      // Uma volta do grupo termina depois da classificação (Alternar) ou de cada ciclo (Só rodada /
+      // Só classificação). No rodízio, aí passa para o próximo grupo, começando pelas mesas.
+      const groupDone = effectiveMode !== 'alternate' || view === 'standings';
+      if (groupDone && rotateTo) {
+        setAlternate({ publication: 'rotating', view: 'round' });
+        const url = new URL(window.location.href);
+        url.searchParams.set('grupo', rotateTo);
+        url.searchParams.set('rodizio', '1');
+        url.searchParams.delete('exibir');
+        router.replace(`${url.pathname}${url.search}`, { scroll: false });
+        return;
+      }
       if (effectiveMode === 'alternate') setAlternate((current) => ({
         publication, view: current.publication !== publication || current.view === 'round' ? 'standings' : 'round',
       }));
-    });
-  }, [effectiveMode, view, paused, publication]);
+    }, { fitMs, topHoldMs, bottomHoldMs, rowsPerMinute });
+  }, [effectiveMode, view, paused, publication, fitMs, topHoldMs, bottomHoldMs, rowsPerMinute, rotateTo, router]);
 
   function selectMode(next: TvMode) {
     setAlternate({ publication, view: 'round' });

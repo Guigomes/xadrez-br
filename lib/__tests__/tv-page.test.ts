@@ -4,7 +4,7 @@ import { load } from 'cheerio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  tournament: { id: 'tv-test', name: 'Torneio da TV', city: 'Cidade', state: 'MS', is_public: true, status: 'ongoing' },
+  tournament: { id: 'tv-test', name: 'Torneio da TV', city: 'Cidade', state: 'MS', is_public: true, status: 'ongoing', tv_settings: null as unknown },
   rounds: [] as { id: string; round_number: number; status: string; published_at: string | null; pairing_groups: { name: string } }[],
   groupCount: 1,
   standings: [] as { tp_id: string; pairing_group_id: string; rank: number; points: number }[],
@@ -38,7 +38,7 @@ describe('public TV page', () => {
     mocks.tournament.id = 'tv-test';
     mocks.display.mockClear();
     mocks.role = null; mocks.authError = false; mocks.profileError = false;
-    mocks.tournament.status = 'ongoing'; mocks.tournament.is_public = true;
+    mocks.tournament.status = 'ongoing'; mocks.tournament.is_public = true; mocks.tournament.tv_settings = null;
     mocks.rounds = []; mocks.filters = []; mocks.groupCount = 1; mocks.error = false;
     mocks.standings = []; mocks.standingsError = false;
     mocks.rpc.mockReset().mockImplementation(async (name: string) => name === 'get_tournament_standings'
@@ -189,7 +189,7 @@ describe('public TV page', () => {
     await render(); expect(mocks.display.mock.calls[0][0].podium).toBeUndefined();
     mocks.tournament.status = 'finished';
     const html = await render(); expect(html).toContain('data-podium');
-    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('round');
+    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('alternate');
   });
   it('opens the final-standings podium link directly, but does not bypass the ongoing gate', async () => {
     mocks.role = 'admin';
@@ -200,7 +200,7 @@ describe('public TV page', () => {
     expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('podium');
     mocks.tournament.status = 'ongoing';
     renderToStaticMarkup(await TvPage({ params, searchParams }));
-    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('round');
+    expect(mocks.display.mock.calls.at(-1)?.[0].initialMode).toBe('alternate');
   });
   it.each([null, 'organizer', 'arbiter', 'public_user', 'admin'])('opens the podium for a %s viewer by direct link once finished', async (role) => {
     mocks.role = role; mocks.tournament.status = 'finished';
@@ -247,5 +247,36 @@ describe('public TV page', () => {
     expect(html).toContain('Outro grupo');
     expect(mocks.rpc.mock.calls.some(([name]) => name === 'get_round_pairings')).toBe(false);
   });
-});
 
+  it('applies the organizer settings: mode, timing and a fixed group', async () => {
+    mocks.groupCount = 2;
+    mocks.rounds = [round('sub10-r1', 1, 'ongoing'), round('outro-r1', 1, 'ongoing', 'group-1')];
+    mocks.tournament.tv_settings = { display: 'standings', groups: 'group-1', screenSeconds: 30, rowsPerMinute: 20, edgePauseSeconds: 3 };
+    await render();
+    const props = mocks.display.mock.calls.at(-1)?.[0];
+    expect(props.initialMode).toBe('standings');
+    expect(props.timing).toEqual({ fitMs: 30_000, topHoldMs: 3000, bottomHoldMs: 3000, rowsPerMinute: 20 });
+    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-1', rotating: false });
+    expect(props.rotateTo).toBeNull();
+    expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'outro-r1' });
+  });
+
+  it('rotates through the groups with published rounds by default', async () => {
+    mocks.groupCount = 2;
+    mocks.rounds = [round('sub10-r1', 1, 'ongoing'), round('outro-r1', 1, 'ongoing', 'group-1')];
+    await render();
+    let props = mocks.display.mock.calls.at(-1)?.[0];
+    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-0', rotating: true });
+    expect(props.rotateTo).toBe('group-1');
+    // Escolher um grupo na TV para o rodízio; ?rodizio=1 (navegação do próprio rodízio) mantém.
+    await render('group-1');
+    expect(mocks.display.mock.calls.at(-1)?.[0].rotateTo).toBeNull();
+    renderToStaticMarkup(await TvPage({ params: Promise.resolve({ slug: 'tv-test' }), searchParams: Promise.resolve({ grupo: 'group-1', rodizio: '1' }) }));
+    props = mocks.display.mock.calls.at(-1)?.[0];
+    expect(props.rotateTo).toBe('group-0');
+    // Só um grupo com rodada: nada para revezar.
+    mocks.rounds = [round('sub10-r1', 1, 'ongoing')];
+    await render();
+    expect(mocks.display.mock.calls.at(-1)?.[0].rotateTo).toBeNull();
+  });
+});

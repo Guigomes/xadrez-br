@@ -113,6 +113,8 @@ export interface Tournament {
   rounds_count: number;
   /** Numeração das mesas entre grupos (migration 20261216210000). */
   board_numbering: 'per_group' | 'continuous';
+  /** Configuração do Painel para TV (migration 20261218120000); leia com parseTvSettings. */
+  tv_settings?: unknown;
   status: TournamentStatus;
   is_public: boolean;
   is_international: boolean;
