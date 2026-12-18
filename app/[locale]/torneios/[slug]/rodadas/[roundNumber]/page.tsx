@@ -1,5 +1,7 @@
 import { RoundDetailView } from '@/components/tournament/round-detail-view';
 import type { Metadata } from 'next';
+import { getTournamentPageData } from '@/lib/data/tournament-page-data';
+import { redirectManagerToAdmin } from '@/lib/tournament/manager-redirect';
 
 interface Props {
   params: Promise<{ slug: string; roundNumber: string }>;
@@ -16,6 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RoundPage({ params, searchParams }: Props) {
   const { slug, roundNumber } = await params;
   const { group: groupParam } = await searchParams;
+  const data = await getTournamentPageData(slug);
+  if (data) await redirectManagerToAdmin(slug, data.tournament.id, '/rodadas');
   return (
     <RoundDetailView
       slug={slug}

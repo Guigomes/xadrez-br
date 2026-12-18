@@ -11,6 +11,7 @@ import { LinkifiedText } from '@/components/ui/linkified-text';
 import { MapsLink } from '@/components/tournament/maps-link';
 import { summarizeGroups } from '@/lib/pairing/group-system';
 import { joinInfo, tournamentPlace } from '@/lib/tournament/display';
+import { redirectManagerToAdmin } from '@/lib/tournament/manager-redirect';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -33,6 +34,8 @@ export default async function TournamentOverviewPage({ params, searchParams }: P
     .single();
 
   if (!tournament) notFound();
+  // Quem gerencia o torneio vai direto ao painel (mesmas informações, com as opções).
+  await redirectManagerToAdmin(slug, tournament.id);
 
   const [{ data: rounds }, { data: categories }, { data: pairingGroups }, { data: participantGroups }, { data: summaryNews }] = await Promise.all([
     supabase.from('rounds').select('round_number, status').eq('tournament_id', tournament.id).order('round_number'),

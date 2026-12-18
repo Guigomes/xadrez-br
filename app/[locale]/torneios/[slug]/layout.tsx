@@ -20,6 +20,7 @@ import { isPromoBannerEnabled } from '@/lib/data/promo';
 import { PromoBanner } from '@/components/promo/promo-banner';
 import type { Metadata } from 'next';
 import { tournamentPlace } from '@/lib/tournament/display';
+import { isPublicViewOn } from '@/lib/tournament/public-view';
 
 interface Props {
   children: React.ReactNode;
@@ -58,7 +59,7 @@ export default async function TournamentLayout({ children, params }: Props) {
   // e status efetivo (considerando pendências de resultado), e último sync de
   // import — tudo antes calculado aqui em Node com até 4 queries sequenciais.
   // Ver lib/data/tournament-page-data.ts.
-  const [data, promoEnabled] = await Promise.all([getTournamentPageData(slug), isPromoBannerEnabled()]);
+  const [data, promoEnabled, publicView] = await Promise.all([getTournamentPageData(slug), isPromoBannerEnabled(), isPublicViewOn(slug)]);
 
   if (!data) notFound();
 
@@ -157,6 +158,19 @@ export default async function TournamentLayout({ children, params }: Props) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(eventJsonLd) }} />
       )}
       <SaveLastTournament slug={slug} />
+      {/* Organizador ou árbitro que pediu "Ver como o público" no painel: lembra que está
+          na visão pública e oferece a volta (a rota apaga o cookie e abre o painel). */}
+      {publicView && (
+        <div role="status" className="border-b border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="container-app flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span>Você está vendo a página como o público vê.</span>
+            <a href={`/api/tournaments/${encodeURIComponent(slug)}/visao-publica?voltar=1`}
+              className="inline-flex min-h-9 items-center rounded-lg border border-amber-300 bg-white px-3 font-semibold hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950 dark:hover:bg-amber-900">
+              Voltar ao painel
+            </a>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
         <div className="container-app py-5">
