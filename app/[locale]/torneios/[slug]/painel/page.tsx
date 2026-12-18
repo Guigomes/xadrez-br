@@ -100,7 +100,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
   return (
     // A chave remonta a apresentação quando o organizador muda a configuração (chega no refresh ao vivo).
     <TvDisplay key={JSON.stringify(settings)} initialMode={initialMode} timing={tvPlaybackTiming(settings)} rotateTo={rotateTo}
-      groupSelect={groups.length > 1 && selectedGroupId ? <TvGroupSelect groups={groups} selectedId={selectedGroupId} rotating={rotating} /> : undefined} tournamentEnded={tournament.status === 'finished'}
+      groupSelect={groups.length > 1 && selectedGroupId ? <TvGroupSelect groups={groups} selectedId={selectedGroupId} rotating={rotateTo !== null} canRotate={rotationIds.length > 1} /> : undefined} tournamentEnded={tournament.status === 'finished'}
       roundState={round ? { id: round.id, number: round.round_number, status: round.status as 'ongoing' | 'finished', publishedAt: round.published_at } : undefined}
       podium={canViewPodium
       ? <TvPodium options={podiumOptions} tournamentId={tournament.id} tournamentName={tournament.name} slug={slug} locale={locale} />
