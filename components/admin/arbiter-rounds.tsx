@@ -221,8 +221,17 @@ function ArbiterRoundProgress({ tournamentId, groupId, groupName, round, total, 
         <Badge>{done}/{total}</Badge>
       </div>
       <Button type="button" className="min-h-11 w-full" variant={allDone ? 'primary' : 'secondary'}
-        disabled={!allDone || saving} loading={transition.isPending} onClick={() => {
-          if (!hasUnconfirmedResult()) transition.mutate({ action: 'finish', roundId: round.id }, { onSuccess: onFinished });
+        disabled={!allDone || saving} loading={transition.isPending} onClick={async () => {
+          if (hasUnconfirmedResult()) return;
+          // mutateAsync, não mutate com onSuccess: encerrar tira a rodada de "em andamento" e este
+          // cartão sai da tela quando a lista recarrega. O onSuccess do mutate não roda num
+          // componente desmontado e o organizador ficava no painel em vez de ir à classificação.
+          try {
+            await transition.mutateAsync({ action: 'finish', roundId: round.id });
+          } catch {
+            return; // o erro aparece abaixo do botão (transition.isError)
+          }
+          onFinished?.();
         }}>
         {saving ? 'Salvando…' : allDone ? `Encerrar rodada ${round.round_number} do ${groupName}` : `Faltam ${total - done} para encerrar o ${groupName}`}
       </Button>
