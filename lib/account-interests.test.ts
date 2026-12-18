@@ -20,12 +20,13 @@ describe('preferências da conta', () => {
     expect(areaUrls(all)).toEqual(['/minha-area', '/admin', '/minha-area/jogadores', '/admin/arbitro', '/grupos']);
   });
 
-  it('restaura no cabeçalho apenas os atalhos de torneios e ensino quando escolhidos', () => {
+  it('mostra no cabeçalho os atalhos de torneios, arbitragem e ensino quando escolhidos', () => {
     const paths = (account: Parameters<typeof getHeaderAreaShortcuts>[0]) => getHeaderAreaShortcuts(account).map(({ href }) => href);
-    expect(paths({ ...profile, account_interests: ['organizer', 'player', 'arbiter', 'teacher'] })).toEqual(['/admin', '/grupos']);
+    expect(paths({ ...profile, account_interests: ['organizer', 'player', 'arbiter', 'teacher'] })).toEqual(['/admin', '/admin/arbitro', '/grupos']);
     expect(paths({ ...profile, account_interests: ['teacher'] })).toEqual(['/grupos']); // permite abrir a tela de ativação
     expect(paths({ ...profile, account_interests: ['organizer'] })).toEqual(['/admin']);
-    expect(paths({ ...profile, is_teacher: true, account_interests: ['player', 'arbiter'] })).toEqual([]);
+    expect(paths({ ...profile, is_teacher: true, account_interests: ['player', 'arbiter'] })).toEqual(['/admin/arbitro']);
+    expect(paths({ ...profile, is_teacher: true, account_interests: ['player'] })).toEqual([]);
     expect(paths({ ...profile, is_teacher: true, account_interests: null })).toEqual(['/admin', '/grupos']);
     expect(paths(undefined)).toEqual([]);
   });

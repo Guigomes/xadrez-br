@@ -71,8 +71,13 @@ export function getAccountAreas(profile: InterestProfile | null | undefined): re
   return ACCOUNT_INTERESTS.filter(({ id }) => hasAccountInterest(profile, id));
 }
 
+/**
+ * Atalhos do menu da conta: torneios, arbitragem e ensino. Arbitragem só entra quando a
+ * conta marcou o interesse; contas antigas (sem escolha) mantêm o menu que já conheciam.
+ */
 export function getHeaderAreaShortcuts(profile: InterestProfile | null | undefined) {
-  return getAccountAreas(profile).filter(({ id }) => id === 'organizer' || id === 'teacher');
+  return getAccountAreas(profile).filter(({ id }) =>
+    id === 'organizer' || id === 'teacher' || (id === 'arbiter' && !!profile?.account_interests?.includes('arbiter')));
 }
 
 export function getWelcomeDestination(interests: readonly string[]): string | undefined {

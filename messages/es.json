@@ -22,6 +22,7 @@
     "settings": "Preferencias",
     "myTournaments": "Mis torneos",
     "teacherArea": "Área del profesor",
+    "arbiterArea": "Área del árbitro",
     "messages": "Mensajes",
     "unreadMessages": "{count, plural, one {Mensajes: # sin leer} other {Mensajes: # sin leer}}",
     "organizerPanel": "Panel del organizador",
