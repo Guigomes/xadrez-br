@@ -6,27 +6,29 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Spinner } from '@/components/ui/spinner';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import {
-  groupRoundsQueryOptions, generateNextRoundForGroup, publishRoundById, fetchRequestedByeIds,
+  groupRoundsQueryOptions, generateNextRoundForGroup, publishRoundById, finishRoundById, fetchRequestedByeIds,
   invalidateRoundQueries,
 } from '@/lib/hooks/use-native-rounds';
 import { roundPairingsOptions, useTournamentPlayers } from '@/lib/hooks/use-tournament';
 import {
-  planBatchGenerate, planBatchPublish, batchPlanSummary, type BatchGroupInput, type BatchPlan,
+  planBatchGenerate, planBatchPublish, planBatchFinish, withPendingResults, batchPlanSummary,
+  type BatchGroupInput, type BatchNote, type BatchPlan,
 } from '@/lib/pairing/batch-rounds';
 import { draftNeedsRecalculation } from '@/lib/utils/draft-pairing-state';
 import { ROUND_STATUS_COLORS, ROUND_STATUS_LABELS } from '@/lib/utils/chess';
 import { groupRounds, groupSystem } from '@/lib/pairing/group-system';
 import type { PairingGroup, Tournament } from '@/types/database';
 
-type Kind = 'generate' | 'publish';
+type Kind = 'generate' | 'publish' | 'finish';
 type Outcome = { name: string; error: string | null };
 type Players = ReturnType<typeof useTournamentPlayers>['data'];
 
-const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'gerar' | 'publicar'; running: string; done: string }> = {
+const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'gerar' | 'publicar' | 'encerrar'; running: string; done: string }> = {
   generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', icon: '♟', verb: 'gerar', running: 'Gerando', done: 'gerada' },
   publish: { button: 'Publicar rodada de todos', title: 'Publicar rodada de todos os grupos', icon: '📣', verb: 'publicar', running: 'Publicando', done: 'publicada' },
+  finish: { button: 'Encerrar rodada de todos', title: 'Encerrar rodada de todos os grupos', icon: '🏁', verb: 'encerrar', running: 'Encerrando', done: 'encerrada' },
 };
 // Com vários grupos o andamento ocupa a tela: começa recolhido (só o seletor compacto) e
 // quem abrir "Mostrar todos os grupos" fica com ele aberto. Preferência do navegador,
@@ -41,9 +43,11 @@ function saveCollapsed(value: boolean) {
 const warningCard = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100';
 
 /** Resume a situação por grupo e mostra só a próxima ação possível em lote. */
-export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup, allowBatch }: {
+export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup, allowBatch, allowFinish = false }: {
   tournament: Tournament; groups: PairingGroup[];
   selectedGroupId: string; onSelectGroup: (id: string) => void; allowBatch: boolean;
+  /** Pode encerrar rodada (organizador ou árbitro com can_finish_rounds). */
+  allowFinish?: boolean;
 }) {
   const [kind, setKind] = useState<Kind | null>(null);
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -77,24 +81,38 @@ export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup
       inputs,
       generate: planBatchGenerate(inputs, tournament.status),
       publish: planBatchPublish(inputs, tournament.status),
+      finish: planBatchFinish(inputs, tournament.status),
     };
   }, [groups, players, tournament, rounds]);
 
   const ready = roundsReady && playersReady;
   const action = !ready || !allowBatch ? null : plans.publish.ok ? 'publish' : plans.generate.ok ? 'generate' : null;
+  // Encerrar aparece com qualquer grupo em andamento; resultados faltando são conferidos no modal.
+  const canFinishAll = ready && allowFinish && plans.finish.ok;
   return (
     <>
-      {action && (
+      {(action || canFinishAll) && (
         <div className="card account-area-card mb-4 p-4">
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">Todos os grupos</h2>
           <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
             {action === 'generate'
               ? 'Gere os rascunhos da rodada e revise as mesas antes de publicar.'
-              : 'Publique os rascunhos da rodada para liberar a consulta às mesas.'}
+              : action === 'publish'
+                ? 'Publique os rascunhos da rodada para liberar a consulta às mesas.'
+                : 'Encerre a rodada em andamento de todos os grupos. Antes, confiro se falta algum resultado.'}
           </p>
-          <Button type="button" className="mt-3 min-h-11" onClick={() => setKind(action)}>
-            <span aria-hidden="true">{COPY[action].icon}</span> {COPY[action].button}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {action && (
+              <Button type="button" className="min-h-11" onClick={() => setKind(action)}>
+                <span aria-hidden="true">{COPY[action].icon}</span> {COPY[action].button}
+              </Button>
+            )}
+            {canFinishAll && (
+              <Button type="button" variant={action ? 'secondary' : 'primary'} className="min-h-11" onClick={() => setKind('finish')}>
+                <span aria-hidden="true">{COPY.finish.icon}</span> {COPY.finish.button}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       <section aria-label="Andamento por grupo" className="card account-area-card mb-4 space-y-3 p-4">
@@ -201,7 +219,27 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
     },
   });
 
+  // Encerrar: conta as mesas sem resultado em cada grupo (bye não conta).
+  const finishTargetsKey = basePlan.targets.map((t) => t.roundId).join(',');
+  const pendingResults = useQuery({
+    queryKey: ['batch-finish-pending', tournament.id, finishTargetsKey],
+    enabled: phase === 'review' && kind === 'finish' && ready && basePlan.ok,
+    staleTime: 0,
+    queryFn: async () => {
+      const missing = new Map<string, number>();
+      for (const target of basePlan.targets) {
+        const pairings = await qc.fetchQuery({ ...roundPairingsOptions(target.roundId!), staleTime: 0 });
+        missing.set(target.groupId, pairings.filter((p) => !p.is_bye && p.result === '*').length);
+      }
+      return missing;
+    },
+  });
+  const finishCheck = useMemo(() => kind === 'finish' && pendingResults.data
+    ? withPendingResults(basePlan, pendingResults.data) : null, [kind, basePlan, pendingResults.data]);
+  const pendingNotes: BatchNote[] = finishCheck?.pending ?? [];
+
   const plan: BatchPlan = useMemo(() => {
+    if (finishCheck) return finishCheck.plan;
     const names = stale.data ?? [];
     if (!names.length) return basePlan;
     return {
@@ -210,8 +248,9 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
         name, text: 'o rascunho está desatualizado (participantes ou ausências mudaram). Abra o grupo e atualize o emparceiramento.',
       }))],
     };
-  }, [basePlan, stale.data]);
-  const checking = kind === 'publish' && basePlan.ok && stale.isFetching;
+  }, [basePlan, stale.data, finishCheck]);
+  const checking = (kind === 'publish' && basePlan.ok && stale.isFetching)
+    || (kind === 'finish' && basePlan.ok && (pendingResults.isFetching || !pendingResults.data));
 
   async function run() {
     setExecutedRound(plan.roundNumber);
@@ -221,6 +260,7 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
     for (const target of plan.targets) {
       try {
         if (kind === 'generate') await generateNextRoundForGroup(tournament.slug, target.groupId);
+        else if (kind === 'finish') await finishRoundById(target.roundId!);
         else await publishRoundById(target.roundId!);
         results.push({ name: target.name, error: null });
       } catch (e: any) {
@@ -257,7 +297,21 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
                   <p className="font-semibold text-brand-800 dark:text-brand-200">{batchPlanSummary(plan, copy.verb)}</p>
                   <p>{kind === 'generate'
                     ? 'As ausências marcadas entram no cálculo. Revise os rascunhos antes de publicar.'
-                    : 'Depois de publicar, os enxadristas poderão consultar as mesas.'}</p>
+                    : kind === 'finish'
+                      ? 'Todas as mesas desses grupos têm resultado. Depois de encerrar, a classificação fica fechada e dá para gerar a próxima rodada.'
+                      : 'Depois de publicar, os enxadristas poderão consultar as mesas.'}</p>
+                </div>
+              )}
+              {!!pendingNotes.length && (
+                <div className={warningCard} role="alert">
+                  <p className="font-medium">Faltam resultados{plan.targets.length ? ' nestes grupos, que ficam de fora' : ''}:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    {pendingNotes.map((n) => <li key={n.name} className="break-words"><strong>{n.name}</strong>: {n.text}</li>)}
+                  </ul>
+                  <p className="mt-1">
+                    <Link href={`/admin/torneios/${tournament.slug}/rodadas/resultados`} className="font-semibold underline">Lançar resultados</Link>
+                    {plan.targets.length ? ' e depois encerre esses grupos.' : ' e depois volte aqui para encerrar.'}
+                  </p>
                 </div>
               )}
               {!!plan.blockers.length && (
@@ -279,7 +333,9 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
               )}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button type="button" variant="secondary" className="min-h-11" onClick={onClose}>{plan.ok ? 'Cancelar' : 'Fechar'}</Button>
-                {plan.ok && <Button type="button" className="min-h-11" onClick={run}>{kind === 'generate' ? 'Gerar' : 'Publicar'} rodada {plan.roundNumber}</Button>}
+                {plan.ok && <Button type="button" className="min-h-11" onClick={run}>{kind === 'finish'
+                  ? pendingNotes.length ? `Encerrar só ${plan.targets.length === 1 ? 'o grupo completo' : `os ${plan.targets.length} grupos completos`}` : `Encerrar rodada${plan.roundNumber ? ` ${plan.roundNumber}` : ''} de todos`
+                  : `${kind === 'generate' ? 'Gerar' : 'Publicar'} rodada ${plan.roundNumber}`}</Button>}
               </div>
             </>
           )}
@@ -298,8 +354,9 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
       {phase === 'done' && (
         <div className="space-y-3 text-sm">
           <p className="area-notice font-medium" role="status">
-            Rodada {executedRound} {copy.done} em {outcomes.length - failed.length} de {outcomes.length} grupos.
+            {executedRound ? `Rodada ${executedRound}` : 'Rodada'} {copy.done} em {outcomes.length - failed.length} de {outcomes.length} grupos.
             {kind === 'generate' && !failed.length && ' Revise os rascunhos e publique.'}
+            {kind === 'finish' && !failed.length && ' A próxima rodada já pode ser gerada.'}
           </p>
           {!!failed.length && (
             <div className={warningCard} role="alert">
@@ -307,7 +364,7 @@ function BatchModal({ kind, tournament, groups, players, basePlan, ready, onClos
               <ul className="mt-1 list-disc space-y-0.5 pl-5">
                 {failed.map((o) => <li key={o.name} className="break-words"><strong>{o.name}</strong>: {o.error}</li>)}
               </ul>
-              <p className="mt-1">Os demais grupos já foram {copy.done === 'gerada' ? 'gerados' : 'publicados'}. Resolva os que falharam pelo botão do próprio grupo.</p>
+              <p className="mt-1">Os demais grupos já foram {copy.done === 'gerada' ? 'gerados' : copy.done === 'encerrada' ? 'encerrados' : 'publicados'}. Resolva os que falharam pelo botão do próprio grupo.</p>
             </div>
           )}
           <div className="flex justify-end"><Button type="button" className="min-h-11 w-full sm:w-auto" onClick={onClose}>Fechar</Button></div>

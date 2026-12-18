@@ -103,6 +103,7 @@ export function NativeRounds({ tournament }: { tournament: Tournament }) {
         <>
           <BatchRounds tournament={tournament} groups={groups} selectedGroupId={groupId}
             allowBatch={tournament.status !== 'finished' && perms?.canPublish !== false}
+            allowFinish={tournament.status === 'ongoing' && perms?.canFinish !== false}
             onSelectGroup={(id) => {
               setError('');
               setSelectedGroupId(id);
