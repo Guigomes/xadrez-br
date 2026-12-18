@@ -262,7 +262,7 @@ it('shows one group at a time, chosen by ?grupo=, with a group selector only whe
     const props = mocks.display.mock.calls.at(-1)?.[0];
     expect(props.initialMode).toBe('standings');
     expect(props.timing).toEqual({ fitMs: 30_000, topHoldMs: 3000, bottomHoldMs: 3000, rowsPerMinute: 20 });
-    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-1', rotating: false });
+    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-1', rotating: false, canRotate: true });
     expect(props.rotateTo).toBeNull();
     expect(mocks.rpc).toHaveBeenCalledWith('get_round_pairings', { p_round_id: 'outro-r1' });
   });
@@ -272,7 +272,7 @@ it('shows one group at a time, chosen by ?grupo=, with a group selector only whe
     mocks.rounds = [round('sub10-r1', 1, 'ongoing'), round('outro-r1', 1, 'ongoing', 'group-1')];
     await render();
     let props = mocks.display.mock.calls.at(-1)?.[0];
-    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-0', rotating: true });
+    expect(props.groupSelect.props).toMatchObject({ selectedId: 'group-0', rotating: true, canRotate: true });
     expect(props.rotateTo).toBe('group-1');
     // Escolher um grupo na TV para o rodízio; ?rodizio=1 (navegação do próprio rodízio) mantém.
     await render('group-1');
