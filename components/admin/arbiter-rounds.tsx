@@ -103,7 +103,7 @@ export function TournamentResultsPanel({ tournament, initialGroupId = '', isOrga
         <div>
           {showBack && <Link href={`/admin/torneios/${tournament.slug}/rodadas`}
             className="mb-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">← Rodadas</Link>}
-          <h1 className="font-bold text-gray-900 dark:text-gray-100">Painel de resultados</h1>
+          <h1 className="font-bold text-gray-900 dark:text-gray-100">Lançar resultados</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">Mesas das rodadas em andamento, por número.</p>
         </div>
         <div role="group" aria-label="Filtrar mesas" className="grid grid-cols-2 gap-2">

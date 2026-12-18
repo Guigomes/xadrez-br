@@ -27,11 +27,12 @@ const COPY: Record<Kind, { button: string; title: string; icon: string; verb: 'g
   generate: { button: 'Gerar rodada de todos', title: 'Gerar rodada de todos os grupos', icon: '♟', verb: 'gerar', running: 'Gerando', done: 'gerada' },
   publish: { button: 'Publicar rodada de todos', title: 'Publicar rodada de todos os grupos', icon: '📣', verb: 'publicar', running: 'Publicando', done: 'publicada' },
 };
-// Preferência do navegador: com muitos grupos o andamento ocupa a tela, então quem quiser
-// recolhe e fica só com o seletor compacto. Vale para todos os torneios.
+// Com vários grupos o andamento ocupa a tela: começa recolhido (só o seletor compacto) e
+// quem abrir "Mostrar todos os grupos" fica com ele aberto. Preferência do navegador,
+// vale para todos os torneios.
 const PROGRESS_COLLAPSED_KEY = 'gambito:rodadas:andamento-recolhido';
 function readCollapsed(): boolean {
-  try { return typeof window !== 'undefined' && window.localStorage.getItem(PROGRESS_COLLAPSED_KEY) === '1'; } catch { return false; }
+  try { return typeof window === 'undefined' || window.localStorage.getItem(PROGRESS_COLLAPSED_KEY) !== '0'; } catch { return true; }
 }
 function saveCollapsed(value: boolean) {
   try { window.localStorage.setItem(PROGRESS_COLLAPSED_KEY, value ? '1' : '0'); } catch { /* modo privado: só a sessão */ }
@@ -103,7 +104,7 @@ export function BatchRounds({ tournament, groups, selectedGroupId, onSelectGroup
           </div>
           <button type="button" aria-expanded={!collapsed} aria-controls="andamento-por-grupo" onClick={toggleCollapsed}
             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300 dark:hover:bg-brand-950/40">
-            {collapsed ? 'Mostrar andamento' : 'Ocultar'}
+            {collapsed ? 'Mostrar todos os grupos' : 'Ocultar'}
             <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${collapsed ? '' : 'rotate-180'}`}>▾</span>
           </button>
         </div>
