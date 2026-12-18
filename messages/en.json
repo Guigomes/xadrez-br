@@ -22,6 +22,7 @@
     "settings": "Preferences",
     "myTournaments": "My tournaments",
     "teacherArea": "Teacher dashboard",
+    "arbiterArea": "Arbiter dashboard",
     "messages": "Messages",
     "unreadMessages": "{count, plural, one {Messages: # unread} other {Messages: # unread}}",
     "organizerPanel": "Organizer dashboard",

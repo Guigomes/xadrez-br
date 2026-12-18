@@ -43,7 +43,7 @@ export function Header({ initialUser, showGuide = false }: { initialUser?: Initi
   const { data: accountPlayerCount = 0 } = useAccountPlayerCount();
   const personalLinks = [
     ...(accountPlayerCount > 0 ? [{ href: '/minha-area/jogadores', label: tNav('myPlayers') }] : []),
-    ...getHeaderAreaShortcuts(profile).map(({ id, href }) => ({ href, label: tAccount(id === 'organizer' ? 'myTournaments' : 'teacherArea') })),
+    ...getHeaderAreaShortcuts(profile).map(({ id, href }) => ({ href, label: tAccount(id === 'organizer' ? 'myTournaments' : id === 'arbiter' ? 'arbiterArea' : 'teacherArea') })),
     { href: '/conta', label: tAccount('settings') },
   ];
   // Selo de mensagens da equipe não lidas (caixa em /minha-area/mensagens).
