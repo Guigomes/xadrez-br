@@ -2,6 +2,8 @@
 
 Pedido de 2026-12-21. Formato escolhido: **cada dupla é uma equipe**, e cada confronto entre duplas tem 2 partidas. Quem enfrenta quem **alterna a cada rodada**, decidido pelo sistema (ver Cruzamento). Cada jogador continua ligado ao **próprio cadastro** (`players`), e as partidas entram no histórico individual.
 
+Torneio de duplas é sempre **Absoluto**: sem categorias, sem classificação feminina e com um único grupo de emparceiramento. Não há classificação individual; a classificação é só das duplas (as partidas continuam no histórico de cada jogador).
+
 O modelo é pensado para equipes de N tabuleiros. A dupla é o caso `team_size = 2`, e a primeira entrega trava em 2.
 
 ## Conceitos
@@ -18,12 +20,12 @@ O modelo é pensado para equipes de N tabuleiros. A dupla é o caso `team_size =
 ## Modelo de dados (migration nova)
 
 - `tournaments.format` (`individual` | `team`, padrão `individual`), `team_size` (2) e `team_primary_score` (`match` | `board`).
-- `tournament_teams`: `id`, `tournament_id`, `pairing_group_id`, `category_id`, `name`, `initial_ranking`, `status` (mesmo enum da participação), `joined_at_round`, `slug`.
+- `tournament_teams`: `id`, `tournament_id`, `pairing_group_id`, `name`, `initial_ranking`, `status` (mesmo enum da participação), `joined_at_round`, `slug`.
 - `tournament_team_members`: `team_id`, `tournament_player_id` (único), `member_order` (1..N). Gatilho garante no máximo N membros e a mesma equipe e grupo da participação.
 - `team_matches`: `id`, `round_id`, `tournament_id`, `match_number`, `team_a_id`, `team_b_id` (nulo = bye da equipe), `crossed` (boolean, derivado da paridade da rodada e gravado para auditoria), `bye_kind`, `a_board_points`, `b_board_points`, `a_match_points`, `b_match_points`.
 - `pairings.team_match_id` e `pairings.team_board` (1..N). Partidas de torneio individual ficam com esses campos nulos e nada muda para elas.
 - `team_standings`: pontos de match, pontos de tabuleiro, vitórias, empates, derrotas, desempates e posição, por equipe (espelho de `standings`).
-- Inscrição: `team_registrations` (nome da dupla, categoria, quem enviou) e `tournament_registrations.team_registration_id` + `team_board`. As duas fichas da dupla são aprovadas ou recusadas juntas.
+- Inscrição: `team_registrations` (nome da dupla, quem enviou) e `tournament_registrations.team_registration_id` + `team_board`. As duas fichas da dupla são aprovadas ou recusadas juntas.
 
 RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas `ongoing`/`finished`, escrita só por quem gerencia o torneio. As RPCs existentes (`save_round_draft`, `publish_round`, `finish_round`, `return_round_to_draft`, `recalculate_standings`) ganham ramo de equipe em vez de RPCs paralelas, para não duplicar as regras de autorização.
 
@@ -42,7 +44,7 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
   - um membro ausente faz o tabuleiro dele perder por WO, e o outro joga normalmente;
   - a dupla inteira ausente perde o match por WO;
   - folga solicitada vale para a equipe.
-- **Mesas**: cada confronto ocupa 2 mesas físicas. Proposta: número de mesa = número do confronto, com a partida junto ("Mesa 3 · Partida 1"). A numeração contínua entre grupos (`board_offset`) e a atribuição de árbitro passam a valer por confronto.
+- **Mesas** (decidido: numeração corrida): cada confronto ocupa 2 mesas físicas seguidas. O confronto k fica nas mesas 2k−1 e 2k (confronto 1 nas mesas 1 e 2, confronto 2 nas 3 e 4). `pairings.board_number` guarda a mesa física, então a atribuição de árbitros, a TV e o lançamento de resultado continuam funcionando por mesa. A tela agrupa as duas ("Confronto 2 · mesas 3 e 4"). A numeração contínua entre grupos (`board_offset`) e a atribuição de árbitro passam a valer por confronto.
 
 ## Resultados e classificação
 
@@ -54,16 +56,15 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
   - Sonneborn-Berger de equipe (pontos de match do adversário × pontos de tabuleiro feitos contra ele);
   - Buchholz em pontos de match.
   - Ordem configurável, como já é hoje.
-- **Classificação individual** (opcional, para premiar o melhor jogador): pontos e porcentagem por jogador, com mínimo de partidas. Não existe classificação por tabuleiro, porque o cruzamento tira a hierarquia entre membro 1 e 2.
-- `standings` individual continua sendo gravado para cada jogador. Isso mantém histórico, perfil e relatório funcionando sem mudança.
+- `standings` individual continua sendo gravado para cada jogador, só para histórico, perfil e relatório. Não aparece como classificação do torneio.
 
 ## Telas
 
-- **Criação do torneio**: escolha "Individual" ou "Por equipes (duplas)", critério principal e valor do bye.
+- **Criação do torneio**: escolha "Individual" ou "Duplas". Em Duplas, somem as opções de categorias, classificação feminina e grupos de emparceiramento (fica só o Absoluto), e aparece o critério principal.
 - **Participantes**: lista por dupla (nome da dupla e os 2 jogadores). O organizador cria a dupla escolhendo 2 inscritos ou cadastrando direto. Trocar membro só antes da 1ª rodada publicada.
-- **Inscrição pública**: "Inscrever dupla" com nome e os 2 jogadores (fichas da conta ou outra pessoa) e categoria. Vagas contam duplas. Alunos do professor: montar duplas a partir da turma.
+- **Inscrição pública**: "Inscrever dupla" com nome e os 2 jogadores (fichas da conta ou outra pessoa). Vagas contam duplas. Alunos do professor: montar duplas a partir da turma.
 - **Rodadas e painel de resultados**: cartão por confronto com as 2 partidas (já mostrando quem enfrenta quem naquela rodada) e o placar do match.
-- **Classificação**: equipes por padrão, com a opção "Individual". Categorias valem para a equipe.
+- **Classificação**: só das duplas.
 - **TV**: lista de confrontos (nome das duplas, 2 linhas de partida, placar) e classificação de equipes.
 - **Pódio**: dupla com os 2 nomes e as 2 fotos (respeitando `player_photo_permissions`).
 - **Perfil e histórico do jogador**: a partida aparece normalmente, com a dupla e o parceiro como informação extra.
@@ -77,8 +78,8 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 1. **Base e todos contra todos**: migration, criação do torneio por equipes, duplas montadas pelo organizador, Berger, painel de resultados por confronto, `team_standings` e classificação de equipes. Já permite rodar um torneio de duplas pequeno.
 2. **Suíço de equipes**: equipe como jogador no TRF com `BBW/BBD`, bye e ausências, testes com fixtures da engine.
 3. **Inscrição pública de dupla**, alunos do professor, TV e pódio.
-4. **Classificação individual**, TRF com `013`, relatório.
-5. **N tabuleiros** (3, 4...) e reservas, se houver demanda.
+4. TRF com `013`, relatório.
+5. **N tabuleiros** (3, 4...), reservas, categorias e classificação individual, se houver demanda.
 
 ## Testes
 
@@ -86,10 +87,11 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 - Fixtures da engine com 6, 7 e 8 duplas por 5 rodadas, conferindo que não repete confronto.
 - E2E: criar torneio de duplas, montar 4 duplas, gerar, lançar e encerrar 3 rodadas, conferir a classificação.
 
-## Decisões em aberto
+## Decisões (2026-12-21)
 
-3. Numeração de mesa: por confronto ("Mesa 3 · Partida 1", sugerido) ou mesas físicas corridas (5 e 6)?
-4. Categoria da dupla: definida pelo organizador ou calculada pelos membros (por exemplo, idade do mais velho)?
-5. Precisa de classificação individual já na primeira entrega?
-
-Decidido: o cruzamento alterna sempre (ímpar direto, par cruzado), sem opção de ordem fixa; o critério principal é configurável (padrão pontos de match); a dupla de folga conta vitória (2 e 2).
+1. Cruzamento alterna sempre: rodadas ímpares diretas, pares cruzadas. Sem opção de ordem fixa.
+2. Critério principal configurável por torneio, padrão pontos de match.
+3. Dupla de folga conta vitória: 2 pontos de match e 2 de tabuleiro.
+4. Torneio de duplas é só Absoluto: sem categorias e um único grupo de emparceiramento.
+5. Mesas com numeração corrida (confronto k nas mesas 2k−1 e 2k).
+6. Sem classificação individual.
