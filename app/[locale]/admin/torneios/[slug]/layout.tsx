@@ -22,7 +22,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode, is_premium, classification_dimensions, tournament_type, rounds_count')
+    .select('id, name, mode, status, registration_end_date, registration_closes_by_date, pairing_mode, is_premium, classification_dimensions, tournament_type, rounds_count, format, team_size')
     .eq('slug', slug)
     .single();
 
@@ -73,7 +73,7 @@ export default async function AdminTournamentLayout({ children, params }: Props)
         rounds_count: g.rounds_count,
         players: active.filter((p) => p.pairing_group_id === g.id).length,
       })),
-      { tournament_type: tournament.tournament_type, rounds_count: tournament.rounds_count },
+      { tournament_type: tournament.tournament_type, rounds_count: tournament.rounds_count, format: tournament.format, team_size: tournament.team_size },
     );
   }
 

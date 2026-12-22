@@ -1,7 +1,8 @@
 // Rodada de torneio de duplas (docs/plano-torneio-duplas.md).
 //
-// O emparceiramento escolhe quais duplas se enfrentam (fase 1: tabela de
-// Berger sobre as duplas). Aqui cada confronto vira 2 partidas individuais:
+// O emparceiramento escolhe quais duplas se enfrentam (todos contra todos:
+// tabela de Berger; suíço: bbpPairings com cada dupla como um jogador, ver
+// lib/teams/swiss.ts). Aqui cada confronto vira 2 partidas individuais:
 // rodadas ímpares são diretas (A1×B1, A2×B2) e pares são cruzadas (A1×B2,
 // A2×B1), igual para todos os confrontos da rodada. Cada dupla tem uma partida
 // de brancas e uma de pretas; entre os dois arranjos possíveis, fica o que
@@ -87,32 +88,27 @@ export function matchGames(
   return [{ white: g1[0], black: g1[1] }, { white: g2[1], black: g2[0] }];
 }
 
-/** Rodada `round` de um todos contra todos entre duplas. */
-export function buildTeamRoundRobinRound(
-  teams: readonly TeamSeed[],
+/**
+ * Monta a rodada a partir dos confrontos já decididos, na ordem das mesas.
+ * `white` é a dupla que o emparceiramento pôs de brancas: o membro dela fica
+ * de brancas na mesa de número menor (2k−1). Quem não tem adversário folga.
+ */
+export function assembleTeamRound(
+  pairs: ReadonlyArray<{ white: TeamSeed; black: TeamSeed | null }>,
   round: number,
   history: ReadonlyMap<string, readonly Color[]>,
 ): TeamRound {
-  if (teams.length < 2) throw new Error('São necessárias pelo menos 2 duplas.');
-  const ordered = [...teams].sort((x, y) => x.startno - y.startno);
-  const n = ordered.length % 2 === 0 ? ordered.length : ordered.length + 1;
-  const bySlot = (slot: number) => ordered[slot - 1]; // slot n com campo ímpar = fantasma
   const crossed = isCrossedRound(round);
-
   const pairings: TeamPairingPayload[] = [];
   const matches: TeamMatchPayload[] = [];
   let matchNumber = 0;
   const byes: TeamSeed[] = [];
 
-  for (const pair of bergerRoundPairs(n, round)) {
-    const white = bySlot(pair.white);
-    const black = bySlot(pair.black);
-    if (!white || !black) {
-      byes.push((white ?? black)!);
-      continue;
-    }
+  for (const { white, black } of pairs) {
+    if (!black) { byes.push(white); continue; }
     matchNumber += 1;
-    const games = matchGames(white.members, black.members, crossed, history);
+    const raw = matchGames(white.members, black.members, crossed, history);
+    const games = white.members.includes(raw[0].white) ? raw : [raw[1], raw[0]];
     const boardBase = 2 * matchNumber - 1;
     games.forEach((g, i) => {
       pairings.push({ board: boardBase + i, white_tp: g.white, black_tp: g.black, bye_kind: null, points_w: null, points_b: null });
@@ -142,6 +138,26 @@ export function buildTeamRoundRobinRound(
   }
 
   return { pairings, matches };
+}
+
+/** Rodada `round` de um todos contra todos entre duplas. */
+export function buildTeamRoundRobinRound(
+  teams: readonly TeamSeed[],
+  round: number,
+  history: ReadonlyMap<string, readonly Color[]>,
+): TeamRound {
+  if (teams.length < 2) throw new Error('São necessárias pelo menos 2 duplas.');
+  const ordered = [...teams].sort((x, y) => x.startno - y.startno);
+  const n = ordered.length % 2 === 0 ? ordered.length : ordered.length + 1;
+  const bySlot = (slot: number) => ordered[slot - 1]; // slot n com campo ímpar = fantasma
+  const pairs = bergerRoundPairs(n, round).map((pair) => {
+    const white = bySlot(pair.white);
+    const black = bySlot(pair.black);
+    return white && black ? { white, black } : { white: (white ?? black)!, black: null };
+  });
+  // Folgas por último (mesmas mesas da fase 1).
+  pairs.sort((x, y) => Number(x.black === null) - Number(y.black === null));
+  return assembleTeamRound(pairs, round, history);
 }
 
 /** Histórico de cores por participação, a partir das partidas das rodadas anteriores. */

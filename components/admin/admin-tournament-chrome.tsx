@@ -238,7 +238,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
     try {
       const supabase = createClient();
       const [{ data: t }, { data: groups }, { data: tps }] = await Promise.all([
-        supabase.from('tournaments').select('tournament_type, rounds_count').eq('id', id).single(),
+        supabase.from('tournaments').select('tournament_type, rounds_count, format, team_size').eq('id', id).single(),
         supabase.from('pairing_groups').select('id, name, pairing_system, rounds_count').eq('tournament_id', id),
         supabase.from('tournament_players').select('pairing_group_id, status').eq('tournament_id', id),
       ]);
@@ -251,7 +251,7 @@ export function AdminTournamentChrome({ id, slug, name, mode, status, registrati
           rounds_count: g.rounds_count,
           players: active.filter((p) => p.pairing_group_id === g.id).length,
         })),
-        { tournament_type: t.tournament_type, rounds_count: t.rounds_count },
+        { tournament_type: t.tournament_type, rounds_count: t.rounds_count, format: t.format, team_size: t.team_size },
       ));
     } catch {
       // Sem conferir de novo, fica o aviso do servidor: só avisa, nunca bloqueia.

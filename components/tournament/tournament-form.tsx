@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -181,7 +181,7 @@ interface Props {
    * público), que ficam sempre no fim. A criação põe a Classificação aqui.
    */
   children?: React.ReactNode;
-  /** Torneio de duplas (fase 1): o sistema é sempre todos contra todos entre as duplas. */
+  /** Torneio de duplas: o sistema vale para as duplas (quem enfrenta quem são as duplas). */
   teamMode?: boolean;
 }
 
@@ -233,10 +233,6 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
     },
   });
 
-  // Duplas: o sistema fica fixo em todos contra todos (o seletor fica escondido).
-  useEffect(() => {
-    if (teamMode) setValue('tournament_type', 'round_robin');
-  }, [teamMode, setValue]);
 
   const isFree = watch('is_free');
   // Interruptor global: com o pagamento online desligado, o formulário mostra só o fluxo manual.
@@ -416,19 +412,10 @@ export function TournamentForm({ defaultValues, onSubmit, loading, submitLabel =
       <div className="card p-5 space-y-4" data-tour="formato">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">Formato e datas</h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className={teamMode ? 'hidden' : undefined}>
-            <Select label="Sistema *" {...register('tournament_type')}>
-              <option value="swiss">Suíço</option>
-              <option value="round_robin">Todos contra todos</option>
-            </Select>
-          </div>
-          {teamMode && (
-            <div className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Sistema</span>
-              <p className="text-sm text-gray-900 dark:text-gray-100">Todos contra todos entre as duplas</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">O número de rodadas sai do número de duplas.</p>
-            </div>
-          )}
+          <Select label="Sistema *" {...register('tournament_type')}>
+            <option value="swiss">{teamMode ? 'Suíço entre as duplas' : 'Suíço'}</option>
+            <option value="round_robin">{teamMode ? 'Todos contra todos entre as duplas' : 'Todos contra todos'}</option>
+          </Select>
           <Input
             label="Número de rodadas *"
             type="number"

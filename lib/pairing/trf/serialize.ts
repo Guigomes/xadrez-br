@@ -37,6 +37,11 @@ export interface TrfState {
   players: TrfPlayer[];
   games: TrfGame[];          // histórico das rodadas < targetRound
   requestedByeTpIds: Set<string>; // byes solicitados para targetRound
+  /**
+   * Pontuação diferente de 1/½/0 (linhas BBW/BBD/BBU do bbpPairings). Usada no
+   * suíço de duplas, em que cada dupla é um jogador e o confronto vale 2/1/0.
+   */
+  pointSystem?: { win: number; draw: number; pairingBye: number };
 }
 
 function put(line: string[], start: number, end: number, text: string, align: 'left' | 'right') {
@@ -132,6 +137,10 @@ export function serializeForPairing(state: TrfState): string {
     `XXR ${state.roundsTotal}`,
     `XXC ${state.initialColor}`,
   ];
+  if (state.pointSystem) {
+    const v = (n: number) => n.toFixed(1).padStart(4);
+    lines.push(`BBW ${v(state.pointSystem.win)}`, `BBD ${v(state.pointSystem.draw)}`, `BBU ${v(state.pointSystem.pairingBye)}`);
+  }
 
   for (const p of sorted) {
     const cells = cellsForPlayer(p, state, startnoByTp);
