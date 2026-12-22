@@ -22,6 +22,7 @@ const DISPLAY_HELP: Record<TvDisplayMode, string> = {
   alternate: 'Mostra as mesas da rodada e depois a classificação, sem parar. Bom para a maioria dos torneios.',
   round: 'Só as mesas da rodada em andamento: ajuda o enxadrista a achar a mesa dele.',
   standings: 'Só a classificação: bom para uma segunda TV, ao lado de outra que mostra as mesas.',
+  split: 'Mesas e classificação ao mesmo tempo, em duas colunas que rolam sozinhas. Melhor numa TV grande.',
 };
 
 type Draft = { display: TvDisplayMode; groups: string; screenSeconds: string; rowsPerMinute: string; edgePauseSeconds: string };
