@@ -47,7 +47,7 @@ export function TeamStandingsView({ tournamentId, slug, primary, finished = fals
           <p className="font-semibold text-gray-900 dark:text-gray-100">🏆 Classificação final</p>
           {slug && (
             <Link href={`/torneios/${slug}/painel?exibir=podio`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600">
-              Apresentar pódio na TV
+              Apresentar pódio
             </Link>
           )}
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">Todas as rodadas foram encerradas — este é o resultado definitivo.</p>

@@ -2,7 +2,7 @@
 
 ## Entrega local
 
-- A classificação final ganha **Apresentar pódio na TV**, abrindo `/torneios/<slug>/painel?exibir=podio`.
+- A classificação final ganha **Apresentar pódio**, abrindo `/torneios/<slug>/painel?exibir=podio`.
 - A TV oferece **Pódio · premiação** apenas quando o status armazenado do torneio é `finished`. Não usa a inferência cosmética de encerramento nem a mera existência de resultados. Torneios não listados continuam acessíveis por link, como definido pelo produto.
 - O modo de premiação usa uma tela mais livre, sem o grande cabeçalho/QR da chamada, com nome do torneio e seu logo autorizado quando houver. A conexão ao vivo permanece montada; não interfere na alternância/rolagem dos outros três modos nem desmonta suas mesas.
 - Selecionar Absoluto, categoria ou Feminino (se configurado), sempre dentro do grupo de emparceiramento. Nunca comparar posições 1 de grupos distintos como se houvesse um ranking global. O recorte replica `StandingsView`: absoluto desativado só reaparece como fallback quando não há categorias. A fonte é `get_tournament_standings`; nenhum resultado ou desempate é recalculado pelo navegador.

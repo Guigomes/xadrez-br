@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { animateTvVictory, newTvWinner, type TvResultSnapshot } from '../tv-victory';
+import { animateTvDraw, animateTvVictory, newTvResult, newTvWinner, type TvResultSnapshot } from '../tv-victory';
 
 const snapshot = (patch: Partial<TvResultSnapshot> = {}): TvResultSnapshot => ({
   pairing_id: 'mesa-7', white_tp_id: 'white', black_tp_id: 'black', is_bye: false, result: '*', ...patch,
@@ -75,5 +75,40 @@ describe('TV victory animation lifecycle', () => {
     t.name.animate.mockImplementation(() => { throw new Error('Unsupported animation'); });
     expect(() => animateTvVictory(t.root, 'white', false)).not.toThrow();
     expect(t.trophyAnimation.cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TV draw detection and animation', () => {
+  it('reacts to a newly confirmed draw, but not on refresh or for double forfeit', () => {
+    expect(newTvResult(snapshot(), snapshot({ result: '1/2-1/2' }))).toBe('draw');
+    expect(newTvResult(snapshot({ result: '1-0' }), snapshot({ result: '1/2-1/2' }))).toBe('draw');
+    const row = snapshot({ result: '1/2-1/2' });
+    expect(newTvResult(row, { ...row })).toBeNull();
+    expect(newTvResult(snapshot(), snapshot({ result: 'double_forfeit' }))).toBeNull();
+    expect(newTvResult(snapshot(), snapshot({ is_bye: true, result: '1/2-1/2' }))).toBeNull();
+    expect(newTvResult(snapshot(), snapshot({ white_tp_id: 'other', result: '1/2-1/2' }))).toBeNull();
+  });
+  it('keeps reporting winners like newTvWinner', () => {
+    expect(newTvResult(snapshot(), snapshot({ result: '0-1' }))).toBe('black');
+    expect(newTvResult(snapshot(), snapshot({ result: 'forfeit_white' }))).toBe('black');
+  });
+  it('animates the handshake badge, both names and the draw glow; reduced motion does nothing', () => {
+    const anim = () => ({ cancel: vi.fn() });
+    const badge = { animate: vi.fn(anim) };
+    const glow = { animate: vi.fn(anim) };
+    const names = [{ animate: vi.fn(anim) }, { animate: vi.fn(anim) }];
+    const root = {
+      querySelector: vi.fn((selector: string) => selector.includes('draw-glow') ? glow : badge),
+      querySelectorAll: vi.fn(() => names),
+    } as unknown as HTMLElement;
+    const stop = animateTvDraw(root, false);
+    expect(badge.animate).toHaveBeenCalledTimes(1);
+    expect(glow.animate).toHaveBeenCalledTimes(1);
+    expect(names[0].animate).toHaveBeenCalledTimes(1);
+    expect(names[1].animate).toHaveBeenCalledTimes(1);
+    expect(() => stop()).not.toThrow();
+    const quiet = { querySelector: vi.fn(), querySelectorAll: vi.fn() } as unknown as HTMLElement;
+    animateTvDraw(quiet, true);
+    expect((quiet.querySelector as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
   });
 });

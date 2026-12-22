@@ -47,7 +47,7 @@ export function RoundFinishNotice({ slug, tournamentId, roundId, selectedGroupId
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" className="min-h-11" onClick={() => setCelebrationClosed(true)}>Ver classificação final</Button>
           <a href={`/torneios/${slug}/painel?exibir=podio`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-300 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-700 dark:text-brand-300 dark:hover:bg-brand-950">
-            Apresentar pódio na TV
+            Apresentar pódio
           </a>
           <Link href={reportHref} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
             Abrir o Relatório

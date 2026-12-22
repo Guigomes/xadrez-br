@@ -7,7 +7,7 @@ import { formatScore, winnerSide } from '@/lib/utils/chess';
 import { WhitePawn, BlackPawn } from './piece-icons';
 import { PlayerScoreSummary } from './player-score-summary';
 import type { RoundPairingRow } from '@/types/database';
-import { animateTvVictory, newTvWinner, type TvResultSnapshot } from '@/lib/tournament/tv-victory';
+import { animateTvDraw, animateTvVictory, newTvResult, type TvResultSnapshot } from '@/lib/tournament/tv-victory';
 import { TvVictoryContext } from './tv-victory-context';
 
 export function TvPairingCard({ pairing, locale }: { pairing: RoundPairingRow; locale: string }) {
@@ -17,11 +17,12 @@ export function TvPairingCard({ pairing, locale }: { pairing: RoundPairingRow; l
   const { pairing_id, white_tp_id, black_tp_id, result, is_bye } = pairing;
   useEffect(() => {
     const next = { pairing_id, white_tp_id, black_tp_id, result, is_bye };
-    const winner = newTvWinner(previous.current, next);
+    const outcome = newTvResult(previous.current, next);
     previous.current = next;
     const element = card.current;
-    if (!winner || !element) return;
-    return announce(element, () => animateTvVictory(element, winner, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
+    if (!outcome || !element) return;
+    const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    return announce(element, () => outcome === 'draw' ? animateTvDraw(element, reduced()) : animateTvVictory(element, outcome, reduced()));
     // announce é estável; trocar o provedor não deve repetir a animação.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairing_id, white_tp_id, black_tp_id, result, is_bye]);
@@ -29,10 +30,12 @@ export function TvPairingCard({ pairing, locale }: { pairing: RoundPairingRow; l
   const bye = pairing.is_bye;
   const pending = pairing.result === '*';
   const wo = ['forfeit_white', 'forfeit_black', 'double_forfeit'].includes(pairing.result);
+  const draw = !bye && pairing.result === '1/2-1/2';
   const points = (value: number | null) => value === 0.5 ? '½' : value === null ? '?' : formatScore(value);
   return (
     <article ref={card} role="listitem" data-tv-pairing-row className="relative isolate grid min-h-14 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 bg-white px-3 py-1 text-gray-900 odd:bg-brand-50/60 sm:px-4">
       <div aria-hidden="true" data-tv-victory-glow className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-100 via-amber-50 to-transparent opacity-0 ring-2 ring-inset ring-amber-300" />
+      <div aria-hidden="true" data-tv-draw-glow className="pointer-events-none absolute inset-0 bg-gradient-to-r from-sky-100 via-sky-50 to-transparent opacity-0 ring-2 ring-inset ring-sky-300" />
       <div className="relative text-center">
         <span className="sr-only">Mesa</span>
         <p className="text-2xl font-black leading-none tabular-nums text-brand-700">{pairing.board_number ?? '—'}</p>
@@ -50,7 +53,11 @@ export function TvPairingCard({ pairing, locale }: { pairing: RoundPairingRow; l
               <p className={`whitespace-nowrap text-xl font-black tabular-nums ${pending ? 'text-brand-400' : 'text-brand-800'}`}>
                 {pending ? '×' : `${points(pairing.white_points)} – ${points(pairing.black_points)}`}
               </p>
-              <p className="text-xs font-semibold text-gray-500">{pending ? 'Em andamento' : wo ? 'W.O.' : 'Finalizada'}</p>
+              <p className="text-xs font-semibold text-gray-500">
+                {pending ? 'Em andamento' : wo ? 'W.O.' : draw ? (
+                  <><span data-tv-draw aria-hidden="true" className="mr-1 inline-block origin-bottom text-sm leading-none">🤝</span>Empate</>
+                ) : 'Finalizada'}
+              </p>
             </div>
             <PlayerName side="black" title={localizedTitle(pairing.black_title ?? null, locale)} name={playerDisplayName(pairing.black_name, pairing.black_fide_name, locale)} rating={pairing.black_rating} fideRating={pairing.black_fide_rating} score={pairing.black_score} winner={winnerSide(pairing.result, 'black') === 'winner'} />
           </>
