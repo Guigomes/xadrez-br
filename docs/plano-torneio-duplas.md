@@ -13,7 +13,7 @@ O modelo é pensado para equipes de N tabuleiros. A dupla é o caso `team_size =
 - **Pontuação**:
   - **pontos de tabuleiro** são a soma das partidas (0 a 2 por confronto);
   - **pontos de match**: vitória 2, empate 1, derrota 0. O match é vencido por quem fez mais pontos de tabuleiro (2–0 ou 1,5–0,5); 1–1 é empate.
-- **Critério principal**: pontos de match (padrão FIDE para equipes) ou pontos de tabuleiro, configurável por torneio.
+- **Critério principal** (decidido: configurável por torneio, padrão pontos de match): pontos de match (padrão FIDE para equipes) ou pontos de tabuleiro. O outro vira o primeiro desempate. Pode mudar até a 1ª rodada publicada; depois disso, mudar exige recalcular e não altera emparceiramentos já feitos.
 
 ## Modelo de dados (migration nova)
 
@@ -32,6 +32,7 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
 - **Todos contra todos**: Berger sobre as equipes (`lib/pairing/berger.ts` já funciona com qualquer lista semeada). É o caminho mais simples e entra primeiro.
 - **Suíço**: a engine (bbpPairings, Dutch) recebe cada **equipe como um jogador do TRF**:
   - pontuação em pontos de match, com os códigos de sistema de pontos do TRF(bx) (`BBW 2.0`, `BBD 1.0`, `BBL 0.0`);
+  - com pontos de tabuleiro como critério principal, a pontuação da equipe no TRF passa a ser fracionada (0, ½, 1, 1½, 2 por confronto), que não cabe nos códigos de resultado vitória/empate/derrota. Antes de implementar, testar se o bbpPairings aceita a pontuação declarada na linha `001`; se não aceitar, o suíço agrupa por pontos de match e só a classificação usa pontos de tabuleiro (avisar isso na tela de configuração).
   - rating da equipe = média dos membros;
   - histórico = confrontos anteriores.
   - A engine evita repetir confronto. A cor que ela dá à equipe é ignorada: as cores das partidas saem da regra de Cores acima.
@@ -87,7 +88,6 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 
 ## Decisões em aberto
 
-1. Critério principal padrão: pontos de match (sugerido) ou de tabuleiro?
 2. Valor do bye da equipe: vitória (2 pontos de match, 2 de tabuleiro), empate, ou configurável com qual padrão?
 3. Numeração de mesa: por confronto ("Mesa 3 · Partida 1", sugerido) ou mesas físicas corridas (5 e 6)?
 4. Categoria da dupla: definida pelo organizador ou calculada pelos membros (por exemplo, idade do mais velho)?
