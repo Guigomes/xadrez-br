@@ -67,7 +67,7 @@ describe('TV score cards', () => {
     const $ = render({ result, white_points, black_points });
     expect($('[aria-label="Resultado"]').text()).toContain(score);
     expect($('[aria-label="Vencedor"]')).toHaveLength(winners);
-    expect($('[aria-label="Resultado"]').text()).toContain(result.includes('forfeit') ? 'W.O.' : 'Finalizada');
+    expect($('[aria-label="Resultado"]').text()).toContain(result.includes('forfeit') ? 'W.O.' : result === '1/2-1/2' ? 'Empate' : 'Finalizada');
   });
 
   it.each([0, 0.5, 1])('shows a bye with its actual %s points, not a fake opponent/victory', (points) => {

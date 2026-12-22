@@ -78,7 +78,7 @@ export default function AdminTournamentOverviewPage({ params }: Props) {
             {tournament.status === 'finished' && (
               <a href={`/torneios/${slug}/painel?exibir=podio`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700">
-                <span aria-hidden="true">🏆</span> Apresentar pódio na TV
+                <span aria-hidden="true">🏆</span> Apresentar pódio
               </a>
             )}
             <Link

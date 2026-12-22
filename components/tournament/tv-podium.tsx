@@ -82,7 +82,7 @@ function PodiumCeremony({ option, slug, locale }: { option: PodiumOption; slug: 
             <div key={position} className={`${styles.place} ${styles[`place${position}`]}`}>
               <div className={styles.winnerSpace}>
                 <div className={`${styles.winner} ${visible ? animated ? styles.revealed : '' : styles.waiting}`} aria-hidden={!visible}>
-                  {position === 1 && <span className={styles.trophy} aria-hidden="true">🏆</span>}
+                  {position === 1 && !player.members && <span className={styles.trophy} aria-hidden="true">🏆</span>}
                   {player.members ? (
                     // Duplas: os dois membros lado a lado, cada um com a própria foto.
                     <>
@@ -91,6 +91,7 @@ function PodiumCeremony({ option, slug, locale }: { option: PodiumOption; slug: 
                           const memberName = playerDisplayName(member.name, member.fideName, locale);
                           return (
                             <div key={member.playerId} className={styles.pairMember}>
+                              {position === 1 && <span className={styles.memberTrophy} aria-hidden="true">🏆</span>}
                               <PodiumPortrait photoKey={member.playerId} src={podiumPhotoUrl(slug, option.id, member.playerId)} name={memberName} />
                               <p className={styles.memberName}>{member.title && <span className="mr-1 font-semibold text-amber-200">{localizedTitle(member.title, locale)}</span>}{memberName}</p>
                             </div>
