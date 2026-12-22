@@ -169,7 +169,7 @@ export default function NewTournamentPage() {
             question="O torneio é em duplas?"
             on={teamOn}
             onToggle={() => setTeamOn((v) => !v)}
-            hint={<>Cada confronto entre duplas tem 2 partidas. Nas rodadas ímpares joga membro 1 contra membro 1; nas pares, cruzado. Suíço ou todos contra todos entre as duplas, sem categorias.</>}
+            hint={<>Cada confronto entre duplas tem 2 partidas: o enxadrista 1 de uma dupla enfrenta o 1 da outra, e o 2 enfrenta o 2. Suíço ou todos contra todos entre as duplas, sem categorias.</>}
           >
             <Select label="Classificação das duplas por" value={teamPrimary} onChange={(e) => setTeamPrimary(e.target.value as 'match' | 'board')}>
               <option value="match">Pontos de confronto (vitória 2, empate 1)</option>

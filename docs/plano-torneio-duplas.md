@@ -10,7 +10,7 @@ O modelo é pensado para equipes de N tabuleiros. A dupla é o caso `team_size =
 
 - **Equipe** (`tournament_teams`): nome, grupo de emparceiramento, ranking inicial e status. Tem 2 membros, cada um uma participação (`tournament_players`), com uma ordem de cadastro (1 e 2) usada só para montar o cruzamento.
 - **Confronto** (`team_matches`): equipe A x equipe B numa rodada. Gera 2 partidas em `pairings`, uma por tabuleiro.
-- **Cruzamento** (sempre ligado, decisão de 2026-12-21): rodadas ímpares são diretas (A1×B1 e A2×B2) e rodadas pares são cruzadas (A1×B2 e A2×B1). Como a regra vale para todos os confrontos da rodada, todas as duplas cruzam nas mesmas rodadas, e cada jogador enfrenta tanto o membro 1 quanto o membro 2 das outras duplas em quantidades iguais (±1). A dupla não escolhe nada, o que evita escalação estratégica. Não é o padrão FIDE para equipes (ordem fixa); registrar isso no regulamento do torneio.
+- **Ordem fixa** (decisão de 2026-12-22, substitui o cruzamento alternado de 2026-12-21): o membro 1 de uma dupla só enfrenta o membro 1 das outras duplas, e o 2 o 2, em todas as rodadas (padrão FIDE para equipes). A ordem é a escolhida ao montar a dupla (Enxadrista 1 e 2); para trocar antes da 1ª rodada, desfaça e monte de novo. Cores: na mesa do membro 1 (2k−1), o membro 1 da dupla que o emparceiramento pôs de brancas fica de brancas; na mesa do membro 2 (2k), a outra dupla. As cores do membro 1 seguem as da dupla e as do membro 2 são o oposto.
 - **Cores**: em cada confronto, cada dupla tem uma partida de brancas e uma de pretas. Entre os dois arranjos possíveis, o sistema escolhe o que melhor alterna as cores de cada jogador em relação às rodadas anteriores (o mesmo critério da alternância individual).
 - **Pontuação**:
   - **pontos de tabuleiro** são a soma das partidas (0 a 2 por confronto);
@@ -38,7 +38,7 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
   - ordem das equipes para o motor = ranking inicial (média de rating, `seed_tournament_teams`), renumerado 1..n;
   - histórico = confrontos anteriores; a equipe "de brancas" para o motor é a que tem o branco na mesa de número menor do confronto (sempre a `team_a`).
   - A engine evita repetir confronto e folga. A cor que ela dá à equipe é só um rótulo: cada equipe joga uma partida de brancas e uma de pretas, e quem de cada equipe fica de brancas sai do histórico de cada jogador (regra de Cores acima).
-  - Limitação (implementado em 2026-12-22): nas rodadas cruzadas a preferência de cor de cada jogador não cabe no modelo do motor (os dois membros 1 têm a mesma cor), então três cores iguais seguidas podem acontecer; o equilíbrio de brancas e pretas de cada jogador fica em até 2. Com rodadas demais (por exemplo 6 duplas em 4 rodadas) pode não existir emparceiramento sem repetir confronto; o aviso de rodadas ao iniciar conta duplas.
+  - Com a ordem fixa, o equilíbrio de cores que o motor faz para a dupla vale para cada jogador (a limitação das rodadas cruzadas deixou de existir). Com rodadas demais (por exemplo 6 duplas em 4 rodadas) pode não existir emparceiramento sem repetir confronto; o aviso de rodadas ao iniciar conta duplas.
   - Código: `lib/teams/swiss.ts` (estado TRF das equipes) e `lib/teams/service.ts` (motor e montagem da rodada).
   - É a mesma abordagem simplificada que programas de arbitragem usam para suíço de equipes. As regras específicas de cor da FIDE para equipes (C.04.6) ficam fora da primeira versão; documentar isso no regulamento.
 - **Bye da equipe** (número ímpar; decidido em 2026-12-21): conta como **vitória**, 2 pontos de match e 2 de tabuleiro (cada jogador recebe o bye de 1 ponto na própria partida, como no suíço individual). No suíço, a escolha de quem fica de folga segue a engine (nunca a mesma equipe duas vezes).
@@ -91,7 +91,7 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 
 ## Decisões (2026-12-21)
 
-1. Cruzamento alterna sempre: rodadas ímpares diretas, pares cruzadas. Sem opção de ordem fixa.
+1. Ordem fixa: membro 1 contra membro 1 e 2 contra 2, sempre (mudou em 2026-12-22; antes alternava direto e cruzado).
 2. Critério principal configurável por torneio, padrão pontos de match.
 3. Dupla de folga conta vitória: 2 pontos de match e 2 de tabuleiro.
 4. Torneio de duplas é só Absoluto: sem categorias e um único grupo de emparceiramento.
