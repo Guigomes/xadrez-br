@@ -22,12 +22,12 @@ export default async function AdminStandingsPage({ params, searchParams }: Props
   // vez de esperar o useTournament resolver primeiro (waterfall no cliente).
   const supabase = await createClient();
   const { data: tournament } = await supabase
-    .from('tournaments').select('id').eq('slug', slug).single();
+    .from('tournaments').select('id, format').eq('slug', slug).single();
 
   return (
     <div>
       {encerrada && tournament && <RoundFinishNotice slug={slug} tournamentId={tournament.id} roundId={encerrada} selectedGroupId={group} />}
-      <StandingsView slug={slug} showExport tournamentId={tournament?.id} waitForInitialRefresh={!!encerrada} />
+      <StandingsView slug={slug} showExport tournamentId={tournament?.id} format={tournament?.format} waitForInitialRefresh={!!encerrada} />
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={`/torneios/${slug}/classificacao/imprimir`}

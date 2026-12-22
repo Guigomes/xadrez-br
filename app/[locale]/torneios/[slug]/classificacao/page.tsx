@@ -22,5 +22,5 @@ export default async function StandingsPage({ params }: Props) {
   if (!data) notFound();
   await redirectManagerToAdmin(slug, data.tournament.id, '/classificacao');
 
-  return <StandingsView slug={slug} tournamentId={data.tournament.id} finished={data.effectiveStatus === 'finished'} />;
+  return <StandingsView slug={slug} tournamentId={data.tournament.id} finished={data.effectiveStatus === 'finished'} format={data.tournament.format} />;
 }

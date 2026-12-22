@@ -14,6 +14,7 @@ import {
 } from '@/lib/constants/classification-presets';
 import { PageSpinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { slugify } from '@/lib/utils/chess';
 import { resolveStartDate } from '@/lib/tournament/display';
 import type { TournamentFormValues } from '@/types/database';
@@ -41,6 +42,9 @@ export default function NewTournamentPage() {
   // ninguém pedir) e o caso comum — o organizador só desmarca se as faixas
   // forem a premiação inteira.
   const [absoluteOn, setAbsoluteOn] = useState(true);
+  // Duplas (docs/plano-torneio-duplas.md): sempre Absoluto, sem classificação separada.
+  const [teamOn, setTeamOn] = useState(false);
+  const [teamPrimary, setTeamPrimary] = useState<'match' | 'board'>('match');
   const [ageBands, setAgeBands] = useState<AgePreset[]>([]);
   const [ratingBands, setRatingBands] = useState<RatingPreset[]>([]);
   const [customAge, setCustomAge] = useState({ name: '', min: '', max: '' });
@@ -109,11 +113,16 @@ export default function NewTournamentPage() {
       // organizador (torneios importados só existem via painel de dev).
       const { data: tournament, error: err } = await supabase
         .from('tournaments')
-        .insert({ ...values, ...dates, mode: 'native', slug, created_by: user.id })
+        .insert({
+          ...values, ...dates, mode: 'native', slug, created_by: user.id,
+          ...(teamOn ? { format: 'team', team_primary_score: teamPrimary, tournament_type: 'round_robin' } : {}),
+        })
         .select('id').single();
       if (err) throw err;
 
-      await applyClassificationDraft(tournament.id, { ageOn, ratingOn, femaleOn, absoluteOn, ageBands, ratingBands });
+      await applyClassificationDraft(tournament.id, teamOn
+        ? { ageOn: false, ratingOn: false, femaleOn: false, absoluteOn: true, ageBands: [], ratingBands: [] }
+        : { ageOn, ratingOn, femaleOn, absoluteOn, ageBands, ratingBands });
 
       // Direto pra aba Emparceiramento — é a única decisão que falta antes
       // de poder publicar (?criado=1 aciona o popup de aviso lá, ver
@@ -121,8 +130,9 @@ export default function NewTournamentPage() {
       // só ia notar a pendência ao tentar publicar e ver o botão travado.
       // Sem classificação separada não há emparceiramento a decidir (a aba nem aparece):
       // o torneio já nasce com o grupo Absoluto e vai para a visão geral.
-      const separated = ageOn || ratingOn || femaleOn;
-      router.push(separated ? `/admin/torneios/${slug}/emparceiramento?criado=1` : `/admin/torneios/${slug}`);
+      const separated = !teamOn && (ageOn || ratingOn || femaleOn);
+      router.push(teamOn ? `/admin/torneios/${slug}/jogadores`
+        : separated ? `/admin/torneios/${slug}/emparceiramento?criado=1` : `/admin/torneios/${slug}`);
     } catch (err: any) {
       // 23505 = chave duplicada: o slug é nome + data de início (ou de criação), então repetir os dois colide.
       setError(
@@ -153,8 +163,26 @@ export default function NewTournamentPage() {
         </p>
       )}
 
-      <TournamentForm onSubmit={handleSubmit} loading={loading} formId={FORM_ID}>
+      <TournamentForm onSubmit={handleSubmit} loading={loading} formId={FORM_ID} teamMode={teamOn}>
+        <section className="card p-5 space-y-3">
+          <DimensionQuestion
+            question="O torneio é em duplas?"
+            on={teamOn}
+            onToggle={() => setTeamOn((v) => !v)}
+            hint={<>Cada dupla enfrenta as outras em 2 partidas. Nas rodadas ímpares joga membro 1 contra membro 1; nas pares, cruzado. Todos contra todos, sem categorias.</>}
+          >
+            <Select label="Classificação das duplas por" value={teamPrimary} onChange={(e) => setTeamPrimary(e.target.value as 'match' | 'board')}>
+              <option value="match">Pontos de confronto (vitória 2, empate 1)</option>
+              <option value="board">Pontos de partida (soma das 2 partidas)</option>
+            </Select>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              O outro critério vira o primeiro desempate. A dupla que folga ganha o confronto (2 × 0).
+              Depois de criar, monte as duplas em Participantes.
+            </p>
+          </DimensionQuestion>
+        </section>
         {/* Classificação antes das opções finais do formulário (ID obrigatório, por cidade, por país, público). */}
+        {!teamOn && (
         <div className="space-y-4 pt-3">
         <div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Classificação</h2>
@@ -267,6 +295,7 @@ export default function NewTournamentPage() {
           )}
         </section>
         </div>
+        )}
       </TournamentForm>
 
       <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800" data-tour="criar">

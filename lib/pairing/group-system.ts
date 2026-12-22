@@ -18,6 +18,9 @@ export interface TournamentSettings {
   tournament_type: TournamentType | string;
   rounds_count: number;
   tiebreak_order?: TiebreakKey[] | string[] | null;
+  /** Duplas: quem entra no rodízio são as equipes, não os enxadristas. */
+  format?: 'individual' | 'team' | string | null;
+  team_size?: number | null;
 }
 
 export const GROUP_SYSTEM_LABEL: Record<GroupSystem, string> = {
@@ -38,8 +41,9 @@ export function groupSystem(group: GroupSettings | null | undefined, t: Tourname
  * quando ele é conhecido (n-1 par, n ímpar); a geração grava esse número no grupo.
  */
 export function groupRounds(group: GroupSettings | null | undefined, t: TournamentSettings, playerCount?: number): number {
-  if (groupSystem(group, t) === 'round_robin' && playerCount && playerCount >= 2) {
-    return roundRobinTotalRounds(playerCount);
+  const units = t.format === 'team' && playerCount ? Math.floor(playerCount / (t.team_size || 2)) : playerCount;
+  if (groupSystem(group, t) === 'round_robin' && units && units >= 2) {
+    return roundRobinTotalRounds(units);
   }
   return group?.rounds_count ?? t.rounds_count;
 }

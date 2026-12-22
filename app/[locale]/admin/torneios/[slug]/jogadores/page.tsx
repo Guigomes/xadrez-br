@@ -13,6 +13,8 @@ import { useOrganizerSubscription, useUpgradeTournamentPremium } from '@/lib/hoo
 import { OrganizerSubscriptionNotice } from '@/components/admin/organizer-subscription-notice';
 import { formatScore, compareGroupNames, tournamentRating } from '@/lib/utils/chess';
 import { normalizeSearchText } from '@/lib/utils/text';
+import { TeamsManager } from '@/components/teams/teams-manager';
+import { useTournamentRounds } from '@/lib/hooks/use-tournament';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -32,6 +34,8 @@ export default function AdminPlayersPage({ params }: Props) {
   const setCheckin = useSetPlayerCheckin(tournament?.id ?? '');
   // Interruptor global: com o check-in desligado no sistema, selo e contagem somem.
   const checkinOn = useCheckinEnabled().data === true;
+  const isTeam = isNative && tournament?.format === 'team';
+  const { data: rounds } = useTournamentRounds(isTeam ? tournament!.id : '');
 
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -203,6 +207,16 @@ export default function AdminPlayersPage({ params }: Props) {
         onUpgrade={() => upgradePremium.mutate()} upgrading={upgradePremium.isPending} upgradeError={upgradePremium.error?.message} />}
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+      )}
+
+      {isTeam && (
+        <div className="mb-4">
+          <TeamsManager
+            tournamentId={tournament.id}
+            locked={(rounds ?? []).some((r) => r.status !== 'draft')}
+            players={(tPlayers ?? []).map((tp: any) => ({ id: tp.id, name: tp.player?.full_name ?? '—' }))}
+          />
+        </div>
       )}
 
       {/* Native tournament sem nenhum grupo ainda — precisa existir pelo menos

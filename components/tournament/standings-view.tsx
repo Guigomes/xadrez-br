@@ -22,6 +22,7 @@ import { buildStandingsMessage } from '@/lib/utils/whatsapp';
 import { matchesPlayerSearch } from '@/lib/utils/text';
 import { useTournamentGroupPreference } from '@/lib/hooks/use-tournament-group-preference';
 import { isInitialStandings } from '@/lib/utils/standings-state';
+import { TeamStandingsView } from '@/components/teams/team-standings-view';
 
 /**
  * Classificação do torneio — a MESMA tela para o público
@@ -33,7 +34,24 @@ import { isInitialStandings } from '@/lib/utils/standings-state';
 /** Valor do chip "Feminino" (não é id de categoria). */
 const FEMALE = '__female__';
 
-export function StandingsView({
+type StandingsViewProps = Parameters<typeof IndividualStandingsView>[0] & {
+  /** Formato vindo do servidor; sem ele, decide quando o torneio carregar. */
+  format?: string | null;
+};
+
+/** Duplas têm classificação própria (components/teams); o resto segue a individual. */
+export function StandingsView({ format, ...props }: StandingsViewProps) {
+  const { data: tournament } = useTournament(props.slug);
+  const resolved = format ?? tournament?.format;
+  const id = props.tournamentId ?? tournament?.id ?? '';
+  if (resolved === 'team') {
+    if (!id || !tournament) return <PageSpinner />;
+    return <TeamStandingsView tournamentId={id} primary={tournament.team_primary_score ?? 'match'} finished={props.finished} />;
+  }
+  return <IndividualStandingsView {...props} />;
+}
+
+function IndividualStandingsView({
   slug,
   showExport = false,
   tournamentId,
