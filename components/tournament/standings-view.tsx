@@ -46,7 +46,7 @@ export function StandingsView({ format, ...props }: StandingsViewProps) {
   const id = props.tournamentId ?? tournament?.id ?? '';
   if (resolved === 'team') {
     if (!id || !tournament) return <PageSpinner />;
-    return <TeamStandingsView tournamentId={id} primary={tournament.team_primary_score ?? 'match'} finished={props.finished} />;
+    return <TeamStandingsView tournamentId={id} slug={props.slug} primary={tournament.team_primary_score ?? 'match'} finished={props.finished || tournament.status === 'finished'} />;
   }
   return <IndividualStandingsView {...props} />;
 }
