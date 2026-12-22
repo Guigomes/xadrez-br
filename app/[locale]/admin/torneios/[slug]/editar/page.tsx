@@ -123,10 +123,13 @@ export default function EditTournamentPage({ params }: Props) {
         submitLabel="Salvar alterações"
         formId="tournament-edit-form"
         readOnly={isLocked}
+        teamMode={tournament.format === 'team'}
       />
 
       {/* Só Classificação aqui — Emparceiramento tem aba própria
           (app/admin/torneios/[slug]/emparceiramento), pra não duplicar a seção. */}
+      {/* Duplas são sempre Absoluto: sem classificação separada para configurar. */}
+      {tournament.format !== 'team' && (
       <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800">
         {/* Mesmo fieldset do TournamentForm: o ClassificationSetup persiste por
             vários caminhos (chips que já excluem, "Salvar classificações",
@@ -146,6 +149,7 @@ export default function EditTournamentPage({ params }: Props) {
           />
         </fieldset>
       </div>
+      )}
 
       {/* Salvar fica depois de Classificação — o form em si (TournamentForm,
           formId acima) não muda, só onde o botão aparece: `form="tournament-

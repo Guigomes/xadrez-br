@@ -1,5 +1,6 @@
 'use client';
 
+import { TeamRoundMatches } from '@/components/teams/team-round-matches';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRouter, Link } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
@@ -829,7 +830,9 @@ function RoundBoards({ tournament, groupId, groupName, round }: { tournament: To
   );
   const override = useOverridePairing(tournament.id, groupId, round.id);
   const isDraft = round.status === 'draft';
-  const canOverride = canEditPairings(round);
+  // Duplas: trocar um enxadrista de mesa quebraria o confronto (regenere a rodada).
+  const isTeam = tournament.format === 'team';
+  const canOverride = canEditPairings(round) && !isTeam;
   const { data: warnings } = useDraftWarnings(tournament.slug, round.id, isDraft);
   const { data: history } = usePairingHistory(round.id, true);
   const [editing, setEditing] = useState(false);
@@ -948,6 +951,8 @@ function RoundBoards({ tournament, groupId, groupName, round }: { tournament: To
       )}
 
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+
+      {isTeam && <TeamRoundMatches tournamentId={tournament.id} roundId={round.id} pairings={pairings} />}
 
       <SearchField value={query} onChange={setQuery} className="w-full sm:max-w-xs" />
 

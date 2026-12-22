@@ -10,6 +10,7 @@ import { runDutchPairing } from './engine';
 import { bergerRoundPairs, roundRobinTotalRounds } from './berger';
 import { requestedByeScoreForRound } from './requested-bye';
 import { groupSystem } from './group-system';
+import { generateTeamRoundDraft, TeamGenerateError } from '@/lib/teams/service';
 
 export interface GenerateResult {
   roundId: string;
@@ -42,6 +43,16 @@ export async function generateRoundDraft(
 
   const finished = (rounds ?? []).filter((r) => r.status === 'finished');
   const target = roundNumber ?? finished.length + 1;
+
+  // Duplas: as duplas é que se enfrentam; cada confronto vira 2 partidas (lib/teams).
+  if (t.format === 'team') {
+    try {
+      return await generateTeamRoundDraft(supabase, t, group, rounds ?? [], target);
+    } catch (e) {
+      if (e instanceof TeamGenerateError) throw new GenerateError(e.code, e.message);
+      throw e;
+    }
+  }
 
   const { data: tps } = await supabase
     .from('tournament_players')

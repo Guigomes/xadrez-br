@@ -113,6 +113,11 @@ export interface Tournament {
   rounds_count: number;
   /** Numeração das mesas entre grupos (migration 20261216210000). */
   board_numbering: 'per_group' | 'continuous';
+  /** individual (padrão) ou team (duplas). Migration 20261221120000. */
+  format: 'individual' | 'team';
+  team_size: number;
+  /** Critério principal da classificação de duplas. */
+  team_primary_score: 'match' | 'board';
   /** Configuração do Painel para TV (migration 20261218120000); leia com parseTvSettings. */
   tv_settings?: unknown;
   status: TournamentStatus;
