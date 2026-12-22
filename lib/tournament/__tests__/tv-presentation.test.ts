@@ -21,6 +21,11 @@ describe('TV new-victory handling', () => {
 });
 
 describe('TV lifecycle presentation', () => {
+  it('keeps the side-by-side mode after finishing a round, and plays victories in it', () => {
+    expect(tvEffectiveMode('split', false, { ...round, status: 'finished' })).toBe('split');
+    expect(tvEffectiveMode('split', false, round)).toBe('split');
+    expect(tvVictoryAction('split', 'split', false)).toBe('play');
+  });
   it.each(['round', 'standings', 'alternate'] as const)('shows standings after finishing and restores the %s preference on publication', (mode) => {
     expect(tvEffectiveMode(mode, false, { ...round, status: 'finished' })).toBe('standings');
     expect(tvEffectiveMode(mode, false, { ...round, id: 'round-2', number: 2 })).toBe(mode);

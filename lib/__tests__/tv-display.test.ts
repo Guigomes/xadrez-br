@@ -16,12 +16,12 @@ beforeEach(() => vi.stubGlobal('React', React));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('TV presentation shell', () => {
-  it('offers three modes and a visible pause control, with round as the initial view', () => {
+  it('offers four modes and a visible pause control, with round as the initial view', () => {
     const $ = load(renderToStaticMarkup(React.createElement(TvDisplay, {
       header: React.createElement('header', null, 'Torneio'), rounds: 'Mesas publicadas', standings: 'Classificação atual',
     })));
     expect($('label[for="tv-display-mode"]').text()).toBe('Exibir');
-    expect($('select option').map((_, el) => $(el).attr('value')).get()).toEqual(['round', 'standings', 'alternate']);
+    expect($('select option').map((_, el) => $(el).attr('value')).get()).toEqual(['round', 'standings', 'alternate', 'split']);
     expect($('select option[selected]').attr('value')).toBe('round');
     expect($('button[aria-pressed="false"]').text()).toBe('Pausar apresentação');
     expect($('section:not([hidden])').text()).toBe('Mesas publicadas');
@@ -30,6 +30,21 @@ describe('TV presentation shell', () => {
     expect($('[role="region"]').attr('class')).toContain('overflow-y-auto');
     expect($('[role="region"] header')).toHaveLength(0);
     expect($('main header').text()).toBe('Torneio');
+  });
+
+  it('shows rounds and standings side by side, each in its own scroll area', () => {
+    const $ = load(renderToStaticMarkup(React.createElement(TvDisplay, {
+      header: React.createElement('header', null, 'Torneio'), rounds: 'Mesas publicadas', standings: 'Classificação atual', initialMode: 'split',
+    })));
+    expect($('select option[selected]').attr('value')).toBe('split');
+    const regions = $('[role="region"]');
+    expect(regions).toHaveLength(2);
+    expect(regions.eq(0).attr('aria-label')).toBe('Mesas da rodada');
+    expect(regions.eq(0).text()).toBe('Mesas publicadas');
+    expect(regions.eq(1).attr('aria-label')).toBe('Classificação do torneio');
+    expect(regions.eq(1).text()).toBe('Classificação atual');
+    regions.each((_, el) => expect($(el).attr('class')).toContain('overflow-y-auto'));
+    expect($('section[hidden]')).toHaveLength(0);
   });
   it('offers the podium only with a finished-event slot and opens a direct ceremony link', () => {
     const $ = load(renderToStaticMarkup(React.createElement(TvDisplay, {

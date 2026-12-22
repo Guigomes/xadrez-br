@@ -1,4 +1,5 @@
-export type TvMode = 'round' | 'standings' | 'alternate' | 'podium';
+/** 'split' = mesas e classificação lado a lado, cada coluna com a própria rolagem. */
+export type TvMode = 'round' | 'standings' | 'alternate' | 'split' | 'podium';
 export interface TvRoundState {
   id: string;
   number: number;
@@ -10,7 +11,8 @@ export interface TvRoundState {
  * Keep the operator's preferred mode: it resumes when the next round is published. */
 export function tvEffectiveMode(mode: TvMode, hasPodium: boolean, round?: TvRoundState): TvMode {
   if (mode === 'podium' && hasPodium) return 'podium';
-  if (round?.status === 'finished') return 'standings';
+  // Lado a lado já mostra a classificação: continua igual, com a rodada encerrada ao lado.
+  if (round?.status === 'finished') return mode === 'split' ? 'split' : 'standings';
   return mode === 'podium' ? 'round' : mode;
 }
 
@@ -19,8 +21,8 @@ export function tvEffectiveMode(mode: TvMode, hasPodium: boolean, round?: TvRoun
  * No modo Alternar e com a classificação aparecendo (e a apresentação rodando), a TV volta para as
  * mesas e só então toca. Pausada, só classificação ou pódio: a animação não seria vista, então nada.
  */
-export function tvVictoryAction(view: 'round' | 'standings' | 'podium', effectiveMode: TvMode, paused: boolean): 'play' | 'show-round' | 'skip' {
-  if (view === 'round') return 'play';
+export function tvVictoryAction(view: 'round' | 'standings' | 'split' | 'podium', effectiveMode: TvMode, paused: boolean): 'play' | 'show-round' | 'skip' {
+  if (view === 'round' || view === 'split') return 'play';
   return view === 'standings' && effectiveMode === 'alternate' && !paused ? 'show-round' : 'skip';
 }
 

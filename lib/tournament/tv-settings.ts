@@ -2,7 +2,7 @@
  * Configuração do Painel para TV, escolhida pelo organizador (tournaments.tv_settings).
  * Nulo ou campo inválido cai no padrão: a TV sempre abre com valores bons sem configurar nada.
  */
-export type TvDisplayMode = 'alternate' | 'round' | 'standings';
+export type TvDisplayMode = 'alternate' | 'round' | 'standings' | 'split';
 /** 'rotate' = todos os grupos, um de cada vez; senão, o id do grupo fixo. */
 export type TvGroupChoice = 'rotate' | string;
 
@@ -35,6 +35,7 @@ export const TV_DISPLAY_LABELS: Record<TvDisplayMode, string> = {
   alternate: 'Alternar rodada e classificação',
   round: 'Só rodada (mesas)',
   standings: 'Só classificação',
+  split: 'Rodada e classificação lado a lado',
 };
 
 /** Atalhos de velocidade; o organizador também pode digitar o número. */
@@ -52,7 +53,7 @@ const clamp = (value: unknown, { min, max }: { min: number; max: number }, fallb
 /** Lê o JSON gravado (ou o que veio do formulário) e devolve sempre uma configuração completa. */
 export function parseTvSettings(raw: unknown): TvSettings {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-  const display = source.display === 'round' || source.display === 'standings' || source.display === 'alternate'
+  const display = source.display === 'round' || source.display === 'standings' || source.display === 'alternate' || source.display === 'split'
     ? source.display : TV_DEFAULTS.display;
   const groups = typeof source.groups === 'string' && source.groups.trim() ? source.groups : TV_DEFAULTS.groups;
   return {
@@ -81,10 +82,11 @@ export function estimateScreenSeconds(rows: number, settings: TvSettings, visibl
   return Math.round(settings.edgePauseSeconds * 2 + (hidden * 60) / settings.rowsPerMinute);
 }
 
-/** Uma volta de um grupo: mesas, classificação ou as duas, conforme o modo. */
+/** Uma volta de um grupo: mesas, classificação ou as duas, conforme o modo (lado a lado: a coluna mais longa). */
 export function estimateGroupSeconds(boards: number, standingsRows: number, settings: TvSettings): number {
   const round = estimateScreenSeconds(boards, settings);
   const standings = estimateScreenSeconds(standingsRows, settings);
+  if (settings.display === 'split') return Math.max(round, standings);
   return settings.display === 'round' ? round : settings.display === 'standings' ? standings : round + standings;
 }
 

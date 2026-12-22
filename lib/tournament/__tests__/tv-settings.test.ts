@@ -29,6 +29,9 @@ describe('configuração do Painel para TV', () => {
     expect(estimateGroupSeconds(10, 30, TV_DEFAULTS)).toBe(15 + 46);
     expect(estimateGroupSeconds(10, 30, { ...TV_DEFAULTS, display: 'round' })).toBe(15);
     expect(estimateGroupSeconds(10, 30, { ...TV_DEFAULTS, display: 'standings' })).toBe(46);
+    // Lado a lado: as duas colunas ao mesmo tempo, a volta é a da mais longa.
+    expect(estimateGroupSeconds(10, 30, { ...TV_DEFAULTS, display: 'split' })).toBe(46);
+    expect(parseTvSettings({ display: 'split' }).display).toBe('split');
     expect(formatDuration(46)).toBe('46 s');
     expect(formatDuration(125)).toBe('2 min 5 s');
     expect(formatDuration(120)).toBe('2 min');
