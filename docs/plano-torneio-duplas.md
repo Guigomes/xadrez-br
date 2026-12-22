@@ -79,7 +79,7 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 
 1. **Base e todos contra todos** (feito em 2026-12-21): migration, criação do torneio por equipes, duplas montadas pelo organizador, Berger, painel de resultados por confronto, `team_standings` e classificação de equipes. Já permite rodar um torneio de duplas pequeno.
 2. **Suíço de equipes** (feito em 2026-12-22): equipe como jogador no TRF com `BBW/BBD/BBU`, bye valendo vitória, testes com o motor de verdade (6 a 13 duplas).
-3. **Inscrição pública de dupla**, alunos do professor, TV e pódio.
+3. **TV e pódio** (feito em 2026-12-22): mesas agrupadas por confronto com placar, classificação das duplas, pódio de duplas com os dois membros e suas fotos, medalhas na classificação final. Falta: **inscrição pública de dupla** e alunos do professor.
 4. TRF com `013`, relatório.
 5. **N tabuleiros** (3, 4...), reservas, categorias e classificação individual, se houver demanda.
 

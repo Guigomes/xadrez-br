@@ -83,8 +83,28 @@ function PodiumCeremony({ option, slug, locale }: { option: PodiumOption; slug: 
               <div className={styles.winnerSpace}>
                 <div className={`${styles.winner} ${visible ? animated ? styles.revealed : '' : styles.waiting}`} aria-hidden={!visible}>
                   {position === 1 && <span className={styles.trophy} aria-hidden="true">🏆</span>}
-                  <PodiumPortrait player={player} src={podiumPhotoUrl(slug, option.id, player.playerId)} name={name(player)} />
-                  <p className={styles.name}>{player.title && <span className="mr-1 text-[0.75em] font-semibold text-amber-200">{localizedTitle(player.title, locale)}</span>}{name(player)}</p>
+                  {player.members ? (
+                    // Duplas: os dois membros lado a lado, cada um com a própria foto.
+                    <>
+                      <div className={styles.pair}>
+                        {player.members.map((member) => {
+                          const memberName = playerDisplayName(member.name, member.fideName, locale);
+                          return (
+                            <div key={member.playerId} className={styles.pairMember}>
+                              <PodiumPortrait photoKey={member.playerId} src={podiumPhotoUrl(slug, option.id, member.playerId)} name={memberName} />
+                              <p className={styles.memberName}>{member.title && <span className="mr-1 font-semibold text-amber-200">{localizedTitle(member.title, locale)}</span>}{memberName}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className={styles.name}>{player.name}</p>
+                    </>
+                  ) : (
+                    <>
+                      <PodiumPortrait photoKey={player.playerId} src={podiumPhotoUrl(slug, option.id, player.playerId)} name={name(player)} />
+                      <p className={styles.name}>{player.title && <span className="mr-1 text-[0.75em] font-semibold text-amber-200">{localizedTitle(player.title, locale)}</span>}{name(player)}</p>
+                    </>
+                  )}
                   <p className="mt-1 text-sm font-semibold text-brand-100">{player.points === 0.5 ? '½' : formatScore(player.points)} pts</p>
                 </div>
               </div>
@@ -98,13 +118,13 @@ function PodiumCeremony({ option, slug, locale }: { option: PodiumOption; slug: 
   );
 }
 
-function PodiumPortrait({ player, src, name }: { player: PodiumPlayer; src: string; name: string }) {
+function PodiumPortrait({ photoKey, src, name }: { photoKey: string; src: string; name: string }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
     <div className={styles.portrait}>
       {!loaded && <Image src="/images/chess-pieces/pawn-white-v1.png" alt="" width={160} height={160} sizes="(min-width: 768px) 160px, 80px" className="h-full w-full object-contain p-2" />}
-      {!failed && <Image key={player.playerId} src={src} alt={`Foto de ${name}`} aria-hidden={!loaded} unoptimized width={160} height={160} className={`absolute inset-0 h-full w-full object-cover ${loaded ? 'opacity-100' : 'opacity-0'}`} onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setFailed(true); }} />}
+      {!failed && <Image key={photoKey} src={src} alt={`Foto de ${name}`} aria-hidden={!loaded} unoptimized width={160} height={160} className={`absolute inset-0 h-full w-full object-cover ${loaded ? 'opacity-100' : 'opacity-0'}`} onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setFailed(true); }} />}
     </div>
   );
 }

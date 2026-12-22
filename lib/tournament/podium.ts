@@ -8,7 +8,13 @@ export interface PodiumPlayer {
   fideName: string | null;
   title: string | null;
   points: number;
+  /**
+   * Torneio de duplas: o degrau é da dupla (`playerId` = id da dupla, `name` = nome da
+   * dupla) e cada membro aparece com a própria foto.
+   */
+  members?: PodiumMember[];
 }
+export interface PodiumMember { playerId: string; name: string; fideName: string | null; title: string | null }
 export interface PodiumOption { id: string; label: string; players: PodiumPlayer[] }
 type PodiumRules = { status: string; has_absolute_classification?: boolean | null; has_female_classification?: boolean | null };
 
@@ -44,6 +50,34 @@ export function buildPodiumOptions(rows: readonly StandingRow[], rules: PodiumRu
     }
   }
   return options;
+}
+
+export const TEAM_PODIUM_OPTION = 'duplas';
+
+/** Pódio de um torneio de duplas: 1º a 3º da classificação das duplas (critério do torneio). */
+export function buildTeamPodiumOptions(
+  rows: ReadonlyArray<{ teamId: string; rank: number; name: string; matchPoints: number; boardPoints: number }>,
+  teams: ReadonlyArray<{ id: string; members: ReadonlyArray<{ playerId: string | null; name: string; fideName: string | null; title: string | null }> }>,
+  rules: { status: string; team_primary_score?: string | null },
+): PodiumOption[] {
+  if (rules.status !== 'finished') return [];
+  const membersOf = new Map(teams.map((t) => [t.id, t.members]));
+  const players: PodiumPlayer[] = [1, 2, 3].flatMap((position) => {
+    const row = rows.find((item) => item.rank === position);
+    if (!row) return [];
+    return [{
+      position,
+      playerId: row.teamId,
+      name: row.name,
+      fideName: null,
+      title: null,
+      points: rules.team_primary_score === 'board' ? row.boardPoints : row.matchPoints,
+      members: (membersOf.get(row.teamId) ?? [])
+        .filter((m) => m.playerId)
+        .map((m) => ({ playerId: m.playerId!, name: m.name, fideName: m.fideName, title: m.title })),
+    }];
+  });
+  return [{ id: TEAM_PODIUM_OPTION, label: 'Duplas', players }];
 }
 
 export function podiumPhotoUrl(slug: string, option: string, playerId: string) {

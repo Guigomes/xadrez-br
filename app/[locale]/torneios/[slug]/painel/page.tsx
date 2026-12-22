@@ -12,7 +12,10 @@ import { TournamentLogo } from '@/components/tournament/tournament-logo';
 import { TvPodium } from '@/components/tournament/tv-podium';
 import { TvGroupSelect } from '@/components/tournament/tv-group-select';
 import { compareGroupNames } from '@/lib/utils/chess';
-import { buildPodiumOptions } from '@/lib/tournament/podium';
+import { buildPodiumOptions, buildTeamPodiumOptions } from '@/lib/tournament/podium';
+import { TvTeamStandings } from '@/components/tournament/tv-team-standings';
+import { TvTeamMatches, type TvTeamMatch } from '@/components/tournament/tv-team-matches';
+import { loadTeamTournament, teamStandingsFrom, type TeamTournamentData } from '@/lib/teams/load';
 import { tournamentPlace } from '@/lib/tournament/display';
 import { nextRotationGroup, parseTvSettings } from '@/lib/tournament/tv-settings';
 import { tvPlaybackTiming } from '@/lib/tournament/tv-playback';
@@ -32,12 +35,15 @@ export default async function TournamentTvPage({ params, searchParams }: {
     { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
   const { data: tournament, error: tournamentError } = await publicClient.from('tournaments')
-    .select('id, name, city, state, is_public, status, has_absolute_classification, has_female_classification, tiebreak_order, tv_settings')
+    .select('id, name, city, state, is_public, status, has_absolute_classification, has_female_classification, tiebreak_order, tv_settings, format, team_primary_score')
     .eq('slug', slug).maybeSingle();
   if (tournamentError) throw new Error('Não foi possível carregar o torneio do painel.');
   if (!tournament || tournament.status === 'draft') notFound();
 
-  const [roundsResult, groupsResult, standingsResult] = await Promise.all([
+  // Duplas: classificação e pódio das duplas, e as mesas agrupadas por confronto.
+  const isTeam = tournament.format === 'team';
+  const teamPrimary = tournament.team_primary_score === 'board' ? 'board' as const : 'match' as const;
+  const [roundsResult, groupsResult, standingsResult, teamData] = await Promise.all([
     publicClient.from('rounds')
       .select('id, round_number, status, published_at, pairing_group_id')
       .eq('tournament_id', tournament.id)
@@ -45,6 +51,7 @@ export default async function TournamentTvPage({ params, searchParams }: {
       .order('round_number', { ascending: false }).order('id'),
     publicClient.from('pairing_groups').select('id, name, tiebreak_order').eq('tournament_id', tournament.id).order('sort_order').order('id'),
     publicClient.rpc('get_tournament_standings', { p_tournament_id: tournament.id }),
+    isTeam ? loadTeamTournament(publicClient, tournament.id) : Promise.resolve<TeamTournamentData | null>(null),
   ]);
   if (roundsResult.error) throw new Error('Não foi possível carregar as rodadas do painel.');
   if (groupsResult.error) throw new Error('Não foi possível carregar os grupos do painel.');
@@ -72,10 +79,23 @@ export default async function TournamentTvPage({ params, searchParams }: {
   const groupRounds = groups.length > 1 ? rounds.filter((item) => item.pairing_group_id === selectedGroupId) : rounds;
   // Prefer the current round; retain the last published results between rounds.
   const round = groupRounds.find((item) => item.status === 'ongoing') ?? groupRounds[0] ?? null;
-  const { data: pairings, error: pairingsError } = round
-    ? await publicClient.rpc('get_round_pairings', { p_round_id: round.id })
-    : { data: [], error: null };
-  if (pairingsError) throw new Error('Não foi possível carregar as mesas do painel.');
+  const [{ data: pairings, error: pairingsError }, roundMatchesResult] = await Promise.all([
+    round ? publicClient.rpc('get_round_pairings', { p_round_id: round.id }) : Promise.resolve({ data: [], error: null }),
+    round && isTeam
+      ? publicClient.from('team_matches').select('id, match_number, team_a_id, team_b_id, pairings(id, team_game)').eq('round_id', round.id).order('match_number')
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (pairingsError || roundMatchesResult.error) throw new Error('Não foi possível carregar as mesas do painel.');
+  const teamMatches: TvTeamMatch[] = (roundMatchesResult.data ?? []).map((m) => ({
+    id: m.id,
+    matchNumber: m.match_number,
+    teamA: m.team_a_id,
+    teamB: m.team_b_id,
+    pairingIds: [...(m.pairings ?? [])].sort((x, y) => (x.team_game ?? 0) - (y.team_game ?? 0)).map((p) => p.id),
+  }));
+  const teamRows = teamData ? teamStandingsFrom(teamData, teamPrimary) : [];
+  const teamInfo = new Map((teamData?.teams ?? []).map((t) => [t.id, { name: t.name, members: t.members.map((x) => x.tpId) }]));
+  const teamMemberNames = new Map((teamData?.teams ?? []).map((t) => [t.id, t.members.map((x) => x.name)]));
 
   // QR no lugar do link: a TV está longe demais para ninguém digitar endereço. SVG gerado aqui
   // no servidor (sem JS nem imagem no navegador), verde-escuro da marca sobre fundo branco.
@@ -94,7 +114,9 @@ export default async function TournamentTvPage({ params, searchParams }: {
     .filter((row) => row.pairing_group_id === selectedGroupId);
   // O pódio é aberto a qualquer visitante, mas só com o torneio encerrado (classificação final).
   const canViewPodium = tournament.status === 'finished';
-  const podiumOptions = canViewPodium ? buildPodiumOptions((standingsResult.data ?? []) as StandingRow[], tournament) : [];
+  const podiumOptions = !canViewPodium ? []
+    : teamData ? buildTeamPodiumOptions(teamRows, teamData.teams, tournament)
+    : buildPodiumOptions((standingsResult.data ?? []) as StandingRow[], tournament);
   const initialMode = canViewPodium && query.exibir === 'podio' ? 'podium' : settings.display;
 
   return (
@@ -155,13 +177,21 @@ export default async function TournamentTvPage({ params, searchParams }: {
               <span className="text-center">Mesa</span><span>Brancas</span><span className="text-center">Resultado</span><span>Pretas</span>
             </div>
           </div>
-          <div role="list" aria-label="Mesas da rodada" className="divide-y divide-brand-100 overflow-hidden rounded-xl bg-white shadow-md sm:rounded-t-none">
-            {(pairings ?? []).map((pairing) => (
-              <TvPairingCard key={pairing.pairing_id} pairing={pairing} locale={locale} />
-            ))}
-          </div>
+          {isTeam && teamMatches.length > 0 ? (
+            <div className="pt-2">
+              <TvTeamMatches matches={teamMatches} pairings={pairings ?? []} teams={teamInfo} locale={locale} />
+            </div>
+          ) : (
+            <div role="list" aria-label="Mesas da rodada" className="divide-y divide-brand-100 overflow-hidden rounded-xl bg-white shadow-md sm:rounded-t-none">
+              {(pairings ?? []).map((pairing) => (
+                <TvPairingCard key={pairing.pairing_id} pairing={pairing} locale={locale} />
+              ))}
+            </div>
+          )}
         </div>
       )
-    } standings={<TvStandings rows={standings} locale={locale} groupName={groupName} tiebreakOrder={groupTiebreakOrder} />} />
+    } standings={teamData
+      ? <TvTeamStandings rows={teamRows} membersById={teamMemberNames} primary={teamPrimary} />
+      : <TvStandings rows={standings} locale={locale} groupName={groupName} tiebreakOrder={groupTiebreakOrder} />} />
   );
 }
