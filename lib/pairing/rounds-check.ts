@@ -24,13 +24,16 @@ export function checkGroupRounds(groups: RoundsCheckGroup[], tournament: Tournam
   for (const group of groups) {
     if (groupSystem(group, tournament) !== 'swiss') continue;
     const rounds = group.rounds_count ?? tournament.rounds_count;
-    const n = group.players;
+    // Duplas: quem é emparceirado são as duplas.
+    const team = tournament.format === 'team';
+    const n = team ? Math.floor(group.players / (tournament.team_size || 2)) : group.players;
+    const unit = team ? 'dupla' : 'enxadrista';
     const label = groups.length > 1 ? group.name : 'O torneio';
     if (n < 2) {
       warnings.push({
         group: group.name,
         level: 'strong',
-        message: `${label} tem ${n === 0 ? 'nenhum enxadrista' : '1 enxadrista'}: não há como emparceirar.`,
+        message: `${label} tem ${n === 0 ? `nenhum${team ? 'a' : ''} ${unit}` : `1 ${unit}`}: não há como emparceirar.`,
       });
       continue;
     }
@@ -39,13 +42,13 @@ export function checkGroupRounds(groups: RoundsCheckGroup[], tournament: Tournam
       warnings.push({
         group: group.name,
         level: 'strong',
-        message: `${label}: ${rounds} rodadas para ${n} enxadristas. O suíço vai repetir adversários e pode travar antes do fim. Use até ${suggested} rodada${suggested === 1 ? '' : 's'} ou todos contra todos.`,
+        message: `${label}: ${rounds} rodadas para ${n} ${unit}s. O suíço vai repetir adversários e pode travar antes do fim. Use até ${suggested} rodada${suggested === 1 ? '' : 's'} ou todos contra todos.`,
       });
     } else if (rounds > n / 2) {
       warnings.push({
         group: group.name,
         level: 'light',
-        message: `${label}: ${rounds} rodadas para ${n} enxadristas. Pode faltar adversário inédito nas últimas rodadas; o recomendado é até ${suggested}.`,
+        message: `${label}: ${rounds} rodadas para ${n} ${unit}s. Pode faltar adversário inédito nas últimas rodadas; o recomendado é até ${suggested}.`,
       });
     }
   }

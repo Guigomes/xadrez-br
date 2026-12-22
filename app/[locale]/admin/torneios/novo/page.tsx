@@ -115,7 +115,7 @@ export default function NewTournamentPage() {
         .from('tournaments')
         .insert({
           ...values, ...dates, mode: 'native', slug, created_by: user.id,
-          ...(teamOn ? { format: 'team', team_primary_score: teamPrimary, tournament_type: 'round_robin' } : {}),
+          ...(teamOn ? { format: 'team', team_primary_score: teamPrimary } : {}),
         })
         .select('id').single();
       if (err) throw err;
@@ -169,7 +169,7 @@ export default function NewTournamentPage() {
             question="O torneio é em duplas?"
             on={teamOn}
             onToggle={() => setTeamOn((v) => !v)}
-            hint={<>Cada dupla enfrenta as outras em 2 partidas. Nas rodadas ímpares joga membro 1 contra membro 1; nas pares, cruzado. Todos contra todos, sem categorias.</>}
+            hint={<>Cada confronto entre duplas tem 2 partidas. Nas rodadas ímpares joga membro 1 contra membro 1; nas pares, cruzado. Suíço ou todos contra todos entre as duplas, sem categorias.</>}
           >
             <Select label="Classificação das duplas por" value={teamPrimary} onChange={(e) => setTeamPrimary(e.target.value as 'match' | 'board')}>
               <option value="match">Pontos de confronto (vitória 2, empate 1)</option>
@@ -177,6 +177,7 @@ export default function NewTournamentPage() {
             </Select>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               O outro critério vira o primeiro desempate. A dupla que folga ganha o confronto (2 × 0).
+              No suíço, as duplas são agrupadas por pontos de confronto para emparceirar, mesmo que a classificação use pontos de partida.
               Depois de criar, monte as duplas em Participantes.
             </p>
           </DimensionQuestion>

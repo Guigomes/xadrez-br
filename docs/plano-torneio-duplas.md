@@ -33,11 +33,13 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
 
 - **Todos contra todos**: Berger sobre as equipes (`lib/pairing/berger.ts` já funciona com qualquer lista semeada). É o caminho mais simples e entra primeiro.
 - **Suíço**: a engine (bbpPairings, Dutch) recebe cada **equipe como um jogador do TRF**:
-  - pontuação em pontos de match, com os códigos de sistema de pontos do TRF(bx) (`BBW 2.0`, `BBD 1.0`, `BBL 0.0`);
-  - com pontos de tabuleiro como critério principal, a pontuação da equipe no TRF passa a ser fracionada (0, ½, 1, 1½, 2 por confronto), que não cabe nos códigos de resultado vitória/empate/derrota. Antes de implementar, testar se o bbpPairings aceita a pontuação declarada na linha `001`; se não aceitar, o suíço agrupa por pontos de match e só a classificação usa pontos de tabuleiro (avisar isso na tela de configuração).
-  - rating da equipe = média dos membros;
-  - histórico = confrontos anteriores.
-  - A engine evita repetir confronto. A cor que ela dá à equipe é ignorada: as cores das partidas saem da regra de Cores acima.
+  - pontuação em pontos de match, com os códigos de sistema de pontos do TRF(bx) (`BBW 2.0`, `BBD 1.0`, `BBU 2.0`); testado: sem essas linhas o bbpPairings recusa a pontuação 2/1/0;
+  - com pontos de tabuleiro como critério principal, o suíço **agrupa por pontos de match** e só a classificação usa pontos de tabuleiro (o motor só entende vitória/empate/derrota). A criação avisa isso;
+  - ordem das equipes para o motor = ranking inicial (média de rating, `seed_tournament_teams`), renumerado 1..n;
+  - histórico = confrontos anteriores; a equipe "de brancas" para o motor é a que tem o branco na mesa de número menor do confronto (sempre a `team_a`).
+  - A engine evita repetir confronto e folga. A cor que ela dá à equipe é só um rótulo: cada equipe joga uma partida de brancas e uma de pretas, e quem de cada equipe fica de brancas sai do histórico de cada jogador (regra de Cores acima).
+  - Limitação (implementado em 2026-12-22): nas rodadas cruzadas a preferência de cor de cada jogador não cabe no modelo do motor (os dois membros 1 têm a mesma cor), então três cores iguais seguidas podem acontecer; o equilíbrio de brancas e pretas de cada jogador fica em até 2. Com rodadas demais (por exemplo 6 duplas em 4 rodadas) pode não existir emparceiramento sem repetir confronto; o aviso de rodadas ao iniciar conta duplas.
+  - Código: `lib/teams/swiss.ts` (estado TRF das equipes) e `lib/teams/service.ts` (motor e montagem da rodada).
   - É a mesma abordagem simplificada que programas de arbitragem usam para suíço de equipes. As regras específicas de cor da FIDE para equipes (C.04.6) ficam fora da primeira versão; documentar isso no regulamento.
 - **Bye da equipe** (número ímpar; decidido em 2026-12-21): conta como **vitória**, 2 pontos de match e 2 de tabuleiro (cada jogador recebe o bye de 1 ponto na própria partida, como no suíço individual). No suíço, a escolha de quem fica de folga segue a engine (nunca a mesma equipe duas vezes).
 - **Ausência**:
@@ -75,8 +77,8 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 
 ## Fases
 
-1. **Base e todos contra todos**: migration, criação do torneio por equipes, duplas montadas pelo organizador, Berger, painel de resultados por confronto, `team_standings` e classificação de equipes. Já permite rodar um torneio de duplas pequeno.
-2. **Suíço de equipes**: equipe como jogador no TRF com `BBW/BBD`, bye e ausências, testes com fixtures da engine.
+1. **Base e todos contra todos** (feito em 2026-12-21): migration, criação do torneio por equipes, duplas montadas pelo organizador, Berger, painel de resultados por confronto, `team_standings` e classificação de equipes. Já permite rodar um torneio de duplas pequeno.
+2. **Suíço de equipes** (feito em 2026-12-22): equipe como jogador no TRF com `BBW/BBD/BBU`, bye valendo vitória, testes com o motor de verdade (6 a 13 duplas).
 3. **Inscrição pública de dupla**, alunos do professor, TV e pódio.
 4. TRF com `013`, relatório.
 5. **N tabuleiros** (3, 4...), reservas, categorias e classificação individual, se houver demanda.
