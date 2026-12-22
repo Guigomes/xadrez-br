@@ -46,7 +46,6 @@ export function TeamRoundMatches({ tournamentId, roundId, pairings }: {
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Confronto {m.matchNumber}
               {boards.length > 0 && ` · mesas ${boards.join(' e ')}`}
-              {m.teamB && (m.crossed ? ' · cruzado' : ' · direto')}
             </p>
             {b ? (
               <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2">

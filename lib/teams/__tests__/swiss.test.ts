@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { runDutchPairing } from '@/lib/pairing/engine';
 import { parseEngineOutput } from '@/lib/pairing/trf/parse-output';
 import { serializeForPairing } from '@/lib/pairing/trf/serialize';
-import { assembleTeamRound, colorHistory, type TeamSeed } from '../round';
+import { assembleTeamRound, type TeamSeed } from '../round';
 import { buildTeamSwissState, TeamSwissStateError, type SwissTeam } from '../swiss';
 import { computeTeamStandings, type TeamMatchInput } from '../standings';
 
@@ -36,7 +36,7 @@ async function simulate(nTeams: number, rounds: number) {
       white: byId.get(teamByStartno.get(p.white)!.id)!,
       black: p.black == null ? null : byId.get(teamByStartno.get(p.black)!.id)!,
     }));
-    const round = assembleTeamRound(pairs, r, colorHistory(allGames));
+    const round = assembleTeamRound(pairs);
     roundsOut.push({ r, round, pairs });
     for (const m of round.matches) {
       const games = round.pairings.filter((p) => m.games.some((g) => g.white_tp === p.white_tp));
@@ -68,13 +68,15 @@ describe('suíço de duplas', () => {
         expect(seen.has(key), `repetiu ${key}`).toBe(false);
         seen.add(key);
       }
-      for (const { r, round } of roundsOut) {
+      for (const { round } of roundsOut) {
         const played = round.pairings.filter((p) => p.board != null);
+        // Sempre direto: membro 1 contra membro 1, membro 2 contra membro 2.
+        for (const p of played) expect(p.white_tp.slice(-1)).toBe(p.black_tp!.slice(-1));
         expect(played.map((p) => p.board)).toEqual(played.map((_, i) => i + 1));
         for (const m of round.matches.filter((x) => x.team_b)) {
-          expect(m.crossed).toBe(r % 2 === 0);
-          // A dupla de brancas para o motor (team_a) tem o branco da mesa menor.
-          expect(m.games[0].white_tp.startsWith(m.team_a)).toBe(true);
+          expect(m.crossed).toBe(false);
+          // A dupla de brancas para o motor (team_a) tem o branco da mesa menor, com o membro 1.
+          expect(m.games[0].white_tp).toBe(`${m.team_a}a`);
         }
       }
     }

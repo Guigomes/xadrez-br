@@ -83,7 +83,7 @@ export function TeamsManager({ tournamentId, players, locked }: {
             Duplas {teams.length > 0 && <span className="text-sm font-normal text-gray-500">({teams.length})</span>}
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Cada dupla joga 2 partidas por confronto. Em rodadas ímpares joga membro 1 contra membro 1; nas pares, cruzado.
+            Cada dupla joga 2 partidas por confronto: o enxadrista 1 sempre enfrenta o enxadrista 1 da outra dupla, e o 2 enfrenta o 2.
           </p>
         </div>
         {!locked && !open && (
@@ -135,7 +135,7 @@ export function TeamsManager({ tournamentId, players, locked }: {
                   <span className="mr-1 text-gray-400">{team.initialRanking ?? i + 1}.</span>{team.name}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400 break-words">
-                  {team.members.map((m) => m.name).join(' · ')}
+                  {team.members.map((m, k) => `${k + 1}. ${m.name}`).join(' · ')}
                   {team.members.length < 2 && <span className="ml-1 text-amber-700 dark:text-amber-300">(falta 1 enxadrista)</span>}
                 </p>
               </div>

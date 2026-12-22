@@ -6,11 +6,10 @@
 // classificação usa pontos de partida, o emparceiramento agrupa por pontos de
 // confronto: o motor só entende vitória, empate e derrota.
 //
-// A "cor da dupla" para o motor é a cor do seu membro na mesa de número menor
-// do confronto (assembleTeamRound sempre põe a dupla de brancas ali). Como cada
-// dupla joga uma partida de brancas e uma de pretas por confronto, essa cor é
-// só um rótulo: quem de cada dupla fica de brancas é escolhido pelo histórico
-// de cada jogador (matchGames).
+// A "cor da dupla" para o motor é a cor do seu membro 1, que joga na mesa de
+// número menor do confronto (assembleTeamRound põe ali o membro 1 da dupla de
+// brancas, de brancas). O membro 2 joga com a cor oposta. Assim o equilíbrio
+// de cores que o motor faz para a dupla vale para cada jogador.
 import type { TrfGame, TrfPlayer, TrfState } from '@/lib/pairing/trf/serialize';
 import type { InitialColor } from '@/types/database';
 import { matchScore, type TeamMatchInput } from './standings';

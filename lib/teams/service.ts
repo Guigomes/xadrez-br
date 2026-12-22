@@ -6,7 +6,7 @@ import { groupSystem } from '@/lib/pairing/group-system';
 import { serializeForPairing } from '@/lib/pairing/trf/serialize';
 import { parseEngineOutput } from '@/lib/pairing/trf/parse-output';
 import { runDutchPairing } from '@/lib/pairing/engine';
-import { assembleTeamRound, buildTeamRoundRobinRound, colorHistory, type TeamRound, type TeamSeed } from './round';
+import { assembleTeamRound, buildTeamRoundRobinRound, type TeamRound, type TeamSeed } from './round';
 import { buildTeamSwissState, TeamSwissStateError } from './swiss';
 import type { TeamMatchInput } from './standings';
 
@@ -74,18 +74,9 @@ export async function generateTeamRoundDraft(
 
   const priorRoundIds = rounds.filter((r) => r.round_number < target).map((r) => r.id);
   const roundNumberById = new Map(rounds.map((r) => [r.id, r.round_number]));
-  let history = new Map();
-  if (priorRoundIds.length) {
-    const { data: prior } = await supabase
-      .from('pairings').select('round_id, white_tp_id, black_tp_id, is_bye').in('round_id', priorRoundIds);
-    history = colorHistory((prior ?? []).map((p: any) => ({
-      roundNumber: roundNumberById.get(p.round_id)!, whiteTpId: p.white_tp_id, blackTpId: p.black_tp_id, isBye: p.is_bye,
-    })));
-  }
-
   const round = swiss
-    ? await swissRound(supabase, t, group, teams, priorRoundIds, roundNumberById, target, total, history)
-    : buildTeamRoundRobinRound(teams, target, history);
+    ? await swissRound(supabase, t, group, teams, priorRoundIds, roundNumberById, target, total)
+    : buildTeamRoundRobinRound(teams, target);
   const offset = group.board_offset ?? 0;
   const pairings = round.pairings.map((p) => ({ ...p, board: p.board == null ? null : p.board + offset }));
 
@@ -114,7 +105,6 @@ async function swissRound(
   roundNumberById: Map<string, number>,
   target: number,
   total: number,
-  history: Map<string, any>,
 ): Promise<TeamRound> {
   let matches: TeamMatchInput[] = [];
   if (priorRoundIds.length) {
@@ -170,5 +160,5 @@ async function swissRound(
     white: seedById.get(built.teamByStartno.get(pair.white)!.id)!,
     black: pair.black == null ? null : seedById.get(built.teamByStartno.get(pair.black)!.id)!,
   }));
-  return assembleTeamRound(pairs, target, history);
+  return assembleTeamRound(pairs);
 }
