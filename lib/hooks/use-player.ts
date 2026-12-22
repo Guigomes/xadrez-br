@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { tournamentKeys } from './use-tournament';
+import { teamKeys } from './use-teams';
 import type { Player, PlayerFormValues } from '@/types/database';
 
 const supabase = createClient();
@@ -165,7 +166,11 @@ export function useUpdatePlayer(tournamentId: string) {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: tournamentKeys.players(tournamentId) });
+      // O nome automático da dupla acompanha o do enxadrista (gatilho players_sync_team_name).
+      qc.invalidateQueries({ queryKey: teamKeys.teams(tournamentId) });
+    },
   });
 }
 
