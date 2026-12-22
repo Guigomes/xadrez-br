@@ -37,7 +37,7 @@ RLS e RPCs seguem o padrão das tabelas atuais: leitura pública só de rodadas 
   - histórico = confrontos anteriores.
   - A engine evita repetir confronto. A cor que ela dá à equipe é ignorada: as cores das partidas saem da regra de Cores acima.
   - É a mesma abordagem simplificada que programas de arbitragem usam para suíço de equipes. As regras específicas de cor da FIDE para equipes (C.04.6) ficam fora da primeira versão; documentar isso no regulamento.
-- **Bye da equipe** (número ímpar): valor configurável. Padrão sugerido: vitória do match (2 pontos de match) e 1 ponto de tabuleiro por jogador. Precisa da decisão do organizador.
+- **Bye da equipe** (número ímpar; decidido em 2026-12-21): conta como **vitória**, 2 pontos de match e 2 de tabuleiro (cada jogador recebe o bye de 1 ponto na própria partida, como no suíço individual). No suíço, a escolha de quem fica de folga segue a engine (nunca a mesma equipe duas vezes).
 - **Ausência**:
   - um membro ausente faz o tabuleiro dele perder por WO, e o outro joga normalmente;
   - a dupla inteira ausente perde o match por WO;
@@ -88,9 +88,8 @@ As partidas são individuais e podem ser homologadas como tal. O TRF exportado i
 
 ## Decisões em aberto
 
-2. Valor do bye da equipe: vitória (2 pontos de match, 2 de tabuleiro), empate, ou configurável com qual padrão?
 3. Numeração de mesa: por confronto ("Mesa 3 · Partida 1", sugerido) ou mesas físicas corridas (5 e 6)?
 4. Categoria da dupla: definida pelo organizador ou calculada pelos membros (por exemplo, idade do mais velho)?
 5. Precisa de classificação individual já na primeira entrega?
 
-Decidido: o cruzamento alterna sempre (ímpar direto, par cruzado), sem opção de ordem fixa.
+Decidido: o cruzamento alterna sempre (ímpar direto, par cruzado), sem opção de ordem fixa; o critério principal é configurável (padrão pontos de match); a dupla de folga conta vitória (2 e 2).
